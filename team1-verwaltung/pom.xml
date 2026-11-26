@@ -29,14 +29,26 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-hibernate-orm-panache</artifactId>
         </dependency>
+        <!-- BPMN-Engine -->
+        <dependency>
+            <groupId>org.cibseven.bpm.quarkus</groupId>
+            <artifactId>cibseven-bpm-quarkus-engine</artifactId>
+        </dependency>
+        <!-- REST (eigene Endpunkte, die das BPMN per HTTP aufruft) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-jackson</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-smallrye-openapi</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Spaeter nach Bedarf wie in hello-process/pom.xml:
-             cibseven-bpm-quarkus-engine, camel-quarkus-activemq -->
     </dependencies>
 </project>
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
