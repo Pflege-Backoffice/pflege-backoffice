@@ -24,6 +24,18 @@
             <groupId>de.thi.pflegebackoffice</groupId>
             <artifactId>shared</artifactId>
         </dependency>
+      <dependency>
+        <groupId>org.cibseven.bpm.quarkus</groupId>
+        <artifactId>cibseven-bpm-quarkus-engine</artifactId>
+      </dependency>
+      <dependency>
+        <groupId>io.quarkus</groupId>
+        <artifactId>quarkus-rest-jackson</artifactId>
+      </dependency>
+      <dependency>
+        <groupId>io.quarkus</groupId>
+        <artifactId>quarkus-smallrye-openapi</artifactId>
+      </dependency>
         <!-- Weitere Abhaengigkeiten nach Bedarf, z. B. wie in hello-process/pom.xml:
              cibseven-bpm-quarkus-engine, camel-quarkus-activemq, quarkus-hibernate-orm-panache -->
     </dependencies>
