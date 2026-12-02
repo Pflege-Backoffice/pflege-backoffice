@@ -15,9 +15,7 @@ import java.time.Instant;
 import java.util.Map;
 
 /**
- * Gemeinsamer Nachrichten-Umschlag fuer ALLE Anfragen und Nachrichten zwischen Teams
- * (REST-Bodies und JMS-Nachrichten). VORSCHLAG fuer den Integrationskreis, siehe
- * docs/api-konventionen.md.
+ * Alte Huelle fuer Nachrichten zwischen den Teams (REST und JMS). Siehe docs/api-konventionen.md.
  *
  * @param vorgangskennung        fachliche Kennung des Vorgangs (dient auch als Business Key im Prozess)
  * @param pflegehaushaltskennung Kennung des Pflegehaushalts
@@ -25,7 +23,10 @@ import java.util.Map;
  * @param absender               sendendes System/Team, z. B. "team1-verwaltung"
  * @param nutzdaten              die eigentlichen fachlichen Daten
  * @param <T>                    Typ der Nutzdaten
+ * @deprecated soll durch {@link Ereignis} ersetzt werden. Ist noch nicht entschieden,
+ *             bis dahin funktioniert der Umschlag ganz normal.
  */
+@Deprecated
 @JacksonXmlRootElement(localName = "umschlag")
 public record Umschlag<T>(
         @NotBlank String vorgangskennung,

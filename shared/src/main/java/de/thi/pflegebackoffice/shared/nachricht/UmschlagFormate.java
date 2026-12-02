@@ -15,7 +15,7 @@ import org.apache.camel.component.jackson.JacksonDataFormat;
 import org.apache.camel.component.jacksonxml.JacksonXMLDataFormat;
 
 /**
- * Einheitliche JSON- und XML-Darstellung des {@link Umschlag}s.
+ * Einheitliche JSON- und XML-Darstellung des {@link Umschlag}s und des {@link Ereignis}ses.
  * <p>
  * Die Camel-Datenformate werden in Routen mit {@code .marshal(...)} (Objekt -> Text) und
  * {@code .unmarshal(...)} (Text -> Objekt) verwendet. Damit ist die Umwandlung
@@ -46,6 +46,16 @@ public final class UmschlagFormate {
     /** Camel-Datenformat: Umschlag <-> XML. Nutzdaten werden beim Einlesen zu einer Map. */
     public static JacksonXMLDataFormat xml() {
         return new JacksonXMLDataFormat(XML_MAPPER, Umschlag.class);
+    }
+
+    /** Camel-Datenformat: Ereignis <-> JSON. Nutzdaten werden beim Einlesen zu einer Map. */
+    public static JacksonDataFormat ereignisJson() {
+        return new JacksonDataFormat(JSON_MAPPER, Ereignis.class);
+    }
+
+    /** Camel-Datenformat: Ereignis <-> XML. Nutzdaten werden beim Einlesen zu einer Map. */
+    public static JacksonXMLDataFormat ereignisXml() {
+        return new JacksonXMLDataFormat(XML_MAPPER, Ereignis.class);
     }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)
