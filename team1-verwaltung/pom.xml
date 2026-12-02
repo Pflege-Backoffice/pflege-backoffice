@@ -24,8 +24,19 @@
             <groupId>de.thi.pflegebackoffice</groupId>
             <artifactId>shared</artifactId>
         </dependency>
-        <!-- Weitere Abhaengigkeiten nach Bedarf, z. B. wie in hello-process/pom.xml:
-             cibseven-bpm-quarkus-engine, camel-quarkus-activemq, quarkus-hibernate-orm-panache -->
+        <!-- Persistenz: gemeinsame Akte (akte_*) und Team-1-Tabellen (t1_*) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-hibernate-orm-panache</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Spaeter nach Bedarf wie in hello-process/pom.xml:
+             cibseven-bpm-quarkus-engine, camel-quarkus-activemq -->
     </dependencies>
 </project>
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
