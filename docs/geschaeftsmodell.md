@@ -1,0 +1,389 @@
+<!--
+  Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
+  Verantwortlich: @Johannes-01
+  Hauptautor: KI-generiert (Claude, Anthropic)
+  KI-GENERIERT START (Claude, Anthropic)
+-->
+# Geschäftsmodell: gemeinsame Akte und Team-1-Objekte
+
+> **Status: Vorschlag von Team 1 an den Integrationskreis** (Stand 01.12.2026).
+> Alles in `shared` und in den Tabellen `akte_*` gilt erst, wenn der Integrationskreis es bestätigt
+> und im `entscheidungsprotokoll.md` einträgt. Offene Fragen stehen in [Abschnitt 9](#9-was-der-integrationskreis-entscheiden-muss).
+
+## Auf einen Blick
+
+- **Eine gemeinsame Akte für alle Teams.** Pflegehaushalte, Vorgänge, Dokumente und Ergebnisse
+  liegen in Tabellen mit dem Präfix `akte_`. Team 1 pflegt sie; Team 2 und 3 schreiben **nicht**
+  direkt hinein, sondern schicken Ereignisse.
+- **Team 1 hat zusätzlich eigene Objekte** für den Erstattungsprozess (`t1_`): welcher Nachweis
+  fehlt, was wann bei der Kasse eingereicht wurde, was die Kasse geantwortet hat und ob das Ergebnis
+  den Erwartungen entspricht.
+- **Alle Teams sprechen dieselbe Sprache:** ein gemeinsamer Ereignisrahmen (`Ereignis`), gemeinsame
+  Zustände (`Vorgangszustand`) und lesbare Kennungen wie `PH-0001` oder `VG-T1-0001`.
+
+### Abkürzungen in diesem Dokument
+
+| Kürzel | Bedeutung |
+|---|---|
+| **IP** | Integrationspaket (teamübergreifende Vorgaben), z. B. „IP 6.5“ = Abschnitt 6.5 |
+| **HB** | Projekthandbuch |
+| **TA1** | Teamauftrag Team 1 |
+| **E-T1-…** | nummerierte Anforderung/Ereignis von Team 1 aus den Prozessunterlagen (BPMN Modelle) |
+| **OP-…** | offener Punkt in `docs/offene-punkte.md` |
+| **Gegenstelle** | die Stelle, bei der eingereicht wird, meist die Pflegekasse |
+
+## 1. Die Geschichte hinter dem Modell
+
+Das Modell folgt der Leitgeschichte aus IP 8.1. Ein Beispiel mit erfundenen Daten:
+
+1. Für den **Haushalt Bergmann** (`PH-0001`) gibt es zwei Personen: die pflegebedürftige Frau
+   Bergmann und Herrn Bergmann als Pflegeperson.
+2. Team 3 hat eine Ersatzpflege organisiert (`VG-T3-0042`) und übergibt Team 1 die **Rechnung**
+   (`DK-0001`). Team 1 eröffnet dafür den Vorgang **„Erstattung Verhinderungspflege“** (`VG-T1-0001`),
+   der auf `VG-T3-0042` verweist.
+3. Team 1 stellt fest: Es fehlt ein **Liefernachweis** → ein *Nachweisbedarf* wird angefordert.
+4. Die Kundin gibt die Einreichung frei, Team 1 schickt **Runde 1** an die Pflegekasse.
+5. Die Kasse antwortet mit einer **Rückfrage** (sie will den Nachweis).
+6. Der Nachweis kommt (`DK-0002`), Team 1 reicht in **Runde 2** Rechnung + Nachweis nach.
+7. Die Kasse **bestätigt**. Team 1 hält das **Ergebnis** fest („123,45 € erstattet“),
+   gleicht es mit der Erwartung ab (**entspricht**) und schließt den Vorgang.
+8. Jeder Schritt landet als **Ereignis** im Verlauf des Vorgangs.
+
+Genau diese Geschichte speichert der Integrationstest `GeschaeftsobjekteTest` und liest sie wieder.
+
+## 2. ER-Diagramm – Überblick
+
+Obere Hälfte: gemeinsame Akte für alle Teams (`akte_*`). Alles mit „t1:“ gehört nur Team 1 (`t1_*`).
+
+```mermaid
+erDiagram
+    PFLEGEHAUSHALT ||--o{ PERSON : "hat"
+    PFLEGEHAUSHALT ||--o{ VORGANG : "hat"
+    PFLEGEHAUSHALT |o--o{ DOKUMENT : "Ablage (nach Zuordnung)"
+    VORGANG ||--o{ PROZESSINSTANZ : "ausgeführt durch"
+    VORGANG |o--o{ DOKUMENT : "zugeordnet"
+    VORGANG ||--o| ERGEBNIS : "endet mit"
+    DOKUMENT |o--o{ DOKUMENT : "Dublette von"
+    VORGANG ||..o{ EREIGNISPROTOKOLL : "Verlauf (über vorgangId)"
+
+    VORGANG ||--o{ NACHWEISBEDARF : "t1: fehlt noch"
+    NACHWEISBEDARF }o--o| DOKUMENT : "erfüllt durch"
+    VORGANG ||--o{ EINREICHUNG : "t1: Runde 1..n"
+    EINREICHUNG }o--o{ DOKUMENT : "Anlagen"
+    EINREICHUNG ||--o{ RUECKMELDUNG : "t1: Antwort"
+    RUECKMELDUNG }o--o| DOKUMENT : "Antwortschreiben"
+    ERGEBNIS ||--o| ERGEBNISABGLEICH : "t1: erwartet vs. tatsächlich"
+```
+
+**Lesehilfe:** `||--o{` = „genau ein … zu beliebig vielen“, `||--o|` = „genau ein … zu höchstens
+einem“, `}o--o{` = „viele zu vielen“. Die gestrichelte Linie zum Ereignisprotokoll heißt: Verbindung
+nur über den Text `vorgangId`, ohne Fremdschlüssel – ein Ereignis darf ankommen, bevor der Vorgang
+existiert.
+
+## 3. ER-Diagramm – mit Feldern
+
+### 3.1 Gemeinsame Akte (`akte_*`)
+
+```mermaid
+erDiagram
+    PFLEGEHAUSHALT {
+        string pflegehaushaltId UK "PH-0001"
+        string bezeichnung "Haushalt Bergmann"
+        string pflegekasse
+    }
+    PERSON {
+        string anzeigename
+        enum rolle "Personenrolle"
+    }
+    VORGANG {
+        string vorgangId UK "VG-T1-0001"
+        enum prozessbereich "TEAM1_ERSTATTUNG ..."
+        string vorgangsart
+        enum zustand "Vorgangszustand"
+        string naechsteAktion
+        string naechsteAktionRolle
+        string offeneKundenaufgabe "freigabe | unterlagen"
+        instant frist
+        string bezugVorgangId "VG-T3-0042"
+        instant eroeffnetAm
+        instant geschlossenAm
+        string abschlussgrund
+        long version "optimistisches Sperren"
+    }
+    PROZESSINSTANZ {
+        string prozessinstanzId UK "PI-T1-0001-01"
+        string engineInstanzId "ID in CIB seven"
+        string prozessdefinitionKey "T1_RechnungErstattung"
+        instant gestartetAm
+        instant beendetAm
+    }
+    DOKUMENT {
+        string dokumentId UK "DK-0001"
+        enum herkunft "Upload | Erfassung | Team2 | Team3"
+        enum dokumentart "rechnung | nachweis"
+        string bezeichnung
+        string dateiname
+        instant eingangAm
+        enum zuordnungsstatus
+        boolean lesbar
+        string erkennungStatus
+        string absender "Dokumentdaten"
+        date dokumentdatum "Dokumentdaten"
+        long betragCent "Dokumentdaten"
+        string zeitraum "Dokumentdaten"
+        string bezugsperson "Dokumentdaten"
+        string leistungsart "Dokumentdaten"
+        long version
+    }
+    ERGEBNIS {
+        enum endzustand "nur Endzustände"
+        string abschlussgrund
+        string ergebnisText "Text für Kundin/Kunde"
+        string nutzen
+        instant festgestelltAm
+        string uebergebenAn "nur bei UEBERGEBEN"
+        instant uebergabeZeitpunkt
+    }
+    EREIGNISPROTOKOLL {
+        string ereignisId UK "ER-<UUID>"
+        enum ereignistyp
+        instant zeitpunkt
+        string quelle "team3-abwesenheit"
+        string pflegehaushaltId
+        string vorgangId
+        string korrelationsId
+        string schemaVersion "1.0"
+        text nutzdatenJson
+        instant empfangenAm
+    }
+    KENNUNGSZAEHLER {
+        string praefix UK "PH | DK | VG-T1"
+        long letzterWert
+    }
+    PFLEGEHAUSHALT ||--o{ PERSON : hat
+    PFLEGEHAUSHALT ||--o{ VORGANG : hat
+    PFLEGEHAUSHALT |o--o{ DOKUMENT : Ablage
+    VORGANG ||--o{ PROZESSINSTANZ : "ausgeführt durch"
+    VORGANG |o--o{ DOKUMENT : zugeordnet
+    VORGANG ||--o| ERGEBNIS : "endet mit"
+```
+
+### 3.2 Nur Team 1 (`t1_*`)
+
+```mermaid
+erDiagram
+    NACHWEISBEDARF {
+        string bezeichnung "was fehlt"
+        string zweck "wofür"
+        enum status "OFFEN | ANGEFORDERT | VORHANDEN | NICHT_BESCHAFFBAR"
+        enum quelle "BEIGEFUEGT | AKTE | NACHGEREICHT"
+        instant frist
+        instant angefordertAm
+        instant erfuelltAm
+        int erinnerungen
+    }
+    EINREICHUNG {
+        int runde "1, 2, ... (eindeutig je Vorgang)"
+        string gegenstelle "z. B. Pflegekasse"
+        enum uebermittlungsweg "simuliert_jms | manuell"
+        text kundenZusammenfassung
+        long betragCent
+        string erwarteteFolge
+        enum freigabe "Freigabeergebnis"
+        string freigabeKommentar
+        instant freigabeAm
+        enum versandStatus "NICHT_VERSANDT | VERSANDT"
+        string nachrichtId
+        string korrelationsId
+        instant versandtAm "Versandnachweis"
+    }
+    RUECKMELDUNG {
+        enum antwortTyp "BESTAETIGUNG | RUECKFRAGE | ..."
+        instant eingangAm
+        string korrelationsId
+        string text
+        enum folge "ERGEBNIS | RUECKFRAGE | UEBERGEBEN"
+        int nachfassAnzahl
+        string klaerungNotiz
+    }
+    ERGEBNISABGLEICH {
+        enum erwartetesErgebnis "Ergebnisart"
+        long erwarteterBetragCent
+        enum tatsaechlichesErgebnis "Ergebnisart"
+        long betragErstattetCent
+        enum abgleichStatus "ENTSPRICHT | ABWEICHUNG | NEGATIV | KEIN_ERGEBNIS"
+        string abweichungsText
+    }
+    VORGANG ||--o{ NACHWEISBEDARF : "fehlt noch"
+    VORGANG ||--o{ EINREICHUNG : "Runde 1..n"
+    EINREICHUNG }o--o{ DOKUMENT : "Anlagen (t1_einreichung_anlage)"
+    EINREICHUNG ||--o{ RUECKMELDUNG : Antwort
+    NACHWEISBEDARF }o--o| DOKUMENT : "erfüllt durch"
+    RUECKMELDUNG }o--o| DOKUMENT : Antwortschreiben
+    ERGEBNIS ||--o| ERGEBNISABGLEICH : Abgleich
+```
+
+Alle Tabellen haben zusätzlich `id` (technischer Schlüssel), `erstelltAm` und `geaendertAm`;
+das ist in den Diagrammen weggelassen.
+
+## 4. Die Objekte in Worten
+
+### Gemeinsame Akte – gehört Team 1, gilt für alle
+
+| Objekt (Tabelle) | Wofür | Wichtige Regeln |
+|---|---|---|
+| **Pflegehaushalt** (`akte_pflegehaushalt`) | Der Haushalt, um den sich alles dreht. | Keine Gesundheitsdaten, kein Pflegegrad – Team 1 braucht sie nicht. |
+| **Person** (`akte_person`) | Wer zum Haushalt gehört und in welcher Rolle. | Nur Anzeigename und Rolle. Berechtigungen (wer darf freigeben) gehören Team 2. |
+| **Vorgang** (`akte_vorgang`) | Ein Anliegen eines Teams, z. B. eine Erstattung, eine Bestellung, eine Abwesenheit. | Vorgänge **aller** Teams stehen hier, damit die Übersicht aus einer Tabelle kommt. Aus einem Endzustand gibt es keinen Weg zurück. |
+| **Prozessinstanz** (`akte_prozessinstanz`) | Verbindung zwischen Vorgang und laufendem BPMN-Prozess. | Nur Hauptprozesse; Teilprozesse fragt man direkt bei der Engine ab. |
+| **Dokument** (`akte_dokument`) | Rechnung, Nachweis oder Antwortschreiben – nur Metadaten, keine Datei. | Darf zuerst ohne Haushalt/Vorgang existieren (Zuordnung offen). Dubletten zeigen auf das Original. |
+| **Ergebnis** (`akte_ergebnis`) | Der festgestellte Abschluss eines Vorgangs. | Höchstens eins je Vorgang; nur mit Endzustand speicherbar. |
+| **Ereignisprotokoll** (`akte_ereignis`) | Jedes empfangene/gesendete Ereignis; zugleich Verlauf des Vorgangs. | Gleiche `ereignisId` zweimal → wird abgewiesen (doppelte Zustellung erkannt). |
+| **Kennungszähler** (`akte_kennungszaehler`) | Technisch: vergibt `PH-0001`, `VG-T1-0001`, `DK-0001` fortlaufend. | Sicher auch bei parallelen Prozessen (Zeilensperre). |
+
+### Nur Team 1 – der Erstattungsprozess
+
+| Objekt (Tabelle) | Wofür | Beispiel |
+|---|---|---|
+| **Nachweisbedarf** (`t1_nachweisbedarf`) | Ein Nachweis, der für die Erstattung noch fehlt. | „Liefernachweis“, angefordert, Frist 14 Tage, später nachgereicht. |
+| **Einreichung** (`t1_einreichung`) | Eine Runde bei der Kasse, mit Freigabe der Kundin und Versandnachweis. | Runde 1: nur Rechnung. Runde 2: Rechnung + Nachweis. |
+| **Rückmeldung** (`t1_rueckmeldung`) | Was die Kasse auf eine Runde antwortet und was daraus folgt. | Runde 1 → Rückfrage; Runde 2 → Bestätigung, Folge „Ergebnis“. |
+| **Ergebnisabgleich** (`t1_ergebnisabgleich`) | Stimmt das Ergebnis mit der Erwartung überein? | Erwartet 123,45 €, erstattet 123,45 € → „entspricht“. |
+
+**Warum Nachweisbedarf, Einreichung und Rückmeldung getrennt sind:** Teamauftrag 6 verlangt, sie
+als unterschiedliche fachliche Gegenstände zu führen. So lässt sich später genau sagen, *welche*
+Runde *welche* Anlagen hatte und *worauf* die Kasse geantwortet hat.
+
+## 5. Zustände eines Vorgangs
+
+```mermaid
+stateDiagram-v2
+    [*] --> NEU
+    NEU --> IN_BEARBEITUNG
+    IN_BEARBEITUNG --> WARTET_AUF_KUNDE
+    IN_BEARBEITUNG --> WARTET_AUF_GEGENSTELLE
+    WARTET_AUF_KUNDE --> FREIGEGEBEN
+    FREIGEGEBEN --> IN_AUSFUEHRUNG
+    IN_AUSFUEHRUNG --> WARTET_AUF_GEGENSTELLE
+    WARTET_AUF_GEGENSTELLE --> KLAERUNG_ERFORDERLICH
+    KLAERUNG_ERFORDERLICH --> IN_BEARBEITUNG
+    WARTET_AUF_GEGENSTELLE --> ERFOLGREICH_ABGESCHLOSSEN
+    WARTET_AUF_GEGENSTELLE --> ERFOLGLOS_ABGESCHLOSSEN
+    IN_BEARBEITUNG --> UEBERGEBEN
+    IN_BEARBEITUNG --> ABGEBROCHEN
+    ERFOLGREICH_ABGESCHLOSSEN --> [*]
+    ERFOLGLOS_ABGESCHLOSSEN --> [*]
+    UEBERGEBEN --> [*]
+    ABGEBROCHEN --> [*]
+```
+
+Die Pfeile zeigen typische Wege, keine erzwungene Reihenfolge: Der Code prüft **nur**, dass aus den
+vier Endzuständen (unten) kein Wechsel mehr möglich ist. Welche Übergänge erlaubt sind, steuern die
+BPMN-Prozesse.
+
+## 6. Kennungen
+
+| Kennung | Beispiel | Wer vergibt sie | Wie |
+|---|---|---|---|
+| Pflegehaushalt | `PH-0001` | Team 1 (Akte) | fortlaufender Zähler |
+| Vorgang Team 1 | `VG-T1-0001` | Team 1 | fortlaufender Zähler |
+| Vorgang Team 2/3 | `VG-T2-0007`, `VG-T3-0042` | das jeweilige Team | eigener Zähler |
+| Dokument | `DK-0001` | Team 1 (Vorschlag, OP-006) | fortlaufender Zähler |
+| Prozessinstanz | `PI-T1-0001-01` | wer den Prozess startet | Vorgangsnummer + laufende Nummer |
+| Ereignis | `ER-3f2c…` | jeder Sender | UUID, kein zentraler Zähler |
+| Korrelation | `KO-9a1b…` | wer eine Anfrage schickt | UUID |
+
+Technisch hat jede Tabelle zusätzlich eine Zahl `id`. Die wird **nie** nach außen gegeben – in
+Nachrichten und später in REST stehen nur die lesbaren Kennungen.
+
+## 7. Wie Teams miteinander sprechen: der Ereignisrahmen
+
+Jede Nachricht zwischen Teams hat denselben Rahmen (IP 6.5). Nur `nutzdaten` unterscheidet sich.
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `ereignisId` | ja | eindeutige ID, vom Sender erzeugt; damit werden Doppelte erkannt |
+| `ereignistyp` | ja | eines der 15 gemeinsamen Ereignisse (+ Vorschlag `VORGANGSSTAND_GEAENDERT`) |
+| `zeitpunkt` | ja | wann es passiert ist (UTC) |
+| `quelle` | ja | wer sendet: `team1-verwaltung`, `team2-material`, `team3-abwesenheit`, `backend-simulator` |
+| `pflegehaushaltId`, `vorgangId` | ja | worum es geht |
+| `korrelationsId` | nein | nur bei Anfrage/Antwort, verbindet beide |
+| `schemaVersion` | ja | Version der Nutzdaten, jetzt `1.0` |
+| `nutzdaten` | ja | der eigentliche Inhalt |
+
+**Beispiel:** Team 3 übergibt Team 1 einen Liefernachweis.
+
+```json
+{
+  "ereignisId": "ER-6b0d1f7e-2c4a-4f0e-9a63-1d2e3f4a5b6c",
+  "ereignistyp": "RECHNUNG_ODER_NACHWEIS_UEBERGEBEN",
+  "zeitpunkt": "2026-12-01T10:15:30Z",
+  "quelle": "team3-abwesenheit",
+  "pflegehaushaltId": "PH-0001",
+  "vorgangId": "VG-T1-0001",
+  "korrelationsId": null,
+  "schemaVersion": "1.0",
+  "nutzdaten": {
+    "dokumentId": "DK-0002",
+    "herkunft": "TEAM3",
+    "dokumentart": "NACHWEIS",
+    "bezeichnung": "Liefernachweis",
+    "bezugVorgangId": "VG-T3-0042",
+    "dateiname": "liefernachweis.pdf"
+  }
+}
+```
+
+**Fertige Nutzdaten-Typen in `shared`:**
+
+| Typ | Für Ereignis | Inhalt |
+|---|---|---|
+| `DokumentUebergabe` | `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` | Dokument-ID, Herkunft, Art, Bezeichnung, Bezugsvorgang, Dateiname |
+| `VorgangsuebersichtEintrag` | `VORGANG_EROEFFNET`, `VORGANGSSTAND_GEAENDERT` | eine Zeile der gemeinsamen Übersicht: Zustand, nächste Aktion, Frist |
+| `Abschlussinformation` | `VORGANG_GESCHLOSSEN` | Endzustand, Grund, Text, Bezugsvorgang, Zeitpunkt |
+
+**Enums im JSON:** immer der Name (`TEAM3`, `NACHWEIS`). Die kleingeschriebenen Werte aus den
+BPMN-Formularen (`Team3`, `nachweis`) braucht nur der Prozess; dafür gibt es `wert()` und `vonWert()`.
+
+Der bisherige `Umschlag` bleibt nutzbar (Hello-Prozess), ist aber als veraltet markiert. Ob und wann
+er abgelöst wird, entscheidet der Integrationskreis (OP-007).
+
+## 8. Was Team 2 und Team 3 tun müssen
+
+1. **Vorgang melden:** beim Start `VORGANG_EROEFFNET`, bei Änderungen `VORGANGSSTAND_GEAENDERT`,
+   jeweils mit einem `VorgangsuebersichtEintrag` als Nutzdaten. Team 1 legt daraus die Zeile in
+   `akte_vorgang` an bzw. aktualisiert sie.
+2. **Dokumente übergeben:** `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` mit `DokumentUebergabe`.
+3. **Abschluss melden:** `VORGANG_GESCHLOSSEN` mit `Abschlussinformation`.
+4. **Nicht** in `akte_*` schreiben. Eigene Fachdaten (Bestellung, Abwesenheit, Berechtigungen,
+   Gegenstellen-Verzeichnis) in eigenen Tabellen `t2_*` / `t3_*`. Diese dürfen auf `akte_ergebnis`
+   verweisen, wenn ein Team Ergebnis-Details braucht.
+5. Werte von `Freigabeergebnis` (Team 2) und `Antworttyp` (Team 3) prüfen – siehe 9.4.
+
+## 9. Was der Integrationskreis entscheiden muss
+
+| Nr. | Frage | Vorschlag von Team 1 | OP |
+|---|---|---|---|
+| 9.1 | Wer vergibt `PH` und `DK` für Dokumente anderer Teams? | Team 1 (Akte); Team 2/3 dürfen eine eigene `DK` mitschicken. | OP-006 |
+| 9.2 | `Umschlag` durch `Ereignis` ablösen? | Ja, für neue Schnittstellen sofort; Hello-Prozess später. | OP-007 |
+| 9.3 | Zusätzliches Ereignis `VORGANGSSTAND_GEAENDERT`? | Ja, sonst kann die Übersicht Team 2/3 nicht aktuell zeigen. | OP-008 |
+| 9.4 | Werte `Freigabeergebnis` (`freigegeben`, `aenderung`, `abgelehnt`, `nicht_berechtigt`, `keine_entscheidung`) und `Antworttyp` (`BESTAETIGUNG`, `TEILRESULTAT`, `ABLEHNUNG`, `RUECKFRAGE`, `NACHFORDERUNG`, `KEINE_ANTWORT`, `UNBEKANNT`) | bitte bestätigen oder korrigieren | OP-009 |
+| 9.5 | `T1_KundenInformieren`: laut SCHNITTSTELLEN.md Team 3, laut Glossar/Teamauftrag 7 Team 2 | klären (betrifft dieses Modell nicht direkt) | OP-010 |
+
+## 10. Bewusst (noch) nicht enthalten
+
+- REST-Endpunkte der Akte und der Übersicht
+- Anbindung an BPMN (Delegates), Camel-Routen und JMS
+- Fachdaten von Team 2 und 3
+- Speicherung der Dokumentdateien selbst
+
+## 11. Wo was im Code liegt
+
+| Bereich | Paket / Datei |
+|---|---|
+| Ereignisrahmen, Ereignistypen | `shared` · `de.thi.pflegebackoffice.shared.nachricht` (`Ereignis`, `Ereignistyp`) |
+| Gemeinsame Enums, Nutzdaten, Kennungsformate | `shared` · `de.thi.pflegebackoffice.shared.fachmodell` |
+| Gemeinsame Akte | `team1-verwaltung` · `de.thi.pflegebackoffice.team1.akte` |
+| Team-1-Erstattung | `team1-verwaltung` · `de.thi.pflegebackoffice.team1.erstattung` |
+| Test der Leitgeschichte | `app/src/test/.../GeschaeftsobjekteTest.java` |
+<!-- KI-GENERIERT ENDE (Claude, Anthropic) -->

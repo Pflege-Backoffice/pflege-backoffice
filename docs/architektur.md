@@ -86,6 +86,8 @@ Eine MySQL-Datenbank `pflege_backoffice` (Entscheidung E-004):
 
 - `ACT_*` – Tabellen der BPMN-Engine (legt CIB seven beim Start an)
 - `hello_*` – Fachtabellen des Hello-Prozesses (legt Hibernate an)
+- `akte_*` – gemeinsame Pflegehaushalts- und Vorgangsakte (gehört Team 1, gilt für alle; Vorschlag,
+  siehe `geschaeftsmodell.md`)
 - Vorschlag für die Teams: Tabellen-Präfixe `t1_`, `t2_`, `t3_`
 
 ## Technische Hinweise

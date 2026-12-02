@@ -38,6 +38,10 @@
 
 ## 3. Gemeinsamer Nachrichten-Umschlag
 
+> **Vorschlag (OP-007):** Der Ereignisrahmen `Ereignis<T>` nach Integrationspaket 6.5 soll den
+> Umschlag ablösen, siehe `geschaeftsmodell.md`, Abschnitt 7. Bis zur Entscheidung bleibt der
+> Umschlag gültig.
+
 Jede Anfrage und jede Nachricht **zwischen Teams** (REST-Body und JMS-Nachricht) verwendet denselben
 Umschlag – Klasse `de.thi.pflegebackoffice.shared.nachricht.Umschlag<T>` im Modul `shared`:
 

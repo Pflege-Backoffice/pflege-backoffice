@@ -48,6 +48,8 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
 
 - Aufbau der `nutzdaten` je Schnittstelle, Format der Kennungen (`V-…`, `H-…`), erlaubte Absender.
 - Vorschlag in `api-konventionen.md`; Team 1 verantwortet die Pflegehaushalts- und Vorgangsakte.
+- **Vorschlag von Team 1 (2026-12-01):** `docs/geschaeftsmodell.md` – gemeinsame Akte (`akte_*`),
+  Ereignisrahmen nach IP 6.5, Kennungsformate. Einzelentscheidungen: OP-006 bis OP-010.
 
 ## OP-004: CODEOWNERS und Branch-Schutz aktivieren
 
@@ -66,4 +68,31 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
   für Muster über mehrere Ereignisse.
 - **ActiveMQ-Client:** Camel Quarkus 3.27 bringt den Client `activemq-client-jakarta` 5.19.x mit;
   der Broker im Container ist 6.2.0. Beide sprechen OpenWire und funktionieren zusammen (getestet).
+## OP-006: Kennungsvergabe für Pflegehaushalte und Dokumente
+
+- Vorschlag Team 1: `PH-nnnn` und `DK-nnnn` vergibt Team 1 (Akte); Team 2/3 dürfen eigene `DK` mitgeben.
+- Siehe `geschaeftsmodell.md`, Abschnitt 6. **Betroffene Teams:** alle
+
+## OP-007: `Umschlag` durch `Ereignis` (IP 6.5) ablösen
+
+- `Ereignis<T>` liegt in `shared`; `Umschlag` ist als veraltet markiert, funktioniert aber weiter.
+- Zu entscheiden: ab wann neue Schnittstellen nur noch `Ereignis` nutzen; Umbau des Hello-Prozesses.
+- **Betroffene Teams:** alle
+
+## OP-008: Zusätzlicher Ereignistyp `VORGANGSSTAND_GEAENDERT`
+
+- Projektannahme von Team 1, nicht in IP 6.4. Nötig, damit Team 2/3 Zustand, nächste Aktion und
+  Frist an die gemeinsame Vorgangsübersicht melden können. **Betroffene Teams:** alle
+
+## OP-009: Werte von `Freigabeergebnis` und `Antworttyp` bestätigen
+
+- `Freigabeergebnis` (liefert Team 2): `freigegeben, aenderung, abgelehnt, nicht_berechtigt, keine_entscheidung`.
+- `Antworttyp` (liefert Team 3): `BESTAETIGUNG, TEILRESULTAT, ABLEHNUNG, RUECKFRAGE, NACHFORDERUNG,
+  KEINE_ANTWORT, UNBEKANNT`. Liegen vorerst bei Team 1, weil nur Team 1 sie speichert.
+- **Betroffene Teams:** Team 2, Team 3
+
+## OP-010: Zuständigkeit für `T1_KundenInformieren`
+
+- `dpe/docs/SCHNITTSTELLEN.md` ordnet sie Team 3 zu, Glossar und Teamauftrag 7 Team 2. Klären.
+- **Betroffene Teams:** Team 2, Team 3
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
