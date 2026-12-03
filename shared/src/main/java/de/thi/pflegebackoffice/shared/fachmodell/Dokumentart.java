@@ -2,14 +2,14 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Enum-Werte, markiert mit EIGENER CODE
+ * Eigener Code (@Johannes-01): Klassenstruktur und Enum-Werte, markiert mit EIGENER CODE
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.shared.fachmodell;
 
 /** Ist das Dokument eine Rechnung oder ein Nachweis? */
+// EIGENER CODE START (@Johannes-01)
 public enum Dokumentart implements BpmnWert {
-    // EIGENER CODE START (@Johannes-01)
     RECHNUNG("rechnung"),
     NACHWEIS("nachweis");
     // EIGENER CODE ENDE (@Johannes-01)

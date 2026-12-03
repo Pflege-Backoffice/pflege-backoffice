@@ -2,7 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Felder, markiert mit EIGENER CODE
+ * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.shared.nachricht;
@@ -33,7 +33,9 @@ import java.util.Map;
  * @param <T>              Typ der Nutzdaten
  */
 @JacksonXmlRootElement(localName = "ereignis")
+// EIGENER CODE START (@Johannes-01)
 public record Ereignis<T>(
+// EIGENER CODE ENDE (@Johannes-01)
         @NotBlank
         // EIGENER CODE START (@Johannes-01)
         String ereignisId,

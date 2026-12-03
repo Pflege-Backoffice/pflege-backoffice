@@ -2,7 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Felder, markiert mit EIGENER CODE
+ * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.akte;
@@ -20,7 +20,9 @@ import java.time.Instant;
  * Intern verweisen Tabellen ueber {@code id}, nach aussen nutzen wir nur lesbare IDs wie VG-T1-0001.
  */
 @MappedSuperclass
+// EIGENER CODE START (@Johannes-01)
 public abstract class AkteEntitaet extends PanacheEntity {
+// EIGENER CODE ENDE (@Johannes-01)
 
     @Column(nullable = false, updatable = false)
     // EIGENER CODE START (@Johannes-01)

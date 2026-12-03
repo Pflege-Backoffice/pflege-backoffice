@@ -1,17 +1,18 @@
 /*
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
- * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Enum-Werte, markiert mit EIGENER CODE
+ * Hauptautor: @Johannes-01
+ * KI-Code (Claude, Anthropic): Javadoc, Methode vonWert, markiert mit KI-GENERIERT
  */
-// KI-GENERIERT START (Claude, Anthropic)
+// EIGENER CODE START (@Johannes-01)
 package de.thi.pflegebackoffice.team1.erstattung;
 
 import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 
+// KI-GENERIERT START (Claude, Anthropic)
 /** Art der Antwort der Gegenstelle. Werte liefert Team 3 – bitte bestaetigen (OP-009). */
+// KI-GENERIERT ENDE (Claude, Anthropic)
 public enum Antworttyp implements BpmnWert {
-    // EIGENER CODE START (@Johannes-01)
     BESTAETIGUNG,
     TEILRESULTAT,
     ABLEHNUNG,
@@ -19,10 +20,11 @@ public enum Antworttyp implements BpmnWert {
     NACHFORDERUNG,
     KEINE_ANTWORT,
     UNBEKANNT;
-    // EIGENER CODE ENDE (@Johannes-01)
 
+    // KI-GENERIERT START (Claude, Anthropic)
     public static Antworttyp vonWert(String wert) {
         return BpmnWert.vonWert(Antworttyp.class, wert);
     }
+    // KI-GENERIERT ENDE (Claude, Anthropic)
 }
-// KI-GENERIERT ENDE (Claude, Anthropic)
+// EIGENER CODE ENDE (@Johannes-01)

@@ -2,7 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Felder, markiert mit EIGENER CODE
+ * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.erstattung;
@@ -26,7 +26,9 @@ import java.util.Optional;
  */
 @Entity
 @Table(name = "t1_ergebnisabgleich")
+// EIGENER CODE START (@Johannes-01)
 public class Ergebnisabgleich extends AkteEntitaet {
+// EIGENER CODE ENDE (@Johannes-01)
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "ergebnis_id", nullable = false, unique = true)

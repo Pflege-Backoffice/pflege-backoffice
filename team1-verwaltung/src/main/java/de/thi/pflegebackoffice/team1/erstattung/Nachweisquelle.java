@@ -1,24 +1,26 @@
 /*
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
- * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Enum-Werte, markiert mit EIGENER CODE
+ * Hauptautor: @Johannes-01
+ * KI-Code (Claude, Anthropic): Javadoc, Methode vonWert, markiert mit KI-GENERIERT
  */
-// KI-GENERIERT START (Claude, Anthropic)
+// EIGENER CODE START (@Johannes-01)
 package de.thi.pflegebackoffice.team1.erstattung;
 
 import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 
+// KI-GENERIERT START (Claude, Anthropic)
 /** Woher ein Nachweis kam. */
+// KI-GENERIERT ENDE (Claude, Anthropic)
 public enum Nachweisquelle implements BpmnWert {
-    // EIGENER CODE START (@Johannes-01)
     BEIGEFUEGT,
     AKTE,
     NACHGEREICHT;
-    // EIGENER CODE ENDE (@Johannes-01)
 
+    // KI-GENERIERT START (Claude, Anthropic)
     public static Nachweisquelle vonWert(String wert) {
         return BpmnWert.vonWert(Nachweisquelle.class, wert);
     }
+    // KI-GENERIERT ENDE (Claude, Anthropic)
 }
-// KI-GENERIERT ENDE (Claude, Anthropic)
+// EIGENER CODE ENDE (@Johannes-01)

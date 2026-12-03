@@ -1,24 +1,26 @@
 /*
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
- * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Enum-Werte, markiert mit EIGENER CODE
+ * Hauptautor: @Johannes-01
+ * KI-Code (Claude, Anthropic): Javadoc, Methode vonWert, markiert mit KI-GENERIERT
  */
-// KI-GENERIERT START (Claude, Anthropic)
+// EIGENER CODE START (@Johannes-01)
 package de.thi.pflegebackoffice.shared.fachmodell;
 
+// KI-GENERIERT START (Claude, Anthropic)
 /** Wurde ein Dokument einem Vorgang zugeordnet? OFFEN heisst: noch nicht entschieden. */
+// KI-GENERIERT ENDE (Claude, Anthropic)
 public enum Zuordnungsstatus implements BpmnWert {
-    // EIGENER CODE START (@Johannes-01)
     OFFEN,
     ZUGEORDNET,
     BESTEHENDER_VORGANG,
     VERWORFEN,
     NICHT_ZUORDENBAR;
-    // EIGENER CODE ENDE (@Johannes-01)
 
+    // KI-GENERIERT START (Claude, Anthropic)
     public static Zuordnungsstatus vonWert(String wert) {
         return BpmnWert.vonWert(Zuordnungsstatus.class, wert);
     }
+    // KI-GENERIERT ENDE (Claude, Anthropic)
 }
-// KI-GENERIERT ENDE (Claude, Anthropic)
+// EIGENER CODE ENDE (@Johannes-01)

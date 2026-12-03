@@ -1,10 +1,10 @@
 /*
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
- * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Felder, markiert mit EIGENER CODE
+ * Hauptautor: @Johannes-01
+ * KI-Code (Claude, Anthropic): Javadoc, Validierungsannotationen, markiert mit KI-GENERIERT
  */
-// KI-GENERIERT START (Claude, Anthropic)
+// EIGENER CODE START (@Johannes-01)
 package de.thi.pflegebackoffice.shared.fachmodell;
 
 import jakarta.validation.constraints.NotBlank;
@@ -12,36 +12,38 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.Instant;
 
+// KI-GENERIERT START (Claude, Anthropic)
 /**
  * Eine Zeile in der Vorgangsuebersicht, die alle Teams sehen.
  * Team 2 und 3 schicken uns ihren aktuellen Stand per Ereignis.
  */
+// KI-GENERIERT ENDE (Claude, Anthropic)
 public record VorgangsuebersichtEintrag(
+        // KI-GENERIERT START (Claude, Anthropic)
         @NotBlank
-        // EIGENER CODE START (@Johannes-01)
+        // KI-GENERIERT ENDE (Claude, Anthropic)
         String vorgangId,
-        // EIGENER CODE ENDE (@Johannes-01)
+        // KI-GENERIERT START (Claude, Anthropic)
         @NotBlank
-        // EIGENER CODE START (@Johannes-01)
+        // KI-GENERIERT ENDE (Claude, Anthropic)
         String pflegehaushaltId,
-        // EIGENER CODE ENDE (@Johannes-01)
+        // KI-GENERIERT START (Claude, Anthropic)
         @NotNull
-        // EIGENER CODE START (@Johannes-01)
+        // KI-GENERIERT ENDE (Claude, Anthropic)
         Prozessbereich prozessbereich,
         String vorgangsart,
-        // EIGENER CODE ENDE (@Johannes-01)
+        // KI-GENERIERT START (Claude, Anthropic)
         @NotNull
-        // EIGENER CODE START (@Johannes-01)
+        // KI-GENERIERT ENDE (Claude, Anthropic)
         Vorgangszustand zustand,
         String naechsteAktion,
         String naechsteAktionRolle,
         Instant frist,
         String ergebnisText,
-        // EIGENER CODE ENDE (@Johannes-01)
+        // KI-GENERIERT START (Claude, Anthropic)
         @NotNull
-        // EIGENER CODE START (@Johannes-01)
+        // KI-GENERIERT ENDE (Claude, Anthropic)
         Instant aktualisiertAm
-        // EIGENER CODE ENDE (@Johannes-01)
 ) {
 }
-// KI-GENERIERT ENDE (Claude, Anthropic)
+// EIGENER CODE ENDE (@Johannes-01)

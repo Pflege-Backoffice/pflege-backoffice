@@ -2,7 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Felder, markiert mit EIGENER CODE
+ * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.akte;
@@ -20,7 +20,9 @@ import jakarta.persistence.Table;
 /** Person im Pflegehaushalt – nur Anzeige und Rolle. Berechtigungen gehoeren Team 2. */
 @Entity
 @Table(name = "akte_person")
+// EIGENER CODE START (@Johannes-01)
 public class Person extends AkteEntitaet {
+// EIGENER CODE ENDE (@Johannes-01)
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "pflegehaushalt_id", nullable = false)

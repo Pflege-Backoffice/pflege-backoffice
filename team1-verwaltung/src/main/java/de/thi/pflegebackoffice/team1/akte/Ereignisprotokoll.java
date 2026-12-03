@@ -2,7 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Felder, markiert mit EIGENER CODE
+ * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.akte;
@@ -28,7 +28,9 @@ import java.util.List;
  */
 @Entity
 @Table(name = "akte_ereignis")
+// EIGENER CODE START (@Johannes-01)
 public class Ereignisprotokoll extends AkteEntitaet {
+// EIGENER CODE ENDE (@Johannes-01)
 
     @Column(nullable = false, unique = true, length = 64)
     // EIGENER CODE START (@Johannes-01)

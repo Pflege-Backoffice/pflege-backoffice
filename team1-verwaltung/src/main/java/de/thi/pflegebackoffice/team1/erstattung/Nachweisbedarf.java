@@ -2,7 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude, Anthropic)
- * Eigener Code (@Johannes-01): Felder, markiert mit EIGENER CODE
+ * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.erstattung;
@@ -25,7 +25,9 @@ import java.util.List;
 /** Ein Nachweis, der zu einem Vorgang von Team 1 noch fehlt. */
 @Entity
 @Table(name = "t1_nachweisbedarf")
+// EIGENER CODE START (@Johannes-01)
 public class Nachweisbedarf extends AkteEntitaet {
+// EIGENER CODE ENDE (@Johannes-01)
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "vorgang_id", nullable = false)
