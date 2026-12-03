@@ -75,8 +75,11 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
 
 ## OP-007: `Umschlag` durch `Ereignis` (IP 6.5) ablösen
 
-- `Ereignis<T>` liegt in `shared`; `Umschlag` ist als veraltet markiert, funktioniert aber weiter.
-- Zu entscheiden: ab wann neue Schnittstellen nur noch `Ereignis` nutzen; Umbau des Hello-Prozesses.
+- `Ereignis<T>` liegt in `shared`; `Umschlag` ist bereits als veraltet (`@Deprecated`) markiert,
+  funktioniert aber weiter.
+- Zu entscheiden: Ist die Ablösung für alle Teams in Ordnung?
+- Den Hello-Prozess, der `Umschlag` als Einziger nutzt, löschen wir vermutlich später ganz; ein
+  Umbau auf `Ereignis` ist daher nicht geplant.
 - **Betroffene Teams:** alle
 
 ## OP-008: Zusätzlicher Ereignistyp `VORGANGSSTAND_GEAENDERT`
@@ -91,8 +94,14 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
   KEINE_ANTWORT, UNBEKANNT`. Liegen vorerst bei Team 1, weil nur Team 1 sie speichert.
 - **Betroffene Teams:** Team 2, Team 3
 
-## OP-010: Zuständigkeit für `T1_KundenInformieren`
+## OP-010: Wer verschickt Benachrichtigungen an den Kunden?
 
-- `dpe/docs/SCHNITTSTELLEN.md` ordnet sie Team 3 zu, Glossar und Teamauftrag 7 Team 2. Klären.
+- Der Erstattungsprozess von Team 1 muss den Kunden an mehreren Stellen informieren: Unterlagen
+  fehlen oder sind nicht lesbar, Rückfrage der Kasse, Erinnerungen, Abschluss des Vorgangs.
+- Team 1 liefert dafür einen verständlichen Mitteilungstext und erhält nur zurück, ob der Kunde
+  informiert wurde.
+- Zu entscheiden: Wer verschickt die Nachricht? Die Unterlagen widersprechen sich – mal Team 2
+  (Kundenkontakt, Freigaben), mal Team 3 (Kontakt nach außen).
+- Intern bei Team 1 heißt dieser Schritt `T1_KundenInformieren` (BPMN-Teilprozess, derzeit simuliert).
 - **Betroffene Teams:** Team 2, Team 3
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
