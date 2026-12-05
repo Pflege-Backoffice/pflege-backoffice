@@ -13,11 +13,14 @@ import jakarta.validation.constraints.NotNull;
 // KI-GENERIERT START (Claude, Anthropic)
 /**
  * Ein anderes Team schickt Team 1 eine Rechnung oder einen Nachweis.
- * Vorgang und Pflegehaushalt stehen nicht hier, sondern im Ereignis drumherum.
+ * Pflegehaushalt und der Vorgang des Senders (z. B. VG-T3-0042) stehen nicht hier, sondern im
+ * Ereignis drumherum. Einen Vorgang bei Team 1 gibt es bei der ersten Uebergabe meist noch nicht;
+ * Team 1 legt ihn erst an, wenn das Dokument eine neue Rechnung ist.
  *
  * @param dokumentId     Kennung des Dokuments, z. B. DK-0001
  * @param bezeichnung    z. B. "Liefernachweis"
- * @param bezugVorgangId Vorgang des abgebenden Teams, z. B. VG-T3-0042
+ * @param bezugVorgangId Vorgang bei Team 1, falls der Sender ihn kennt (z. B. ein Nachweis, den
+ *                       Team 1 angefordert hat), sonst leer
  */
 // KI-GENERIERT ENDE (Claude, Anthropic)
 public record DokumentUebergabe(

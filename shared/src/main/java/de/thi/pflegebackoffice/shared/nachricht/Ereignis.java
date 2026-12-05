@@ -7,9 +7,11 @@
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.shared.nachricht;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
 import de.thi.pflegebackoffice.shared.fachmodell.Kennungen;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -26,7 +28,10 @@ import java.util.Map;
  * @param zeitpunkt        Erzeugungszeitpunkt (UTC)
  * @param quelle           sendendes Modul, z. B. {@code team1-verwaltung}, {@code backend-simulator}
  * @param pflegehaushaltId Kennung des Pflegehaushalts, z. B. {@code PH-0001}
- * @param vorgangId        Kennung des Vorgangs, z. B. {@code VG-T1-0001}
+ * @param vorgangId        Vorgang des <b>Senders</b>: schickt Team 3, steht hier {@code VG-T3-...}, schickt
+ *                         Team 1, {@code VG-T1-...}. Der Vorgang der Gegenseite steht, falls es ihn gibt,
+ *                         als {@code bezugVorgangId} in den Nutzdaten. Darf nur bei Ereignissen fehlen,
+ *                         die es vor jedem Vorgang gibt (siehe {@link Ereignistyp#ohneVorgangMoeglich()}).
  * @param korrelationsId   nur bei Anfrage/Antwort, sonst {@code null}
  * @param schemaVersion    Version des Nutzdaten-Schemas, Standard {@code 1.0}
  * @param nutzdaten        fachlicher Inhalt
@@ -56,7 +61,6 @@ public record Ereignis<T>(
         // EIGENER CODE START (@Johannes-01)
         String pflegehaushaltId,
         // EIGENER CODE ENDE (@Johannes-01)
-        @NotBlank
         // EIGENER CODE START (@Johannes-01)
         String vorgangId,
         String korrelationsId,
@@ -85,6 +89,17 @@ public record Ereignis<T>(
     /** Wie {@link Umschlag#nutzdatenFeld(String)}: Feld lesen, wenn die Nutzdaten als Map vorliegen. */
     public Object nutzdatenFeld(String name) {
         return nutzdaten instanceof Map<?, ?> map ? map.get(name) : null;
+    }
+
+    /**
+     * Pruefregel fuer die Validierung: vorgangId ist Pflicht, ausser beim Ereignistyp gibt es noch
+     * keinen Vorgang (z. B. ein hochgeladenes Dokument, das noch keinem Vorgang zugeordnet ist).
+     */
+    @JsonIgnore
+    @AssertTrue(message = "vorgangId fehlt; nur Ereignisse ohne Vorgang duerfen ohne vorgangId kommen")
+    public boolean isVorgangIdPassend() {
+        return (vorgangId != null && !vorgangId.isBlank())
+                || (ereignistyp != null && ereignistyp.ohneVorgangMoeglich());
     }
 }
 // KI-GENERIERT ENDE (Claude, Anthropic)

@@ -49,7 +49,7 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
 - Aufbau der `nutzdaten` je Schnittstelle, Format der Kennungen (`V-…`, `H-…`), erlaubte Absender.
 - Vorschlag in `api-konventionen.md`; Team 1 verantwortet die Pflegehaushalts- und Vorgangsakte.
 - **Vorschlag von Team 1 (2026-12-01):** `docs/geschaeftsmodell.md` – gemeinsame Akte (`akte_*`),
-  Ereignisrahmen nach IP 6.5, Kennungsformate. Einzelentscheidungen: OP-006 bis OP-011.
+  Ereignisrahmen nach IP 6.5, Kennungsformate. Einzelentscheidungen: OP-006 bis OP-012.
 
 ## OP-004: CODEOWNERS und Branch-Schutz aktivieren
 
@@ -116,4 +116,20 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
   - `UNTERLAGEN_NICHT_VORHANDEN` – Kundenportal an Team 1: Der Kunde hat die angeforderten Unterlagen nicht.
   - `EINREICHUNG_ZURUECKGENOMMEN` – Rücknahme an die Gegenstelle, wenn der Kunde nach dem Versand abbricht.
 - Zu entscheiden: Format der Nutzdaten und Empfänger. **Betroffene Teams:** alle
+
+## OP-012: Vorgangs-IDs im Ereignisrahmen und Routing von `VORGANG_GESCHLOSSEN`
+
+- Problem: `vorgangId` ist Pflicht, aber bei der ersten Übergabe eines Dokuments hat Team 1 noch
+  keinen Vorgang (er entsteht erst, wenn das Dokument eine neue Rechnung ist). Außerdem fehlt eine
+  Regel, woran Camel erkennt, an welches Team `VORGANG_GESCHLOSSEN` geht.
+- Vorschlag Team 1:
+  - `vorgangId` im Rahmen = Vorgang des **Senders**; `bezugVorgangId` in den Nutzdaten = Vorgang der
+    **Gegenseite**, falls bekannt.
+  - `vorgangId` darf nur bei `DOKUMENT_EINGEGANGEN` und `DOKUMENTENZUORDNUNG_GEMELDET` fehlen
+    (Dokument noch keinem Vorgang zugeordnet); dann identifiziert die `dokumentId` in den Nutzdaten.
+  - Kein Feld `herkunft` in der `Abschlussinformation`. Camel routet am Präfix von `bezugVorgangId`
+    (`VG-T2-…` → Team 2, `VG-T3-…` → Team 3, leer → nur Übersicht), Hilfsmethode `Kennungen.teamVon`.
+- Umgesetzt im Vorschlag: `Ereignis` (Prüfregel statt Pflichtfeld), `Ereignistyp.ohneVorgangMoeglich`,
+  `Ereignisprotokoll.vorgangId` darf leer sein, Beispiel in `geschaeftsmodell.md` §7 korrigiert.
+- **Betroffene Teams:** alle
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

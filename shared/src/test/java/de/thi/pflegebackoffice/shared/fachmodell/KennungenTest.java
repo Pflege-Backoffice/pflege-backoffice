@@ -24,6 +24,15 @@ class KennungenTest {
     }
 
     @Test
+    void teamWirdAusVorgangIdGelesen() {
+        assertEquals("T2", Kennungen.teamVon("VG-T2-0007").orElseThrow());
+        assertEquals("T3", Kennungen.teamVon("VG-T3-0042").orElseThrow());
+        assertTrue(Kennungen.teamVon(null).isEmpty());
+        assertTrue(Kennungen.teamVon("DK-0001").isEmpty());
+        assertTrue(Kennungen.teamVon("VG-T4-0001").isEmpty());
+    }
+
+    @Test
     void korrelationsIdHatPraefixUndUuid() {
         assertTrue(Kennungen.KORRELATION_MUSTER.matcher(Kennungen.neueKorrelationsId()).matches());
     }

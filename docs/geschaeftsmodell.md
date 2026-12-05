@@ -79,7 +79,7 @@ erDiagram
 **Lesehilfe:** `||--o{` = „genau ein … zu beliebig vielen“, `||--o|` = „genau ein … zu höchstens
 einem“, `}o--o{` = „viele zu vielen“. Die gestrichelte Linie zum Ereignisprotokoll heißt: Verbindung
 nur über den Text `vorgangId`, ohne Fremdschlüssel – ein Ereignis darf ankommen, bevor der Vorgang
-existiert.
+existiert. Bei einem Dokument, das noch keinem Vorgang zugeordnet ist, bleibt `vorgangId` leer.
 
 ## 3. ER-Diagramm – mit Feldern
 
@@ -153,7 +153,7 @@ erDiagram
         instant zeitpunkt
         string quelle "team3-abwesenheit"
         string pflegehaushaltId
-        string vorgangId
+        string vorgangId "leer ohne Vorgang"
         string korrelationsId
         string schemaVersion "1.0"
         text nutzdatenJson
@@ -341,12 +341,28 @@ Jede Nachricht zwischen Teams hat denselben Rahmen (IP 6.5). Nur `nutzdaten` unt
 | `ereignistyp` | ja | eines der 15 gemeinsamen Ereignisse (+ Vorschläge `VORGANGSSTAND_GEAENDERT`, `DOKUMENTENZUORDNUNG_GEMELDET`, `UNTERLAGEN_NICHT_VORHANDEN`, `EINREICHUNG_ZURUECKGENOMMEN`) |
 | `zeitpunkt` | ja | wann es passiert ist (UTC) |
 | `quelle` | ja | wer sendet: `team1-verwaltung`, `team2-material`, `team3-abwesenheit`, `backend-simulator` |
-| `pflegehaushaltId`, `vorgangId` | ja | worum es geht |
+| `pflegehaushaltId` | ja | worum es geht |
+| `vorgangId` | ja, mit Ausnahme | Vorgang des **Senders** (siehe Regel unten). Darf nur bei `DOKUMENT_EINGEGANGEN` und `DOKUMENTENZUORDNUNG_GEMELDET` fehlen – da gibt es noch keinen Vorgang, die `dokumentId` in den Nutzdaten reicht. |
 | `korrelationsId` | nein | nur bei Anfrage/Antwort, verbindet beide |
 | `schemaVersion` | ja | Version der Nutzdaten, jetzt `1.0` |
 | `nutzdaten` | ja | der eigentliche Inhalt |
 
-**Beispiel:** Team 3 übergibt Team 1 einen Liefernachweis.
+**Regel für Vorgangs-IDs (Vorschlag, OP-012):**
+
+- `vorgangId` im Rahmen ist immer der Vorgang **des Senders**. Schickt Team 3, steht dort `VG-T3-…`;
+  schickt Team 1, steht dort `VG-T1-…`.
+- `bezugVorgangId` in den Nutzdaten ist der Vorgang **der Gegenseite**, falls es ihn gibt.
+- Bei der ersten Übergabe eines Dokuments hat Team 1 noch keinen Vorgang. Team 1 legt ihn erst an,
+  wenn das Dokument eine neue Rechnung ist, und speichert dann die `vorgangId` des Senders als
+  `bezugVorgangId`. Darum bleibt `bezugVorgangId` bei der ersten Übergabe meist leer.
+- Einen Vorgang ohne ID gibt es nie: Legt Team 1 einen Vorgang an, vergibt es sofort die `VG-T1-…`;
+  alle Ereignisse zu diesem Vorgang tragen sie. Leer bleibt `vorgangId` nur bei Ereignissen zu
+  Dokumenten, für die kein Vorgang entsteht (z. B. abgelegter Nachweis, Dublette, nicht lesbar).
+- Beim Abschluss geht es umgekehrt: Team 1 schickt `vorgangId = VG-T1-…` und den Vorgang des
+  anderen Teams als `bezugVorgangId`.
+
+**Beispiel:** Team 3 übergibt Team 1 einen Liefernachweis zu einem Vorgang, den Team 1 schon kennt
+(z. B. weil Team 1 den Nachweis angefordert hat). Bei einer neuen Rechnung wäre `bezugVorgangId` leer.
 
 ```json
 {
@@ -355,7 +371,7 @@ Jede Nachricht zwischen Teams hat denselben Rahmen (IP 6.5). Nur `nutzdaten` unt
   "zeitpunkt": "2026-12-01T10:15:30Z",
   "quelle": "team3-abwesenheit",
   "pflegehaushaltId": "PH-0001",
-  "vorgangId": "VG-T1-0001",
+  "vorgangId": "VG-T3-0042",
   "korrelationsId": null,
   "schemaVersion": "1.0",
   "nutzdaten": {
@@ -363,7 +379,7 @@ Jede Nachricht zwischen Teams hat denselben Rahmen (IP 6.5). Nur `nutzdaten` unt
     "herkunft": "TEAM3",
     "dokumentart": "NACHWEIS",
     "bezeichnung": "Liefernachweis",
-    "bezugVorgangId": "VG-T3-0042",
+    "bezugVorgangId": "VG-T1-0001",
     "dateiname": "liefernachweis.pdf"
   }
 }
@@ -377,6 +393,21 @@ Jede Nachricht zwischen Teams hat denselben Rahmen (IP 6.5). Nur `nutzdaten` unt
 | `VorgangsuebersichtEintrag` | `VORGANG_EROEFFNET`, `VORGANGSSTAND_GEAENDERT` | eine Zeile der gemeinsamen Übersicht: Zustand, nächste Aktion, Frist |
 | `Abschlussinformation` | `VORGANG_GESCHLOSSEN` | Endzustand, Grund, Text, Bezugsvorgang, Zeitpunkt |
 
+**Wohin `VORGANG_GESCHLOSSEN` geht (Vorschlag, OP-012):** Die `Abschlussinformation` bekommt
+bewusst kein Feld für das Zielteam. `herkunft` passt dafür nicht: Es sagt, woher ein **Dokument**
+kam (Upload, Erfassung, Team 2, Team 3), nicht, welches Team am Vorgang beteiligt ist. Ein Vorgang,
+der mit einem Upload der Kundin/des Kunden begann, hat gar kein Zielteam. Stattdessen leitet Camel
+anhand des Präfixes von `bezugVorgangId` weiter (inhaltsbasiertes Routing):
+
+| `bezugVorgangId` | geht an |
+|---|---|
+| `VG-T2-…` | Team 2 |
+| `VG-T3-…` | Team 3 |
+| leer | nur in die gemeinsame Vorgangsübersicht |
+
+Dafür gibt es `Kennungen.teamVon(vorgangId)` (`VG-T3-0042` → `T3`). Die Leistungsart taugt nicht
+zum Routen, weil sie nicht eindeutig einem Team gehört.
+
 **Enums im JSON:** immer der Name (`TEAM3`, `NACHWEIS`). Die kleingeschriebenen Werte aus den
 BPMN-Formularen (`Team3`, `nachweis`) braucht nur der Prozess; dafür gibt es `wert()` und `vonWert()`.
 
@@ -389,7 +420,8 @@ Hello-Prozess löschen wir vermutlich später ganz.
 1. **Vorgang melden:** beim Start `VORGANG_EROEFFNET`, bei Änderungen `VORGANGSSTAND_GEAENDERT`,
    jeweils mit einem `VorgangsuebersichtEintrag` als Nutzdaten. Team 1 legt daraus die Zeile in
    `akte_vorgang` an bzw. aktualisiert sie.
-2. **Dokumente übergeben:** `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` mit `DokumentUebergabe`.
+2. **Dokumente übergeben:** `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` mit `DokumentUebergabe`. Im Rahmen
+   steht euer eigener Vorgang als `vorgangId`; `bezugVorgangId` nur, wenn ihr den Team-1-Vorgang kennt.
 3. **Abschluss melden:** `VORGANG_GESCHLOSSEN` mit `Abschlussinformation`.
 4. **Nicht** in `akte_*` schreiben. Eigene Fachdaten (Bestellung, Abwesenheit, Berechtigungen,
    Gegenstellen-Verzeichnis) in eigenen Tabellen `t2_*` / `t3_*`. Diese dürfen auf `akte_ergebnis`
@@ -406,6 +438,7 @@ Hello-Prozess löschen wir vermutlich später ganz.
 | 9.4 | Werte `Freigabeergebnis` (`freigegeben`, `aenderung`, `abgelehnt`, `nicht_berechtigt`, `keine_entscheidung`) und `Antworttyp` (`BESTAETIGUNG`, `TEILRESULTAT`, `ABLEHNUNG`, `RUECKFRAGE`, `NACHFORDERUNG`, `KEINE_ANTWORT`, `UNBEKANNT`) | bitte bestätigen oder korrigieren | OP-009 |
 | 9.5 | Wer verschickt Benachrichtigungen an den Kunden (fehlende Unterlagen, Rückfrage, Erinnerung, Abschluss)? Team 1 liefert den Text und erfährt nur, ob der Kunde informiert wurde. Die Unterlagen nennen mal Team 2, mal Team 3. | klären (betrifft dieses Modell nicht direkt) | OP-010 |
 | 9.6 | Drei zusätzliche Ereignistypen, die die Prozesse von Team 1 brauchen: `DOKUMENTENZUORDNUNG_GEMELDET` (Team 1 an alle: was aus einem Dokument ohne neuen Vorgang wurde), `UNTERLAGEN_NICHT_VORHANDEN` (Kundenportal an Team 1), `EINREICHUNG_ZURUECKGENOMMEN` (Rücknahme an die Gegenstelle, wenn der Kunde nach dem Versand abbricht) | Ja, bitte Format und Empfänger bestätigen | OP-011 |
+| 9.7 | Bedeutung von `vorgangId` und `bezugVorgangId`: `vorgangId` = Vorgang des Senders, `bezugVorgangId` = Vorgang der Gegenseite; `vorgangId` darf nur bei Ereignissen zu noch nicht zugeordneten Dokumenten fehlen. Routing von `VORGANG_GESCHLOSSEN` am Präfix von `bezugVorgangId` statt über ein neues Feld `herkunft`. | Ja | OP-012 |
 
 ## 10. Bewusst (noch) nicht enthalten
 
@@ -413,6 +446,18 @@ Hello-Prozess löschen wir vermutlich später ganz.
 - Anbindung an BPMN (Delegates), Camel-Routen und JMS
 - Fachdaten von Team 2 und 3
 - Speicherung der Dokumentdateien selbst
+- **Aufrufe der Bausteine von Team 2 und Team 3.** An vier Stellen ruft der Erstattungsprozess von
+  Team 1 einen Prozessbaustein auf, der fachlich einem anderen Team gehört und heute bei Team 1 nur
+  simuliert ist: Freigabe der Einreichung durch die Kundin/den Kunden und Benachrichtigung der
+  Kundin/des Kunden (Team 2), Versand an die Pflegekasse und Warten auf deren Antwort mit Nachfassen
+  (Team 3). Das sind direkte Aufrufe zwischen Prozessen (BPMN-Call-Activity: Eingabewerte rein,
+  Ergebnis raus) in derselben Prozess-Engine, keine Ereignisse zwischen Modulen. Darum stehen sie
+  hier weder als Objekt noch als Ereignis. Ihre Ergebnisse speichert Team 1 in der `Einreichung`
+  (`freigabe`, `versandStatus`, `ruecknahmeStatus`) und in der `Rueckmeldung` (`antwortTyp`,
+  `nachfassAnzahl`). Die Prozess-Keys (`T1_Kundenentscheidung`, `T1_KundenInformieren`,
+  `T1_GegenstelleKontaktieren`, `T1_AufAntwortWarten`) und ihre Ein- und Ausgaben stimmt Team 1 direkt
+  mit Team 2 bzw. Team 3 ab. Einzige Stelle mit echter Nachricht: Im Versandbaustein geht die
+  Einreichung per JMS an die Pflegekasse; wer diese Queue und das Camel-Routing baut, ist noch offen.
 
 ## 11. Wo was im Code liegt
 

@@ -50,6 +50,20 @@ public enum Ereignistyp {
     // KI-GENERIERT START (Claude, Anthropic)
     /** Ruecknahme einer versandten Einreichung an die Gegenstelle. Noch nicht abgestimmt (OP-011). */
     // KI-GENERIERT ENDE (Claude, Anthropic)
-    EINREICHUNG_ZURUECKGENOMMEN
+    EINREICHUNG_ZURUECKGENOMMEN;
+    // EIGENER CODE ENDE (@Johannes-01)
+
+    // KI-GENERIERT START (Claude, Anthropic)
+    /**
+     * Ob das Ereignis ohne vorgangId kommen darf. Das gilt nur fuer Dokumente, die noch keinem
+     * Vorgang zugeordnet sind: ein neu eingegangenes Dokument (z. B. Upload der Kundin/des Kunden)
+     * und die Meldung, was aus einem Dokument ohne neuen Vorgang geworden ist. Dann reicht die
+     * dokumentId in den Nutzdaten.
+     */
+    public boolean ohneVorgangMoeglich() {
+        return this == DOKUMENT_EINGEGANGEN || this == DOKUMENTENZUORDNUNG_GEMELDET;
+    }
+    // KI-GENERIERT ENDE (Claude, Anthropic)
+    // EIGENER CODE START (@Johannes-01)
 }
 // EIGENER CODE ENDE (@Johannes-01)

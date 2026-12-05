@@ -24,9 +24,10 @@ class NachrichtenRecordsTest {
     void dokumentUebergabeAlsJsonUndXml() throws Exception {
         Ereignis<DokumentUebergabe> original = Ereignis.neu(Ereignistyp.RECHNUNG_ODER_NACHWEIS_UEBERGEBEN,
                 // korrelationsId gesetzt: leere XML-Elemente werden beim Einlesen zu "" statt null
-                "team3-abwesenheit", "PH-0001", "VG-T1-0001", Kennungen.neueKorrelationsId(),
+                // vorgangId = Vorgang des Senders (Team 3), bezugVorgangId = Vorgang bei Team 1
+                "team3-abwesenheit", "PH-0001", "VG-T3-0042", Kennungen.neueKorrelationsId(),
                 new DokumentUebergabe("DK-0001", Herkunft.TEAM3, Dokumentart.NACHWEIS,
-                        "Liefernachweis", "VG-T3-0042", "liefernachweis.pdf"));
+                        "Liefernachweis", "VG-T1-0001", "liefernachweis.pdf"));
 
         String json = UmschlagFormate.JSON_MAPPER.writeValueAsString(original);
         assertTrue(json.contains("\"herkunft\":\"TEAM3\""), json);

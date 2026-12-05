@@ -282,6 +282,16 @@ class GeschaeftsobjekteTest {
     }
 
     @Test
+    void ereignisOhneVorgang_wirdProtokolliert() {
+        Ereignis<Map<String, String>> e = Ereignis.neu(Ereignistyp.DOKUMENTENZUORDNUNG_GEMELDET,
+                "team1-verwaltung", "PH-9999", null, null, Map.of("dokumentId", "DK-9999"));
+        assertTrue(e.isVorgangIdPassend());
+
+        QuarkusTransaction.requiringNew().run(() -> Ereignisprotokoll.ausEreignis(e).persist());
+        assertTrue(QuarkusTransaction.requiringNew().call(() -> Ereignisprotokoll.istBekannt(e.ereignisId())));
+    }
+
+    @Test
     void kennungen_sindFortlaufendUndParallelEindeutig() throws Exception {
         String erste = QuarkusTransaction.requiringNew().call(() -> kennungen.naechste("TEST"));
         String zweite = QuarkusTransaction.requiringNew().call(() -> kennungen.naechste("TEST"));

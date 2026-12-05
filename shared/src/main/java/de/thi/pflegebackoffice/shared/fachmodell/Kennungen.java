@@ -6,6 +6,7 @@
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.shared.fachmodell;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -54,6 +55,18 @@ public final class Kennungen {
             throw new IllegalArgumentException("Keine gueltige Dokument-ID: " + dokumentId);
         }
         return "PI-%s-%02d".formatted(dokumentId, laufendeNummer);
+    }
+
+    /**
+     * Zu welchem Team ein Vorgang gehoert, gelesen am Praefix: VG-T3-0042 -> "T3".
+     * Damit kann Camel z. B. VORGANG_GESCHLOSSEN an das Team leiten, dessen Vorgang als
+     * bezugVorgangId mitkommt. Leer, wenn die ID fehlt oder kein Vorgang ist.
+     */
+    public static Optional<String> teamVon(String vorgangId) {
+        if (vorgangId == null || !VORGANG_MUSTER.matcher(vorgangId).matches()) {
+            return Optional.empty();
+        }
+        return Optional.of(vorgangId.substring("VG-".length(), "VG-T1".length()));
     }
 }
 // KI-GENERIERT ENDE (Claude, Anthropic)

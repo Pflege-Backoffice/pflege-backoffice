@@ -58,7 +58,8 @@ public class Ereignisprotokoll extends AkteEntitaet {
     public String pflegehaushaltId;
     // EIGENER CODE ENDE (@Johannes-01)
 
-    @Column(nullable = false, length = 64)
+    /** Leer bei Ereignissen zu einem Dokument, das noch keinem Vorgang zugeordnet ist. */
+    @Column(length = 64)
     // EIGENER CODE START (@Johannes-01)
     public String vorgangId;
     // EIGENER CODE ENDE (@Johannes-01)

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -48,6 +49,21 @@ class EreignisFormateTest {
         assertEquals(Ereignistyp.DOKUMENT_EINGEGANGEN, ausXml.ereignistyp());
         assertEquals("DK-0001", ausXml.nutzdatenFeld("dokumentId"));
         assertEquals(json, UmschlagFormate.JSON_MAPPER.writeValueAsString(ausXml));
+        assertFalse(json.contains("vorgangIdPassend"), "Pruefregel darf nicht ins JSON: " + json);
+    }
+
+    @Test
+    void vorgangIdIstPflichtAusserOhneVorgang() {
+        assertTrue(Ereignis.neu(Ereignistyp.VORGANG_GESCHLOSSEN, "team1-verwaltung", "PH-0001",
+                "VG-T1-0001", null, Map.of()).isVorgangIdPassend());
+        assertFalse(Ereignis.neu(Ereignistyp.RECHNUNG_ODER_NACHWEIS_UEBERGEBEN, "team3-abwesenheit",
+                "PH-0001", null, null, Map.of()).isVorgangIdPassend());
+        assertFalse(Ereignis.neu(Ereignistyp.VORGANG_GESCHLOSSEN, "team1-verwaltung", "PH-0001",
+                " ", null, Map.of()).isVorgangIdPassend());
+        assertTrue(Ereignis.neu(Ereignistyp.DOKUMENT_EINGEGANGEN, "team1-verwaltung", "PH-0001",
+                null, null, Map.of("dokumentId", "DK-0001")).isVorgangIdPassend());
+        assertTrue(Ereignis.neu(Ereignistyp.DOKUMENTENZUORDNUNG_GEMELDET, "team1-verwaltung", "PH-0001",
+                null, null, Map.of("dokumentId", "DK-0001")).isVorgangIdPassend());
     }
 }
 // KI-GENERIERT ENDE (Claude, Anthropic)
