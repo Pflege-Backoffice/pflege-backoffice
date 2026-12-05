@@ -23,7 +23,7 @@ public final class Kennungen {
     public static final Pattern PFLEGEHAUSHALT_MUSTER = Pattern.compile("PH-\\d{4,}");
     public static final Pattern VORGANG_MUSTER = Pattern.compile("VG-T[1-3]-\\d{4,}");
     public static final Pattern DOKUMENT_MUSTER = Pattern.compile("DK-\\d{4,}");
-    public static final Pattern PROZESSINSTANZ_MUSTER = Pattern.compile("PI-T[1-3]-\\d{4,}-\\d{2,}");
+    public static final Pattern PROZESSINSTANZ_MUSTER = Pattern.compile("PI-(T[1-3]|DK)-\\d{4,}-\\d{2,}");
     public static final Pattern EREIGNIS_MUSTER =
             Pattern.compile("ER-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
     public static final Pattern KORRELATION_MUSTER =
@@ -46,6 +46,14 @@ public final class Kennungen {
             throw new IllegalArgumentException("Keine gueltige Vorgangs-ID: " + vorgangId);
         }
         return "PI-%s-%02d".formatted(vorgangId.substring("VG-".length()), laufendeNummer);
+    }
+
+    /** Dokumenteingang, z. B. DK-0001 und 1 -> PI-DK-0001-01 */
+    public static String prozessinstanzIdFuerDokument(String dokumentId, int laufendeNummer) {
+        if (dokumentId == null || !DOKUMENT_MUSTER.matcher(dokumentId).matches()) {
+            throw new IllegalArgumentException("Keine gueltige Dokument-ID: " + dokumentId);
+        }
+        return "PI-%s-%02d".formatted(dokumentId, laufendeNummer);
     }
 }
 // KI-GENERIERT ENDE (Claude, Anthropic)

@@ -10,11 +10,12 @@ package de.thi.pflegebackoffice.team1.erstattung;
 import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 
 // KI-GENERIERT START (Claude, Anthropic)
-/** Versandstand einer Einreichung. */
+/** Versandstand einer Einreichung, auch fuer ihre Ruecknahme. */
 // KI-GENERIERT ENDE (Claude, Anthropic)
 public enum Versandstatus implements BpmnWert {
     NICHT_VERSANDT,
-    VERSANDT;
+    VERSANDT,
+    FEHLGESCHLAGEN;
 
     // KI-GENERIERT START (Claude, Anthropic)
     public static Versandstatus vonWert(String wert) {

@@ -29,6 +29,7 @@ import de.thi.pflegebackoffice.team1.erstattung.Einreichung;
 import de.thi.pflegebackoffice.team1.erstattung.Ergebnisabgleich;
 import de.thi.pflegebackoffice.team1.erstattung.Ergebnisart;
 import de.thi.pflegebackoffice.team1.erstattung.Freigabeergebnis;
+import de.thi.pflegebackoffice.team1.erstattung.Leistungsart;
 import de.thi.pflegebackoffice.team1.erstattung.Nachweisbedarf;
 import de.thi.pflegebackoffice.team1.erstattung.Nachweisquelle;
 import de.thi.pflegebackoffice.team1.erstattung.Nachweisstatus;
@@ -86,19 +87,20 @@ class GeschaeftsobjekteTest {
             List<Nachweisbedarf> bedarfe = Nachweisbedarf.fuerVorgang(v);
             assertEquals(1, bedarfe.size());
             assertEquals(Nachweisstatus.VORHANDEN, bedarfe.get(0).status);
+            assertEquals(Leistungsart.VERHINDERUNGSPFLEGE, bedarfe.get(0).leistungsart);
             assertEquals(Dokumentart.NACHWEIS, bedarfe.get(0).nachweisDokument.dokumentart);
 
             List<Einreichung> runden = Einreichung.fuerVorgang(v);
             assertEquals(2, runden.size());
             assertEquals(1, runden.get(0).anlagen.size());
             assertEquals(2, runden.get(1).anlagen.size());
-            assertEquals(Rueckmeldungsfolge.RUECKFRAGE, Rueckmeldung.fuerEinreichung(runden.get(0)).get(0).folge);
+            assertEquals(Rueckmeldungsfolge.NACHREICHEN, Rueckmeldung.fuerEinreichung(runden.get(0)).get(0).folge);
             assertEquals(Rueckmeldungsfolge.ERGEBNIS, Rueckmeldung.fuerEinreichung(runden.get(1)).get(0).folge);
 
             Ergebnis ergebnis = Ergebnis.fuerVorgang(v).orElseThrow();
             assertEquals(Vorgangszustand.ERFOLGREICH_ABGESCHLOSSEN, ergebnis.endzustand);
             assertEquals(Abgleichstatus.ENTSPRICHT,
-                    Ergebnisabgleich.fuerErgebnis(ergebnis).orElseThrow().abgleichStatus);
+                    Ergebnisabgleich.fuerVorgang(v).orElseThrow().abgleichStatus);
 
             List<Ereignisprotokoll> verlauf = Ereignisprotokoll.verlaufFuer(vorgangId);
             assertEquals(1, verlauf.size());
@@ -141,13 +143,14 @@ class GeschaeftsobjekteTest {
         bedarf.vorgang = v;
         bedarf.bezeichnung = "Liefernachweis";
         bedarf.zweck = "Nachweis der erbrachten Ersatzpflege";
+        bedarf.leistungsart = Leistungsart.VERHINDERUNGSPFLEGE;
         bedarf.status = Nachweisstatus.ANGEFORDERT;
         bedarf.angefordertAm = Instant.now();
         bedarf.frist = Instant.now().plus(Duration.ofDays(14));
         bedarf.persist();
 
         Einreichung runde1 = einreichung(v, 1, Set.of(rechnung));
-        rueckmeldung(runde1, Antworttyp.RUECKFRAGE, Rueckmeldungsfolge.RUECKFRAGE);
+        rueckmeldung(runde1, Antworttyp.RUECKFRAGE, Rueckmeldungsfolge.NACHREICHEN);
 
         Dokument nachweis = dokument(ph, v, Dokumentart.NACHWEIS, "Liefernachweis");
         bedarf.status = Nachweisstatus.VORHANDEN;
@@ -158,6 +161,16 @@ class GeschaeftsobjekteTest {
         Einreichung runde2 = einreichung(v, 2, Set.of(rechnung, nachweis));
         rueckmeldung(runde2, Antworttyp.BESTAETIGUNG, Rueckmeldungsfolge.ERGEBNIS);
 
+        // Reihenfolge wie im Erstattungsprozess: erst abgleichen, dann den Vorgang schliessen
+        Ergebnisabgleich abgleich = new Ergebnisabgleich();
+        abgleich.vorgang = v;
+        abgleich.erwartetesErgebnis = Ergebnisart.ERSTATTUNG;
+        abgleich.erwarteterBetragCent = 12_345L;
+        abgleich.tatsaechlichesErgebnis = Ergebnisart.ERSTATTUNG;
+        abgleich.betragErstattetCent = 12_345L;
+        abgleich.abgleichStatus = Abgleichstatus.ENTSPRICHT;
+        abgleich.persist();
+
         v.zustandSetzen(Vorgangszustand.ERFOLGREICH_ABGESCHLOSSEN);
         v.abschlussgrund = "ERSTATTET";
 
@@ -167,15 +180,6 @@ class GeschaeftsobjekteTest {
         ergebnis.abschlussgrund = "ERSTATTET";
         ergebnis.ergebnisText = "Die Pflegekasse hat 123,45 EUR erstattet.";
         ergebnis.persist();
-
-        Ergebnisabgleich abgleich = new Ergebnisabgleich();
-        abgleich.ergebnis = ergebnis;
-        abgleich.erwartetesErgebnis = Ergebnisart.ERSTATTUNG;
-        abgleich.erwarteterBetragCent = 12_345L;
-        abgleich.tatsaechlichesErgebnis = Ergebnisart.ERSTATTUNG;
-        abgleich.betragErstattetCent = 12_345L;
-        abgleich.abgleichStatus = Abgleichstatus.ENTSPRICHT;
-        abgleich.persist();
 
         Ereignisprotokoll.ausEreignis(Ereignis.neu(Ereignistyp.VORGANG_GESCHLOSSEN, "team1-verwaltung",
                 ph.pflegehaushaltId, v.vorgangId, null,
@@ -224,6 +228,45 @@ class GeschaeftsobjekteTest {
         r.korrelationsId = e.korrelationsId;
         r.folge = folge;
         r.persist();
+    }
+
+    @Test
+    void dokumenteingang_ohneVorgang_wirdAmDokumentGespeichert() {
+        String dokumentId = QuarkusTransaction.requiringNew().call(() -> {
+            Dokument d = new Dokument();
+            d.dokumentId = kennungen.naechste(Kennungen.DOKUMENT);
+            d.herkunft = Herkunft.UPLOAD;
+            d.lesbar = false;
+            d.zuordnungsstatus = Zuordnungsstatus.UEBERGEBEN;
+            d.abschlussgrund = "DOKUMENT_NICHT_LESBAR";
+            d.daten.nachweisBeigefuegt = false;
+            d.persist();
+
+            Prozessinstanz pi = new Prozessinstanz();
+            pi.prozessinstanzId = Kennungen.prozessinstanzIdFuerDokument(d.dokumentId, 1);
+            pi.dokument = d;
+            pi.prozessdefinitionKey = "T1_Dokumenteingang";
+            pi.persist();
+            return d.dokumentId;
+        });
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Dokument d = Dokument.findeMitKennung(dokumentId).orElseThrow();
+            assertEquals(Zuordnungsstatus.UEBERGEBEN, d.zuordnungsstatus);
+            assertEquals("DOKUMENT_NICHT_LESBAR", d.abschlussgrund);
+            assertEquals(Boolean.FALSE, d.daten.nachweisBeigefuegt);
+            assertEquals(1, Prozessinstanz.anzahlFuer(d));
+        });
+    }
+
+    @Test
+    void prozessinstanz_ohneBezug_wirdAbgewiesen() {
+        assertThrows(RuntimeException.class, () -> QuarkusTransaction.requiringNew().run(() -> {
+            Prozessinstanz pi = new Prozessinstanz();
+            pi.prozessinstanzId = "PI-DK-9999-01";
+            pi.prozessdefinitionKey = "T1_Dokumenteingang";
+            pi.persist();
+        }));
     }
 
     @Test

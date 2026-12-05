@@ -10,11 +10,14 @@ package de.thi.pflegebackoffice.team1.erstattung;
 import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 
 // KI-GENERIERT START (Claude, Anthropic)
-/** Was aus einer Rueckmeldung folgt. */
+/**
+ * Was aus einer Rueckmeldung folgt. NACHREICHEN: Die Kasse fragt nach oder fordert Unterlagen an,
+ * Team 1 reicht nach erneuter Freigabe in der naechsten Runde nach.
+ */
 // KI-GENERIERT ENDE (Claude, Anthropic)
 public enum Rueckmeldungsfolge implements BpmnWert {
     ERGEBNIS,
-    RUECKFRAGE,
+    NACHREICHEN,
     UEBERGEBEN;
 
     // KI-GENERIERT START (Claude, Anthropic)

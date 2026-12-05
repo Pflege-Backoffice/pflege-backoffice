@@ -122,6 +122,15 @@ public class Einreichung extends AkteEntitaet {
     public Instant versandtAm;
     // EIGENER CODE ENDE (@Johannes-01)
 
+    /** Ruecknahme, wenn die Kundin/der Kunde nach dem Versand abbricht; null = keine Ruecknahme */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    // EIGENER CODE START (@Johannes-01)
+    public Versandstatus ruecknahmeStatus;
+
+    public Instant zurueckgenommenAm;
+    // EIGENER CODE ENDE (@Johannes-01)
+
     public static List<Einreichung> fuerVorgang(Vorgang vorgang) {
         return list("vorgang", Sort.by("runde"), vorgang);
     }

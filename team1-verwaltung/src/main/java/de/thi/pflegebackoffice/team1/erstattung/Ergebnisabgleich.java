@@ -8,7 +8,7 @@
 package de.thi.pflegebackoffice.team1.erstattung;
 
 import de.thi.pflegebackoffice.team1.akte.AkteEntitaet;
-import de.thi.pflegebackoffice.team1.akte.Ergebnis;
+import de.thi.pflegebackoffice.team1.akte.Vorgang;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -23,6 +23,8 @@ import java.util.Optional;
 /**
  * Vergleicht, was wir als Erstattung erwartet haben, mit dem, was wirklich kam.
  * Eigene Tabelle, weil es Erstattungen mit Betrag nur bei Team 1 gibt.
+ * Haengt am Vorgang, nicht am Ergebnis: Team 1 gleicht die Antwort der Kasse ab, bevor der Vorgang
+ * geschlossen wird. Das Ergebnis (mit Endzustand) entsteht erst beim Schliessen.
  */
 @Entity
 @Table(name = "t1_ergebnisabgleich")
@@ -31,9 +33,9 @@ public class Ergebnisabgleich extends AkteEntitaet {
 // EIGENER CODE ENDE (@Johannes-01)
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "ergebnis_id", nullable = false, unique = true)
+    @JoinColumn(name = "vorgang_id", nullable = false, unique = true)
     // EIGENER CODE START (@Johannes-01)
-    public Ergebnis ergebnis;
+    public Vorgang vorgang;
     // EIGENER CODE ENDE (@Johannes-01)
 
     @Enumerated(EnumType.STRING)
@@ -69,8 +71,8 @@ public class Ergebnisabgleich extends AkteEntitaet {
     public String abweichungsText;
     // EIGENER CODE ENDE (@Johannes-01)
 
-    public static Optional<Ergebnisabgleich> fuerErgebnis(Ergebnis ergebnis) {
-        return find("ergebnis", ergebnis).firstResultOptional();
+    public static Optional<Ergebnisabgleich> fuerVorgang(Vorgang vorgang) {
+        return find("vorgang", vorgang).firstResultOptional();
     }
 }
 // KI-GENERIERT ENDE (Claude, Anthropic)

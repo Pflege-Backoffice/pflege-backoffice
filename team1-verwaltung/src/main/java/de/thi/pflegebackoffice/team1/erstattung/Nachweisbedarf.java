@@ -35,22 +35,41 @@ public class Nachweisbedarf extends AkteEntitaet {
     public Vorgang vorgang;
     // EIGENER CODE ENDE (@Johannes-01)
 
-    /** Was fehlt (BPMN: fehlendeInfo), z. B. "Liefernachweis" */
+    /** Was fehlt, z. B. "Liefernachweis" */
     @Column(nullable = false, length = 300)
     // EIGENER CODE START (@Johannes-01)
     public String bezeichnung;
     // EIGENER CODE ENDE (@Johannes-01)
 
-    /** Wofuer er gebraucht wird (BPMN: anforderungZweck) */
+    /** Wofuer er gebraucht wird; so steht es auch in der Anforderung an die Kundin/den Kunden */
     @Column(length = 500)
     // EIGENER CODE START (@Johannes-01)
     public String zweck;
+    // EIGENER CODE ENDE (@Johannes-01)
+
+    /**
+     * Nur ein Nachweis zu dieser Leistungsart zaehlt, z. B. belegt ein Liefernachweis fuer
+     * Pflegehilfsmittel keine Verhinderungspflege.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    // EIGENER CODE START (@Johannes-01)
+    public Leistungsart leistungsart;
     // EIGENER CODE ENDE (@Johannes-01)
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     // EIGENER CODE START (@Johannes-01)
     public Nachweisstatus status = Nachweisstatus.OFFEN;
+    // EIGENER CODE ENDE (@Johannes-01)
+
+    /**
+     * Bei NICHT_BESCHAFFBAR: warum, z. B. NACHWEIS_NICHT_PASSEND (es kam nur ein Nachweis zu einer
+     * anderen Leistungsart) oder der Grund, den die Kundin/der Kunde angegeben hat
+     */
+    @Column(length = 500)
+    // EIGENER CODE START (@Johannes-01)
+    public String grund;
     // EIGENER CODE ENDE (@Johannes-01)
 
     /** null bis vorhanden */

@@ -49,7 +49,7 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
 - Aufbau der `nutzdaten` je Schnittstelle, Format der Kennungen (`V-…`, `H-…`), erlaubte Absender.
 - Vorschlag in `api-konventionen.md`; Team 1 verantwortet die Pflegehaushalts- und Vorgangsakte.
 - **Vorschlag von Team 1 (2026-12-01):** `docs/geschaeftsmodell.md` – gemeinsame Akte (`akte_*`),
-  Ereignisrahmen nach IP 6.5, Kennungsformate. Einzelentscheidungen: OP-006 bis OP-010.
+  Ereignisrahmen nach IP 6.5, Kennungsformate. Einzelentscheidungen: OP-006 bis OP-011.
 
 ## OP-004: CODEOWNERS und Branch-Schutz aktivieren
 
@@ -71,6 +71,9 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
 ## OP-006: Kennungsvergabe für Pflegehaushalte und Dokumente
 
 - Vorschlag Team 1: `PH-nnnn` und `DK-nnnn` vergibt Team 1 (Akte); Team 2/3 dürfen eigene `DK` mitgeben.
+- Team 1 vergibt die `DK` gleich beim Eingang eines Dokuments. Über sie findet Team 1 das Dokument
+  wieder, auch solange es noch keinen Vorgang gibt. Fordert Team 1 eine neue Kopie an (z. B. weil
+  das erste Exemplar unlesbar war), behält sie die `dokumentId` und ersetzt die Datei.
 - Siehe `geschaeftsmodell.md`, Abschnitt 6. **Betroffene Teams:** alle
 
 ## OP-007: `Umschlag` durch `Ereignis` (IP 6.5) ablösen
@@ -104,4 +107,13 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
   (Kundenkontakt, Freigaben), mal Team 3 (Kontakt nach außen).
 - Intern bei Team 1 heißt dieser Schritt `T1_KundenInformieren` (BPMN-Teilprozess, derzeit simuliert).
 - **Betroffene Teams:** Team 2, Team 3
+
+## OP-011: Zusätzliche Ereignistypen für die Prozesse von Team 1
+
+- Projektannahme von Team 1, nicht in IP 6.4. Die Team-1-Prozesse brauchen drei weitere Ereignisse:
+  - `DOKUMENTENZUORDNUNG_GEMELDET` – Team 1 an alle: was aus einem Dokument geworden ist, wenn der
+    Dokumenteingang ohne neuen Vorgang endet (Nachweis abgelegt, Dublette, nicht zuordenbar, nicht lesbar).
+  - `UNTERLAGEN_NICHT_VORHANDEN` – Kundenportal an Team 1: Der Kunde hat die angeforderten Unterlagen nicht.
+  - `EINREICHUNG_ZURUECKGENOMMEN` – Rücknahme an die Gegenstelle, wenn der Kunde nach dem Versand abbricht.
+- Zu entscheiden: Format der Nutzdaten und Empfänger. **Betroffene Teams:** alle
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

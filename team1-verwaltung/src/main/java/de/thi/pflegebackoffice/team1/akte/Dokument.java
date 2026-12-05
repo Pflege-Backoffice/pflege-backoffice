@@ -24,7 +24,14 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Optional;
 
-/** Ein eingegangenes Dokument. Wir speichern nur Infos dazu, nicht die Datei selbst. */
+/**
+ * Ein eingegangenes Dokument. Wir speichern nur Infos dazu, nicht die Datei selbst.
+ * Team 1 prueft und ordnet jedes eingehende Dokument zuerst fuer sich ein (Dokumenteingang), erst
+ * eine neue Rechnung eroeffnet einen Vorgang. Wie der Eingang ausgegangen ist, steht direkt hier:
+ * {@link #zuordnungsstatus}, {@link #vorgang}, {@link #dokumentart} und {@link #abschlussgrund},
+ * siehe docs/geschaeftsmodell.md, Abschnitt 4.1. Vorschlag (OP-006): Eine neue Kopie, z. B. weil das
+ * erste Exemplar unlesbar war, behaelt die dokumentId und ersetzt die Datei.
+ */
 @Entity
 @Table(name = "akte_dokument")
 // EIGENER CODE START (@Johannes-01)
@@ -106,6 +113,15 @@ public class Dokument extends AkteEntitaet {
     @Column(length = 30)
     // EIGENER CODE START (@Johannes-01)
     public String erkennungStatus;
+    // EIGENER CODE ENDE (@Johannes-01)
+
+    /**
+     * Warum der Eingang ohne neuen Vorgang endet, als Code, z. B. DOKUMENT_NICHT_LESBAR,
+     * DOKUMENTART_UNKLAR, EINGANGSFRIST_UEBERSCHRITTEN. null, wenn daraus ein Vorgang wurde.
+     */
+    @Column(length = 60)
+    // EIGENER CODE START (@Johannes-01)
+    public String abschlussgrund;
     // EIGENER CODE ENDE (@Johannes-01)
 
     @Embedded

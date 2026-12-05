@@ -23,6 +23,9 @@ public class Dokumentdaten {
     // KI-GENERIERT ENDE (Claude, Anthropic)
     public String absender;
 
+    // KI-GENERIERT START (Claude, Anthropic)
+    /** Datum, das auf dem Dokument steht, z. B. Rechnungsdatum (in den Team-1-Prozessen: datum) */
+    // KI-GENERIERT ENDE (Claude, Anthropic)
     public LocalDate dokumentdatum;
 
     // KI-GENERIERT START (Claude, Anthropic)
@@ -46,5 +49,10 @@ public class Dokumentdaten {
     @Column(length = 40)
     // KI-GENERIERT ENDE (Claude, Anthropic)
     public String leistungsart;
+
+    // KI-GENERIERT START (Claude, Anthropic)
+    /** Liegt der Rechnung der Nachweis gleich bei? null = noch nicht erfasst */
+    // KI-GENERIERT ENDE (Claude, Anthropic)
+    public Boolean nachweisBeigefuegt;
 }
 // EIGENER CODE ENDE (@Johannes-01)

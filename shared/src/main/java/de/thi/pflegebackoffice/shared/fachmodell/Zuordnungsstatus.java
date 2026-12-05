@@ -8,14 +8,19 @@
 package de.thi.pflegebackoffice.shared.fachmodell;
 
 // KI-GENERIERT START (Claude, Anthropic)
-/** Wurde ein Dokument einem Vorgang zugeordnet? OFFEN heisst: noch nicht entschieden. */
+/**
+ * Wurde ein Dokument einem Vorgang zugeordnet? OFFEN heisst: noch nicht entschieden.
+ * UEBERGEBEN: Der Dokumenteingang hat das Dokument an die Klaerungsstelle gegeben
+ * (z. B. nicht lesbar, Dokumentart unklar, Eingangsfrist), der Grund steht in abschlussgrund.
+ */
 // KI-GENERIERT ENDE (Claude, Anthropic)
 public enum Zuordnungsstatus implements BpmnWert {
     OFFEN,
     ZUGEORDNET,
     BESTEHENDER_VORGANG,
     VERWORFEN,
-    NICHT_ZUORDENBAR;
+    NICHT_ZUORDENBAR,
+    UEBERGEBEN;
 
     // KI-GENERIERT START (Claude, Anthropic)
     public static Zuordnungsstatus vonWert(String wert) {

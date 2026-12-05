@@ -51,6 +51,8 @@ class ErstattungEnumsTest {
         assertEquals(Nachweisquelle.NACHGEREICHT, Nachweisquelle.vonWert("NACHGEREICHT"));
         assertEquals(Versandstatus.VERSANDT, Versandstatus.vonWert("VERSANDT"));
         assertEquals(Rueckmeldungsfolge.UEBERGEBEN, Rueckmeldungsfolge.vonWert("UEBERGEBEN"));
+        assertEquals(Rueckmeldungsfolge.NACHREICHEN, Rueckmeldungsfolge.vonWert("NACHREICHEN"));
+        assertEquals(Versandstatus.FEHLGESCHLAGEN, Versandstatus.vonWert("FEHLGESCHLAGEN"));
     }
 
     @Test

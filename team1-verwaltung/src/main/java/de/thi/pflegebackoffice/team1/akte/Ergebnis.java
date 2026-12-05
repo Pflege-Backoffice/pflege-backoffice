@@ -49,7 +49,7 @@ public class Ergebnis extends AkteEntitaet {
     public String abschlussgrund;
     // EIGENER CODE ENDE (@Johannes-01)
 
-    /** Text fuer die Kundin/den Kunden (BPMN: grundKundentext) */
+    /** Text fuer die Kundin/den Kunden in Alltagssprache, ohne interne Codes */
     @Column(length = 2000)
     // EIGENER CODE START (@Johannes-01)
     public String ergebnisText;

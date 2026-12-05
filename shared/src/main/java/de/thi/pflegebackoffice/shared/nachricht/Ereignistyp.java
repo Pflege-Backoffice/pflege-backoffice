@@ -35,6 +35,21 @@ public enum Ereignistyp {
      * Haben wir selbst ergaenzt, noch nicht abgestimmt (siehe docs/offene-punkte.md, OP-008).
      */
     // KI-GENERIERT ENDE (Claude, Anthropic)
-    VORGANGSSTAND_GEAENDERT
+    VORGANGSSTAND_GEAENDERT,
+    // KI-GENERIERT START (Claude, Anthropic)
+    /**
+     * Team 1 an alle: was aus einem Dokument geworden ist, wenn der Eingang ohne neuen Vorgang endet.
+     * Haben wir selbst ergaenzt, noch nicht abgestimmt (OP-011).
+     */
+    // KI-GENERIERT ENDE (Claude, Anthropic)
+    DOKUMENTENZUORDNUNG_GEMELDET,
+    // KI-GENERIERT START (Claude, Anthropic)
+    /** Kundin/Kunde meldet, dass angeforderte Unterlagen nicht vorhanden sind. Noch nicht abgestimmt (OP-011). */
+    // KI-GENERIERT ENDE (Claude, Anthropic)
+    UNTERLAGEN_NICHT_VORHANDEN,
+    // KI-GENERIERT START (Claude, Anthropic)
+    /** Ruecknahme einer versandten Einreichung an die Gegenstelle. Noch nicht abgestimmt (OP-011). */
+    // KI-GENERIERT ENDE (Claude, Anthropic)
+    EINREICHUNG_ZURUECKGENOMMEN
 }
 // EIGENER CODE ENDE (@Johannes-01)

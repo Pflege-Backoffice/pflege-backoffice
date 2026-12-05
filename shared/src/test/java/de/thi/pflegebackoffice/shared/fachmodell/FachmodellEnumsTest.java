@@ -34,7 +34,7 @@ class FachmodellEnumsTest {
 
     @Test
     void zuordnungsstatusDecktBpmnWerteAb() {
-        for (String w : List.of("ZUGEORDNET", "BESTEHENDER_VORGANG", "VERWORFEN", "NICHT_ZUORDENBAR")) {
+        for (String w : List.of("ZUGEORDNET", "BESTEHENDER_VORGANG", "VERWORFEN", "NICHT_ZUORDENBAR", "UEBERGEBEN")) {
             assertEquals(w, Zuordnungsstatus.vonWert(w).wert());
         }
     }

@@ -9,7 +9,7 @@ package de.thi.pflegebackoffice.team1.erstattung;
 
 import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 
-/** Leistungsart einer Rechnung (Team-1-Projektannahme, BPMN-Formular). */
+/** Leistungsart einer Rechnung, wie Team 1 sie beim Erfassen auswaehlt (Team-1-Projektannahme). */
 // EIGENER CODE START (@Johannes-01)
 public enum Leistungsart implements BpmnWert {
     ENTLASTUNGSLEISTUNG("entlastungsleistung"),

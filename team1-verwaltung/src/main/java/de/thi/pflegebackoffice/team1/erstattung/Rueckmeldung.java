@@ -52,7 +52,7 @@ public class Rueckmeldung extends AkteEntitaet {
     public String korrelationsId;
     // EIGENER CODE ENDE (@Johannes-01)
 
-    /** BPMN: rueckfrageText */
+    /** Was die Kasse geschrieben hat, z. B. ihre Rueckfrage; Team 1 gibt es an die Kundin/den Kunden weiter */
     @Column(length = 2000)
     // EIGENER CODE START (@Johannes-01)
     public String text;

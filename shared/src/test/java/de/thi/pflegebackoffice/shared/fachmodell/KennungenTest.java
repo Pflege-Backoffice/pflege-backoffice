@@ -37,6 +37,13 @@ class KennungenTest {
     }
 
     @Test
+    void prozessinstanzIdFuerDokumenteingang() {
+        assertEquals("PI-DK-0001-01", Kennungen.prozessinstanzIdFuerDokument("DK-0001", 1));
+        assertTrue(Kennungen.PROZESSINSTANZ_MUSTER.matcher("PI-DK-0001-01").matches());
+        assertThrows(IllegalArgumentException.class, () -> Kennungen.prozessinstanzIdFuerDokument("DK-UNBEKANNT", 1));
+    }
+
+    @Test
     void musterErkennenBeispieleAusDemIntegrationspaket() {
         assertTrue(Kennungen.PFLEGEHAUSHALT_MUSTER.matcher("PH-0001").matches());
         assertTrue(Kennungen.VORGANG_MUSTER.matcher("VG-T1-0001").matches());
