@@ -1,6 +1,6 @@
 <!--
   Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
-  Verantwortlich: <NAME>
+  Verantwortlich: @Johannes-01
   Hauptautor: KI-generiert (Claude Code, Anthropic)
   KI-GENERIERT START (Claude Code, Anthropic)
 -->
@@ -37,6 +37,10 @@
 - Inkompatible Änderungen → neue Version `/api/v2/...`, alte Version bleibt bis zur Abstimmung.
 
 ## 3. Gemeinsamer Nachrichten-Umschlag
+
+> **Vorschlag (OP-007):** Der Ereignisrahmen `Ereignis<T>` nach Integrationspaket 6.5 soll den
+> Umschlag ablösen, siehe `geschaeftsmodell.md`, Abschnitt 7. Bis zur Entscheidung bleibt der
+> Umschlag gültig.
 
 Jede Anfrage und jede Nachricht **zwischen Teams** (REST-Body und JMS-Nachricht) verwendet denselben
 Umschlag – Klasse `de.thi.pflegebackoffice.shared.nachricht.Umschlag<T>` im Modul `shared`:
