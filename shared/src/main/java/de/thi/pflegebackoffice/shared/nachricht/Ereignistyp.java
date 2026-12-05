@@ -58,7 +58,7 @@ public enum Ereignistyp {
      * Ob das Ereignis ohne vorgangId kommen darf. Das gilt nur fuer Dokumente, die noch keinem
      * Vorgang zugeordnet sind: ein neu eingegangenes Dokument (z. B. Upload der Kundin/des Kunden)
      * und die Meldung, was aus einem Dokument ohne neuen Vorgang geworden ist. Dann reicht die
-     * dokumentId in den Nutzdaten.
+     * dokumentId in den Nutzdaten. Noch nicht abgestimmt (OP-012).
      */
     public boolean ohneVorgangMoeglich() {
         return this == DOKUMENT_EINGEGANGEN || this == DOKUMENTENZUORDNUNG_GEMELDET;

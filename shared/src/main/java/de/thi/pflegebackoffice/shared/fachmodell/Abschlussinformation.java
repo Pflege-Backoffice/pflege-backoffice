@@ -17,7 +17,7 @@ import java.time.Instant;
  * Der geschlossene Vorgang selbst steht als vorgangId im Ereignis drumherum. Ein Feld fuer das
  * Zielteam gibt es bewusst nicht: Camel leitet die Nachricht anhand von bezugVorgangId weiter
  * (VG-T2-... an Team 2, VG-T3-... an Team 3, siehe Kennungen#teamVon). Ohne bezugVorgangId geht
- * sie nur in die gemeinsame Vorgangsuebersicht.
+ * sie nur in die gemeinsame Vorgangsuebersicht. Noch nicht abgestimmt (OP-012).
  *
  * @param endzustand         wie es ausging, z. B. ERFOLGREICH_ABGESCHLOSSEN oder ABGEBROCHEN
  * @param abschlussgrund     kurzer Code fuer den Grund

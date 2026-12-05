@@ -32,6 +32,7 @@ import java.util.Map;
  *                         Team 1, {@code VG-T1-...}. Der Vorgang der Gegenseite steht, falls es ihn gibt,
  *                         als {@code bezugVorgangId} in den Nutzdaten. Darf nur bei Ereignissen fehlen,
  *                         die es vor jedem Vorgang gibt (siehe {@link Ereignistyp#ohneVorgangMoeglich()}).
+ *                         Noch nicht abgestimmt (siehe docs/offene-punkte.md, OP-012).
  * @param korrelationsId   nur bei Anfrage/Antwort, sonst {@code null}
  * @param schemaVersion    Version des Nutzdaten-Schemas, Standard {@code 1.0}
  * @param nutzdaten        fachlicher Inhalt

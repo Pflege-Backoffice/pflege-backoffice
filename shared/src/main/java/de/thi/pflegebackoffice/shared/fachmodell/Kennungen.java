@@ -61,6 +61,7 @@ public final class Kennungen {
      * Zu welchem Team ein Vorgang gehoert, gelesen am Praefix: VG-T3-0042 -> "T3".
      * Damit kann Camel z. B. VORGANG_GESCHLOSSEN an das Team leiten, dessen Vorgang als
      * bezugVorgangId mitkommt. Leer, wenn die ID fehlt oder kein Vorgang ist.
+     * Noch nicht abgestimmt (OP-012).
      */
     public static Optional<String> teamVon(String vorgangId) {
         if (vorgangId == null || !VORGANG_MUSTER.matcher(vorgangId).matches()) {

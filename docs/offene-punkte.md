@@ -130,6 +130,9 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
   - Kein Feld `herkunft` in der `Abschlussinformation`. Camel routet am Präfix von `bezugVorgangId`
     (`VG-T2-…` → Team 2, `VG-T3-…` → Team 3, leer → nur Übersicht), Hilfsmethode `Kennungen.teamVon`.
 - Umgesetzt im Vorschlag: `Ereignis` (Prüfregel statt Pflichtfeld), `Ereignistyp.ohneVorgangMoeglich`,
-  `Ereignisprotokoll.vorgangId` darf leer sein, Beispiel in `geschaeftsmodell.md` §7 korrigiert.
+  `Ereignisprotokoll.vorgangId` darf leer sein, Beispiel korrigiert.
+- Beschreibung im Modell: [Geschäftsmodell, Abschnitt 7](geschaeftsmodell.md#7-wie-teams-miteinander-sprechen-der-ereignisrahmen) (Regel, Beispiel, Routing-Tabelle).
+- Verwandt: Die Prozessbausteine von Team 2/3 bleiben direkte Aufrufe statt Ereignisse, siehe
+  [Geschäftsmodell, Abschnitt 10](geschaeftsmodell.md#10-bewusst-noch-nicht-enthalten).
 - **Betroffene Teams:** alle
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

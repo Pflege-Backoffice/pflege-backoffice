@@ -15,7 +15,7 @@ import jakarta.validation.constraints.NotNull;
  * Ein anderes Team schickt Team 1 eine Rechnung oder einen Nachweis.
  * Pflegehaushalt und der Vorgang des Senders (z. B. VG-T3-0042) stehen nicht hier, sondern im
  * Ereignis drumherum. Einen Vorgang bei Team 1 gibt es bei der ersten Uebergabe meist noch nicht;
- * Team 1 legt ihn erst an, wenn das Dokument eine neue Rechnung ist.
+ * Team 1 legt ihn erst an, wenn das Dokument eine neue Rechnung ist. Noch nicht abgestimmt (OP-012).
  *
  * @param dokumentId     Kennung des Dokuments, z. B. DK-0001
  * @param bezeichnung    z. B. "Liefernachweis"
