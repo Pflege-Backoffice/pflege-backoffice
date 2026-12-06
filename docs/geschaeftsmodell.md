@@ -316,6 +316,19 @@ Die Pfeile zeigen typische Wege, keine erzwungene Reihenfolge: Der Code prüft *
 vier Endzuständen (unten) kein Wechsel mehr möglich ist. Welche Übergänge erlaubt sind, steuern die
 BPMN-Prozesse.
 
+### 5.1 Bedeutung der Zustände
+
+| Zustand | Bedeutung |
+|---|---|
+| `NEU` | Vorgang eröffnet, aber noch nicht fachlich eingeordnet |
+| `IN_BEARBEITUNG` | Der Prozess führt Aufgaben aus |
+| `WARTET_AUF_KUNDE` | Information, Dokument oder Entscheidung des Kunden fehlt |
+| `WARTET_AUF_GEGENSTELLE` | Externe Antwort steht aus |
+| `FREIGEGEBEN` | Die vorgesehene Handlung darf ausgeführt werden |
+| `IN_AUSFUEHRUNG` | Nach außen wirkende Handlung begonnen, noch nicht abgeschlossen |
+| `KLAERUNG_ERFORDERLICH` | Standardablauf kann ohne zusätzliche Prüfung nicht weiter |
+| `ERFOLGREICH_ABGESCHLOSSEN`, `ERFOLGLOS_ABGESCHLOSSEN`, `UEBERGEBEN`, `ABGEBROCHEN` | Endzustände, kein Wechsel mehr möglich |
+
 ## 6. Kennungen
 
 | Kennung | Beispiel | Wer vergibt sie | Wie |
