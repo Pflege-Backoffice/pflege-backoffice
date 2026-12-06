@@ -1,6 +1,6 @@
 <!--
   Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
-  Verantwortlich: <NAME>
+  Verantwortlich: @Johannes-01
   Hauptautor: KI-generiert (Claude Code, Anthropic)
   KI-GENERIERT START (Claude Code, Anthropic)
 -->
@@ -295,22 +295,35 @@ Warten, bis der Debugger verbunden ist, bevor Quarkus startet: `./mvnw quarkus:d
 
 ## Kennzeichnung der Autorenschaft
 
-Die Prüfungsordnung verlangt, dass zu jeder Datei die verantwortliche Person und KI-generierter
-Code erkennbar sind. Konvention:
+Die Regeln kommen aus den Projektvorgaben (Prof. Stiehl):
+
+- Der gesamte Code wird unter den Teammitgliedern aufgeteilt. Jede Person ist für einen
+  substanziellen Teil verantwortlich, und das steht als Kommentar im Code.
+- **KI-Code:** Beginn und Ende markieren und die KI nennen. Er muss bei der Abnahme erklärt werden können.
+- **Code aus dem Internet:** Beginn und Ende markieren, dazu die URL der Quelle und (falls bekannt)
+  die Autorin bzw. den Autor. Erlaubt sind nur einzelne Routinen. Ungekennzeichneter Code aus dem
+  Internet gilt als Täuschungsversuch.
+- Ist der Großteil einer Datei von der KI, dreht sich die Beschriftung um: Die KI ist Hauptautor,
+  und Beginn und Ende des **eigenen** Codes werden markiert.
+- Bei Zweifeln früh beim Professor nachfragen.
+
+So setzen wir das um:
 
 **1. Kopf jeder Quelldatei** (Kommentarsyntax der jeweiligen Sprache):
 
 ```java
 /*
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
- * Verantwortlich: <NAME>
+ * Verantwortlich: <@github-name>
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
+ * Eigener Code (<@github-name>): Felder, markiert mit EIGENER CODE
  */
 ```
 
-- `Verantwortlich:` – die Person, die für die Datei geradesteht (Platzhalter `<NAME>` ersetzen).
-- `Hauptautor:` – wer den Großteil geschrieben hat. Dieses Grundgerüst wurde mit **Claude Code
-  (Anthropic)** erzeugt. Schreibt eine Person die Datei überwiegend neu, wird ihr Name eingetragen.
+- `Verantwortlich:` – wer für die Datei geradesteht (Platzhalter `<@github-name>` ersetzen).
+- `Hauptautor:` – wer den Großteil geschrieben hat: die KI oder eine Person.
+- `Eigener Code (<@github-name>):` – optional, wenn die KI Hauptautor ist: kurz, welche Teile von der
+  Person stammen. Gilt nur zusammen mit den Markierungen im Code.
 
 **2. Blöcke im Code** – Anfang und Ende jedes Abschnitts werden markiert:
 
@@ -319,13 +332,30 @@ Code erkennbar sind. Konvention:
 ... von der KI erzeugter Code ...
 // KI-GENERIERT ENDE (Claude Code, Anthropic)
 
-// EIGENER CODE START (Vorname Nachname)
+// EIGENER CODE START (@github-name)
 ... selbst geschriebener Code ...
-// EIGENER CODE ENDE (Vorname Nachname)
+// EIGENER CODE ENDE (@github-name)
+
+// FREMDCODE START (https://example.org/quelle, Autorin/Autor)
+... übernommene Routine aus dem Internet ...
+// FREMDCODE ENDE
 ```
 
-- Ändert eine Person Code **innerhalb** eines KI-Blocks, wird die Änderung als verschachtelter
-  `EIGENER CODE`-Block markiert.
+- Namen stehen immer als GitHub-Name, z. B. `@Johannes-01` – in `Verantwortlich:`, `Hauptautor:`,
+  `Eigener Code` und den Markierungen. Auf Nachfrage nennen wir dem Professor die echten Namen dazu.
+- Blöcke dürfen verschachtelt sein. Ist die KI Hauptautor, umschließt ein `KI-GENERIERT`-Block
+  die ganze Datei, und darin stehen die `EIGENER CODE`-Blöcke. Umgekehrt genauso.
+- Auch wenn KI-Teile und eigene Teile Zeile an Zeile stehen, bekommt jeder eigene Teil einen
+  eigenen Block. Beispiel: eigene Felder mit Annotationen und Javadoc von der KI:
+
+```java
+    /** naechste offene Frist */   // KI
+    @Column(length = 64)           // KI
+    // EIGENER CODE START (@Johannes-01)
+    public Instant frist;
+    // EIGENER CODE ENDE (@Johannes-01)
+```
+
 - Wird eine andere KI genutzt, steht ihr Name in der Markierung, z. B.
   `// KI-GENERIERT START (GitHub Copilot)`.
 - Andere Dateitypen nutzen ihre eigene Kommentarsyntax: `<!-- … -->` (XML, BPMN, Markdown),

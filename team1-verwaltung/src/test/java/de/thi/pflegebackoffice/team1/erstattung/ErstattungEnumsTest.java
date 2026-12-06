@@ -1,0 +1,63 @@
+/*
+ * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
+ * Verantwortlich: @Johannes-01
+ * Hauptautor: KI-generiert (Claude, Anthropic)
+ */
+// KI-GENERIERT START (Claude, Anthropic)
+package de.thi.pflegebackoffice.team1.erstattung;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/** Alle Werte aus den BPMN-Formularen von Team 1 lassen sich umwandeln. */
+class ErstattungEnumsTest {
+
+    @Test
+    void leistungsart() {
+        for (String w : List.of("entlastungsleistung", "verhinderungspflege", "pflegehilfsmittel", "sonstige")) {
+            assertEquals(w, Leistungsart.vonWert(w).wert());
+        }
+    }
+
+    @Test
+    void ergebnisart() {
+        for (String w : List.of("erstattung", "teilerstattung", "ablehnung", "sonstiges")) {
+            assertEquals(w, Ergebnisart.vonWert(w).wert());
+        }
+    }
+
+    @Test
+    void uebermittlungsweg() {
+        assertEquals(Uebermittlungsweg.SIMULIERT_JMS, Uebermittlungsweg.vonWert("simuliert_jms"));
+        assertEquals(Uebermittlungsweg.MANUELL, Uebermittlungsweg.vonWert("manuell"));
+    }
+
+    @Test
+    void freigabeergebnis() {
+        for (String w : List.of("freigegeben", "aenderung", "abgelehnt", "nicht_berechtigt", "keine_entscheidung")) {
+            assertEquals(w, Freigabeergebnis.vonWert(w).wert());
+        }
+    }
+
+    @Test
+    void wertGleichName() {
+        assertEquals(Antworttyp.RUECKFRAGE, Antworttyp.vonWert("RUECKFRAGE"));
+        assertEquals(Abgleichstatus.KEIN_ERGEBNIS, Abgleichstatus.vonWert("KEIN_ERGEBNIS"));
+        assertEquals(Nachweisstatus.NICHT_BESCHAFFBAR, Nachweisstatus.vonWert("NICHT_BESCHAFFBAR"));
+        assertEquals(Nachweisquelle.NACHGEREICHT, Nachweisquelle.vonWert("NACHGEREICHT"));
+        assertEquals(Versandstatus.VERSANDT, Versandstatus.vonWert("VERSANDT"));
+        assertEquals(Rueckmeldungsfolge.UEBERGEBEN, Rueckmeldungsfolge.vonWert("UEBERGEBEN"));
+        assertEquals(Rueckmeldungsfolge.NACHREICHEN, Rueckmeldungsfolge.vonWert("NACHREICHEN"));
+        assertEquals(Versandstatus.FEHLGESCHLAGEN, Versandstatus.vonWert("FEHLGESCHLAGEN"));
+    }
+
+    @Test
+    void unbekannterWertWirdAbgewiesen() {
+        assertThrows(IllegalArgumentException.class, () -> Leistungsart.vonWert("Verhinderungspflege"));
+    }
+}
+// KI-GENERIERT ENDE (Claude, Anthropic)
