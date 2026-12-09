@@ -3,7 +3,7 @@
  * Verantwortlich: Hendran Rajvela Manimaran
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Johannes-01 (KI-generiert, Claude Code) – Ereignis-Rahmen; legt das Ereignis in die Queue
- *            team1.eingang (202) statt den Prozess selbst zu starten; Rueckmeldung "nicht vorhanden"
+ *            team1.eingang (202) statt den Prozess selbst zu starten; Meldung "Unterlagen nicht vorhanden"
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.api;
@@ -54,7 +54,7 @@ public class DokumentRessource {
     }
 
     @POST
-    @Path("/rueckmeldungen")
+    @Path("/unterlagen-nicht-vorhanden")
     @Operation(summary = "Kunde meldet: angeforderte Unterlagen nicht vorhanden",
             description = "Setzt die wartende Anforderung (Dokumenteingang oder Vorgang) fort.")
     @APIResponse(responseCode = "202", description = "Angenommen, wird asynchron verarbeitet")

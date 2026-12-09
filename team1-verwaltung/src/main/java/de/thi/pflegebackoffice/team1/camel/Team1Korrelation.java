@@ -29,7 +29,7 @@ import java.util.Map;
  *       T1_Dokumenteingang starten. Wartet der Eingang dieser Dokumentnummer auf eine neue Kopie, ist es
  *       diese Kopie -> Nachricht UnterlagenEingegangen an die wartende Anforderung (E-T1-018).</li>
  *   <li>RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) -> ebenso.</li>
- *   <li>UNTERLAGEN_NICHT_VORHANDEN (Kunde; auch ueber {@code POST /api/v1/team1/rueckmeldungen}) -> Nachricht UnterlagenNichtVorhanden an die wartende
+ *   <li>UNTERLAGEN_NICHT_VORHANDEN (Kunde; auch ueber {@code POST /api/v1/team1/unterlagen-nicht-vorhanden}) -> Nachricht UnterlagenNichtVorhanden an die wartende
  *       Anforderung (ueber {@code dokumentId} oder {@code bezugVorgangId} in den Nutzdaten).</li>
  * </ul>
  * Jedes verarbeitete Ereignis kommt ins Ereignisprotokoll; ein schon bekanntes wird uebersprungen.

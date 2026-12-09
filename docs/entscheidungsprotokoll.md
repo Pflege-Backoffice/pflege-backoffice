@@ -45,8 +45,8 @@ alten ersetzt).
   über 100 Stellen).
 - **Betroffene Teams:** alle (bestehende `delegateExpression="${bean}"` funktionieren weiter)
 - **Geprüft (lokal, 2026-12-09):** `mvn verify` grün; `Team1DokumenteingangTest` (6 Fälle: Nachweis,
-  Rechnung, unlesbar + Rückmeldung „nicht vorhanden“, neue Kopie mit gleicher Dokumentnummer per JMS,
-  Fortsetzen mit `correlateWithResult`, Validierung der Rückmeldung) und `HelloProzessTest` laufen mit
+  Rechnung, unlesbar + Meldung „nicht vorhanden“, neue Kopie mit gleicher Dokumentnummer per JMS,
+  Fortsetzen mit `correlateWithResult`, Validierung dieser Meldung) und `HelloProzessTest` laufen mit
   der neuen Engine-Konfiguration. Alle Starts laufen dabei über REST → Queue → Camel.
 - **Offene Folgen:** Hello-Prozess bei Gelegenheit auf REST umstellen. Objektvariablen werden als
   JSON gespeichert (`defaultSerializationFormat`); bei Historie „full“ bleibt so je REST-Aufruf die

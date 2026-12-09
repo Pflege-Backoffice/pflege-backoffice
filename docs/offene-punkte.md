@@ -120,7 +120,7 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
   (Nutzdaten `dokumentId`, `herkunft`, `eingangErgebnis`, `zuordnungsstatus`, `abschlussgrund`,
   `bezugVorgangId`, `vorgangId`, `uebergebenAn`); `UNTERLAGEN_NICHT_VORHANDEN` nimmt Team 1 auf der Queue
   `team1.eingang` an (Nutzdaten `dokumentId` oder `bezugVorgangId`, dazu `grund`); das Kundenportal
-  schickt es über `POST /api/v1/team1/rueckmeldungen`, der Endpunkt legt es in dieselbe Queue.
+  schickt es über `POST /api/v1/team1/unterlagen-nicht-vorhanden`, der Endpunkt legt es in dieselbe Queue.
 
 ## OP-012: Vorgangs-IDs im Ereignisrahmen und Routing von `VORGANG_GESCHLOSSEN`
 
@@ -134,8 +134,8 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
     (Dokument noch keinem Vorgang zugeordnet); dann identifiziert die `dokumentId` in den Nutzdaten.
   - Ebenso bei `UNTERLAGEN_NICHT_VORHANDEN`: Der Kunde hat keinen eigenen Vorgang, und beim
     Dokumenteingang gilt die Anforderung einem Dokument (`dokumentId`), im Vorgang steht dieser als
-    `bezugVorgangId` in den Nutzdaten. Nötig, seit das Kundenportal die Rückmeldung über
-    `POST /api/v1/team1/rueckmeldungen` schickt (dort wird die Regel geprüft).
+    `bezugVorgangId` in den Nutzdaten. Nötig, seit das Kundenportal diese Meldung über
+    `POST /api/v1/team1/unterlagen-nicht-vorhanden` schickt (dort wird die Regel geprüft).
   - Kein Feld `herkunft` in der `Abschlussinformation`. Camel routet am Präfix von `bezugVorgangId`
     (`VG-T2-…` → Team 2, `VG-T3-…` → Team 3, leer → nur Übersicht), Hilfsmethode `Kennungen.teamVon`.
 - Umgesetzt im Vorschlag: `Ereignis` (Prüfregel statt Pflichtfeld), `Ereignistyp.ohneVorgangMoeglich`,

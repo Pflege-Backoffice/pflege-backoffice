@@ -152,7 +152,7 @@ class Team1DokumenteingangTest {
                          "quelle":"kundenportal","pflegehaushaltId":"%s","schemaVersion":"1.0",
                          "nutzdaten":{"dokumentId":"%s","grund":"Original nicht mehr vorhanden"}}
                         """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId))
-                .when().post("/api/v1/team1/rueckmeldungen")
+                .when().post("/api/v1/team1/unterlagen-nicht-vorhanden")
                 .then().statusCode(202);
 
         warteAufEnde(anforderung, "EndNicht");
@@ -194,13 +194,13 @@ class Team1DokumenteingangTest {
     }
 
     @Test
-    void rueckmeldungOhneAnforderungWirdAbgelehnt() {
+    void nichtVorhandenOhneAnforderungWirdAbgelehnt() {
         given().contentType(ContentType.JSON).body("""
                         {"ereignisId":"ER-%s","ereignistyp":"UNTERLAGEN_NICHT_VORHANDEN","zeitpunkt":"%s",
                          "quelle":"kundenportal","pflegehaushaltId":"PH-0001","schemaVersion":"1.0",
                          "nutzdaten":{"grund":"weder Dokument noch Vorgang angegeben"}}
                         """.formatted(UUID.randomUUID(), Instant.now()))
-                .when().post("/api/v1/team1/rueckmeldungen")
+                .when().post("/api/v1/team1/unterlagen-nicht-vorhanden")
                 .then().statusCode(400);
     }
 

@@ -46,7 +46,7 @@ Die Basisadresse ist `${team1Api.basisUrl}` (`pflege.team1.api-basis-url`).
 Queue `team1.eingang` (Ereignis als JSON), Fehler nach `team1.eingang.fehler`. Andere Systeme und
 Teams schicken direkt in die Queue. Oberflächen (Kundenportal, Posteingang) rufen REST auf; die
 Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Accepted`:
-`POST /api/v1/team1/dokumente` (`DOKUMENT_EINGEGANGEN`) und `POST /api/v1/team1/rueckmeldungen`
+`POST /api/v1/team1/dokumente` (`DOKUMENT_EINGEGANGEN`) und `POST /api/v1/team1/unterlagen-nicht-vorhanden`
 (`UNTERLAGEN_NICHT_VORHANDEN`).
 
 - `DOKUMENT_EINGEGANGEN` → startet `T1_Dokumenteingang`. Wartet der Eingang derselben Dokumentnummer

@@ -12,9 +12,9 @@ Beteiligte:
 
 | Name im Diagramm | Was es ist |
 |---|---|
-| Kundenportal | Oberfläche des Kunden (Upload, Rückmeldungen) bzw. Posteingang im Backoffice |
+| Kundenportal | Oberfläche des Kunden (Upload, Meldung „Unterlagen nicht vorhanden“) bzw. Posteingang im Backoffice |
 | Backend-System | anderes System oder Team 2/3, schickt direkt in die Queue |
-| Eingang REST | `DokumentRessource` für Oberflächen: `POST /api/v1/team1/dokumente` und `/rueckmeldungen`; legt das Ereignis in die Queue |
+| Eingang REST | `DokumentRessource` für Oberflächen: `POST /api/v1/team1/dokumente` und `/unterlagen-nicht-vorhanden`; legt das Ereignis in die Queue |
 | Camel | `Team1Routen` / `Team1Korrelation`, Queue `team1.eingang` |
 | Engine | CIB seven mit `T1_Dokumenteingang` und seinen Teilprozessen |
 | Team-1-API | `EingangRessource` / `AnforderungDienst`, `/api/v1/team1/...`, von der Engine per `http-connector` aufgerufen |
@@ -133,7 +133,7 @@ sequenceDiagram
         API-->>EN: anforderungFortgesetzt
         EN->>API: PUT /anforderungen/{id}/erfuellt
     else Kunde meldet: nicht vorhanden
-        KP->>RS: POST /rueckmeldungen (UNTERLAGEN_NICHT_VORHANDEN)
+        KP->>RS: POST /unterlagen-nicht-vorhanden (UNTERLAGEN_NICHT_VORHANDEN)
         RS-)CM: team1.eingang
         CM->>EN: Nachricht UnterlagenNichtVorhanden, correlateWithResult
         EN->>API: PUT /anforderungen/{id}/nicht-beschaffbar

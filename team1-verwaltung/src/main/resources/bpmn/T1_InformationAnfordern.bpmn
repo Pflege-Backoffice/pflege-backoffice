@@ -70,7 +70,7 @@
       </bpmn:timerEventDefinition>
     </bpmn:intermediateCatchEvent>
     <bpmn:intermediateCatchEvent id="MsgNicht" name="Kunde meldet: nicht vorhanden">
-      <bpmn:documentation>Review A11 (Handbuch 7.4 Information anfordern: Nichtbeschaffbarkeit dokumentiert; 2.2 Der Kunde entscheidet): Der Kunde kann aktiv mitteilen, dass er die Unterlagen nicht hat, statt Fristen und Erinnerungen abzuwarten. Nachricht UnterlagenNichtVorhanden, Korrelation wie UnterlagenEingegangen (vorgangId bzw. dokumentId), Nutzdaten: nichtVorhandenGrund (Freitext des Kunden). Umsetzung: Kundenportal ueber POST /api/v1/team1/rueckmeldungen oder direkt in die JMS-Queue team1.eingang (UNTERLAGEN_NICHT_VORHANDEN); Apache Camel korreliert.</bpmn:documentation>
+      <bpmn:documentation>Review A11 (Handbuch 7.4 Information anfordern: Nichtbeschaffbarkeit dokumentiert; 2.2 Der Kunde entscheidet): Der Kunde kann aktiv mitteilen, dass er die Unterlagen nicht hat, statt Fristen und Erinnerungen abzuwarten. Nachricht UnterlagenNichtVorhanden, Korrelation wie UnterlagenEingegangen (vorgangId bzw. dokumentId), Nutzdaten: nichtVorhandenGrund (Freitext des Kunden). Umsetzung: Kundenportal ueber POST /api/v1/team1/unterlagen-nicht-vorhanden oder direkt in die JMS-Queue team1.eingang (UNTERLAGEN_NICHT_VORHANDEN); Apache Camel korreliert.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;nichtVorhandenGrund&#39;, execution.getVariable(&#39;nichtVorhandenGrund&#39;) != null ? nichtVorhandenGrund : &#39;Kunde hat keine Angabe gemacht&#39;)}" event="end" />
       </bpmn:extensionElements>
