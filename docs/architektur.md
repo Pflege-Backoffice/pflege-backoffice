@@ -92,8 +92,9 @@ Eine MySQL-Datenbank `pflege_backoffice` (Entscheidung E-004):
 
 ## Technische Hinweise
 
-- **BPMN-Ausdrücke unter Quarkus:** nur Bean-Namen (`camunda:delegateExpression="${meinDelegate}"`),
-  keine Methodenaufrufe (`${bean.methode(x)}` → `UnsupportedOperationException`).
+- **BPMN-Ausdrücke unter Quarkus:** Methodenaufrufe in Ausdrücken funktionieren dank
+  `app/.../engine/PflegeEngineKonfiguration` (eigener EL-Resolver, E-008). Service-Tasks rufen REST
+  per `http-connector` auf; `delegateExpression="${bean}"` funktioniert weiterhin.
 - **MySQL-Isolationsstufe:** die Engine verlangt `READ_COMMITTED` (in `application.properties` gesetzt).
 - **Prozessmodelle deployen:** je Team eine Klasse wie `HelloProzessDeployment`
   (beobachtet `CamundaEngineStartupEvent`).

@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_T1_DokumentdatenErkennen" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.52.0">
+  <bpmn:error id="Err_Erkennung" name="ErkennungFehlgeschlagen" errorCode="ERKENNUNG_FEHLGESCHLAGEN" />
+  <bpmn:error id="Err_NichtMaschinenlesbar" name="NichtMaschinenlesbar" errorCode="NICHT_MASCHINENLESBAR" />
+  <bpmn:collaboration id="Collab_T1_DokumentdatenErkennen">
+    <bpmn:participant id="P_Erkennen" name="Daten erkennen" processRef="T1_DokumentdatenErkennen" />
+  </bpmn:collaboration>
+  <bpmn:process id="T1_DokumentdatenErkennen" name="Team 1 - Teilprozess: Dokumentdaten erkennen und pruefen" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:documentation>Schritt 2 des Teamauftrags (Dokumentdaten erkennen und darstellen) mit dem KI-Rueckfallweg aus Teamauftrag 10: Die lokale KI-Erkennung ist ressourcenintensiv und darf ausfallen, langsam sein oder ein Dokument nicht lesen koennen - der Vorgang laeuft dann nie unkontrolliert weiter, sondern landet in derselben manuellen Pruefung wie im Normalfall. Fachlich und technisch getrennt: technische Fehler (Dienst nicht erreichbar, Exception, Zeitueberschreitung) fuehren zu begrenzten Wiederholungen mit Wartezeit; "nicht maschinenlesbar" ist ein fachliches Ergebnis ohne Wiederholung. Ob das Dokument fuer einen Menschen lesbar ist (lesbar), entscheidet die Pruefung hier; die Neuanforderung beim Kunden bleibt als Wartezustand im Dokumenteingang sichtbar. Konfigurierbar (Projektannahmen, beim Start ueberschreibbar): maxErkennungsVersuche (3), erkennungTimeout (PT5M), erkennungWartezeit (PT1M), erfassungFrist (P2D, danach einmalige Eskalation an die Pruefstelle). Rueckgabe: erfasste Dokumentdaten, erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR, DIENST_NICHT_ERREICHBAR, FEHLGESCHLAGEN), erkennungVersuche, erfassungEskaliert.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Erkennen">
+      <bpmn:lane id="L_KI" name="KI-Dienst">
+        <bpmn:flowNodeRef>Erkennung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ErrTechnisch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ErkTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ErrNichtLesbar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Verfuegbar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwVerfuegbar</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Engine" name="System">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwVersuch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwFehler</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwRetry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>WartenNeuerVersuch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEskaliert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Eskalieren</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Backoffice" name="Sachbearbeitung">
+        <bpmn:flowNodeRef>GwManuell</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Erfassen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FristErfassen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Dokument zu erkennen">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;maxErkennungsVersuche&#39;, execution.hasVariable(&#39;maxErkennungsVersuche&#39;) ? execution.getVariable(&#39;maxErkennungsVersuche&#39;) : 3)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungTimeout&#39;, execution.hasVariable(&#39;erkennungTimeout&#39;) ? execution.getVariable(&#39;erkennungTimeout&#39;) : &#39;PT5M&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungWartezeit&#39;, execution.hasVariable(&#39;erkennungWartezeit&#39;) ? execution.getVariable(&#39;erkennungWartezeit&#39;) : &#39;PT1M&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungVersuche&#39;, 0)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erfassungFrist&#39;, execution.hasVariable(&#39;erfassungFrist&#39;) ? execution.getVariable(&#39;erfassungFrist&#39;) : &#39;P2D&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erfassungEskaliert&#39;, false)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungStatus&#39;, &#39;OFFEN&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungFehler&#39;, &#39;&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungHinweis&#39;, &#39;&#39;)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="GwVersuch" name="" />
+    <bpmn:serviceTask id="Erkennung" name="Dokumentdaten automatisch erkennen (lokale KI)" camunda:type="external" camunda:topic="dokumenterkennung">
+      <bpmn:documentation>External Task (Topic dokumenterkennung): Der lokale KI-Worker holt den Auftrag ab, wenn er Kapazitaet hat, und blockiert die Engine nicht. Ergebnis: Vorschlag fuer absender, datum, betragCent, zeitraum, dokumentart, bezugsperson, leistungsart sowie erkennungHinweis mit der Unsicherheit. Fehlervertrag fuer den Worker: Dokument nicht maschinenlesbar -&gt; BPMN-Fehler NICHT_MASCHINENLESBAR; jede technische Ausnahme -&gt; BPMN-Fehler ERKENNUNG_FEHLGESCHLAGEN (keine Worker-Retries, keine Incidents - die Wiederholung steuert dieses Modell). Antwortet der Worker nicht (haengt, abgestuerzt), greift die Zeitueberschreitung.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungVersuche&#39;, erkennungVersuche + 1)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="ErrTechnisch" name="Technischer Fehler" attachedToRef="Erkennung">
+      <bpmn:errorEventDefinition id="ErrTechnisch_eed" errorRef="Err_Erkennung" />
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="ErkTimeout" name="Zeitueber­schreitung" attachedToRef="Erkennung">
+      <bpmn:timerEventDefinition id="ErkTimeout_ted">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${erkennungTimeout}</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="ErrNichtLesbar" name="Nicht maschinen­lesbar" attachedToRef="Erkennung">
+      <bpmn:errorEventDefinition id="ErrNichtLesbar_eed" errorRef="Err_NichtMaschinenlesbar" />
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="GwFehler" />
+    <bpmn:sequenceFlow id="F_fehler" sourceRef="GwFehler" targetRef="GwRetry" />
+    <bpmn:exclusiveGateway id="GwRetry" name="Weiterer Versuch erlaubt?" default="F_retry_nein" />
+    <bpmn:intermediateCatchEvent id="WartenNeuerVersuch" name="Wartezeit vor neuem Versuch">
+      <bpmn:timerEventDefinition id="WartenNeuerVersuch_ted">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${erkennungWartezeit}</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="GwManuell" name="" />
+    <bpmn:userTask id="Erfassen" name="Dokumentdaten pruefen und erfassen" camunda:assignee="demo" camunda:candidateGroups="backoffice">
+      <bpmn:documentation>Rolle: Pflege-Backoffice (Prueferin). Anlass: Dokument eingegangen - mit KI-Vorschlag (Normalfall) oder ohne, wenn die Erkennung nicht erreichbar, fehlgeschlagen oder das Dokument nicht maschinenlesbar war (erkennungHinweis sagt, welcher Fall vorliegt). Eingaben: Dokument und Hinweis der automatischen Erkennung mit Unsicherheit (schreibgeschuetzt angezeigt). Ergebnis: bestaetigte oder korrigierte Dokumentdaten (die Zuordnung zu Pflegehaushalt und Vorgang ermittelt danach die Akte-Suche in T1_DokumentZuordnen); lesbar = nein, wenn das Dokument auch fuer einen Menschen nicht verwertbar ist (dann fordert der Dokumenteingang automatisch eine neue Kopie an). Keine erfundenen Werte uebernehmen. Frist: erfassungFrist (P2D, Projektannahme) - danach bleibt die Aufgabe offen, wird aber einmalig an die Pruefstelle eskaliert (keine zyklische Erinnerung); Auffangnetz bleibt die Eingangsfrist im Dokumenteingang. Ob Nachweise fehlen, entscheidet nicht die Sachbearbeitung per Checkbox, sondern die Entscheidungstabelle T1_Nachweisbedarf.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Backoffice: Dokumentdaten pruefen und erfassen&#39;)}" event="start" />
+        <camunda:formData>
+          <camunda:formField id="erkennungHinweis" label="Hinweis der automatischen Erkennung" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="lesbar" label="Dokument lesbar und vollstaendig?" type="boolean" />
+          <camunda:formField id="absender" label="Absender (leer lassen, wenn nicht lesbar)" type="string" />
+          <camunda:formField id="datum" label="Datum (leer lassen, wenn nicht lesbar)" type="string" />
+          <camunda:formField id="betragCent" label="Betrag in Cent (z. B. 12350 = 123,50 EUR; leer lassen, wenn nicht lesbar)" type="long" />
+          <camunda:formField id="zeitraum" label="Zeitraum" type="string" />
+          <camunda:formField id="dokumentart" label="Dokumentart" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="rechnung" name="rechnung" />
+            <camunda:value id="nachweis" name="nachweis" />
+          </camunda:formField>
+          <camunda:formField id="bezugsperson" label="Erkannte Bezugsperson" type="string" />
+          <camunda:formField id="leistungsart" label="Leistungsart" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="entlastungsleistung" name="entlastungsleistung" />
+            <camunda:value id="verhinderungspflege" name="verhinderungspflege" />
+            <camunda:value id="pflegehilfsmittel" name="pflegehilfsmittel" />
+            <camunda:value id="sonstige" name="sonstige" />
+          </camunda:formField>
+          <camunda:formField id="nachweisBeigefuegt" label="Liegt dem Dokument ein Nachweis bei?" type="boolean" />
+        </camunda:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End" name="Dokumentdaten geprueft" />
+    <bpmn:boundaryEvent id="FristErfassen" name="Erfassungsfrist abgelaufen" cancelActivity="false" attachedToRef="Erfassen">
+      <bpmn:timerEventDefinition id="FristErfassen_ted">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${erfassungFrist}</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="EndEskaliert" name="Pruefstelle eingebunden" />
+    <bpmn:sequenceFlow id="F_start" sourceRef="Start" targetRef="GwVersuch" />
+    <bpmn:sequenceFlow id="F_versuch" sourceRef="GwVersuch" targetRef="Verfuegbar" />
+    <bpmn:sequenceFlow id="F_pruefen" sourceRef="Verfuegbar" targetRef="GwVerfuegbar" />
+    <bpmn:sequenceFlow id="F_verfuegbar_ja" name="ja" sourceRef="GwVerfuegbar" targetRef="Erkennung">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${erkennungVerfuegbar == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_verfuegbar_nein" name="nein" sourceRef="GwVerfuegbar" targetRef="GwManuell">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungStatus&#39;, &#39;DIENST_NICHT_ERREICHBAR&#39;)}" event="take" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungHinweis&#39;, &#39;Automatische Erkennung nicht erreichbar - bitte alle Daten manuell aus dem Dokument erfassen.&#39;)}" event="take" />
+      </bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_vorschlag" name="Vorschlag" sourceRef="Erkennung" targetRef="GwManuell">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungStatus&#39;, &#39;VORSCHLAG&#39;)}" event="take" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungHinweis&#39;, empty erkennungHinweis ? &#39;Vorschlag der automatischen Erkennung: alle Werte mit dem Dokument vergleichen. Unleserliche Angaben leer lassen.&#39; : erkennungHinweis)}" event="take" />
+      </bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_nicht_lesbar" sourceRef="ErrNichtLesbar" targetRef="GwManuell">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungStatus&#39;, &#39;NICHT_MASCHINENLESBAR&#39;)}" event="take" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungHinweis&#39;, &#39;Die automatische Erkennung konnte das Dokument nicht lesen (z. B. handschriftlich oder Foto ohne erkennbaren Text) - bitte manuell erfassen. Ist es auch fuer Sie nicht lesbar, Frage nach der Lesbarkeit verneinen.&#39;)}" event="take" />
+      </bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_technisch" sourceRef="ErrTechnisch" targetRef="GwFehler">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungFehler&#39;, &#39;TECHNISCHER_FEHLER&#39;)}" event="take" />
+      </bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_timeout" sourceRef="ErkTimeout" targetRef="GwFehler">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungFehler&#39;, &#39;ZEITUEBERSCHREITUNG&#39;)}" event="take" />
+      </bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_retry_ja" name="ja" sourceRef="GwRetry" targetRef="WartenNeuerVersuch">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${erkennungVersuche &lt; maxErkennungsVersuche}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_retry_warten" sourceRef="WartenNeuerVersuch" targetRef="GwVersuch" />
+    <bpmn:sequenceFlow id="F_retry_nein" name="nein, Limit erreicht" sourceRef="GwRetry" targetRef="GwManuell">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungStatus&#39;, &#39;FEHLGESCHLAGEN&#39;)}" event="take" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungHinweis&#39;, &#39;Automatische Erkennung mehrfach fehlgeschlagen (Zeitueberschreitung oder technischer Fehler) - bitte alle Daten manuell aus dem Dokument erfassen.&#39;)}" event="take" />
+      </bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_manuell" sourceRef="GwManuell" targetRef="Erfassen" />
+    <bpmn:sequenceFlow id="F_ende" sourceRef="Erfassen" targetRef="End" />
+    <bpmn:sequenceFlow id="F_frist" sourceRef="FristErfassen" targetRef="Eskalieren" />
+    <bpmn:sequenceFlow id="F_eskaliert" sourceRef="Eskalieren" targetRef="EndEskaliert" />
+    <bpmn:serviceTask id="Verfuegbar" name="Erkennungsdienst erreichbar pruefen" camunda:asyncBefore="true">
+      <bpmn:documentation>Health-Check des lokalen KI-Dienstes (spaeter REST GET /health, Platzhalter: simErkennungVerfuegbar, Standard true). Spart einen ressourcenintensiven Auftrag und die Wartezeit bis zur Zeitueberschreitung, wenn der Dienst ohnehin aus ist. Die Implementierung faengt Fehler beim Pruefen selbst ab und liefert dann false (nicht erreichbar) - ein Health-Check wirft keinen Fehler in den Prozess. Umsetzung (E-008): REST-Aufruf per HTTP-Connector an die Team-1-API. GET /erkennung/verfuegbarkeit; simErkennungVerfuegbar uebersteuert das Ergebnis (Tests).</bpmn:documentation>
+      <bpmn:extensionElements><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/erkennung/verfuegbarkeit</camunda:inputParameter><camunda:inputParameter name="method">GET</camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:outputParameter name="erkennungDienstErreichbar">${S(response).prop('verfuegbar').boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector><camunda:executionListener expression="${execution.setVariable('erkennungVerfuegbar', execution.hasVariable('simErkennungVerfuegbar') ? simErkennungVerfuegbar : erkennungDienstErreichbar)}" event="end" />
+        <camunda:failedJobRetryTimeCycle>R2/PT10S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="GwVerfuegbar" name="Erkennungsdienst erreichbar?" default="F_verfuegbar_nein" />
+    <bpmn:serviceTask id="Eskalieren" name="An Pruefstelle eskalieren">
+      <bpmn:documentation>Einmalige Eskalation (Teamauftrag 5: weitere Eskalationsstufe anzeigen; Handbuch 5.5: zustaendige Rolle). Die Aufgabe "Dokumentdaten pruefen und erfassen" bleibt unveraendert offen; zusaetzlich sieht sie jetzt die Pruefstelle, die Prioritaet steigt und die Vorgangsuebersicht zeigt "ueberfaellig". Kein Abbruch: Der Kunde soll nicht unter internem Verzug leiden. Keine zyklische Erinnerung (Teamregel "keine periodische Erinnerung"). Umsetzung (E-008): REST-Aufruf per HTTP-Connector an die Team-1-API. POST /aufgaben/eskalation (Gruppe pruefstelle, Prioritaet 80).</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="prozessinstanzId">${execution.processInstanceId}</camunda:entry><camunda:entry key="aufgabe">Erfassen</camunda:entry><camunda:entry key="gruppe">pruefstelle</camunda:entry><camunda:entry key="prioritaet">${80}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/aufgaben/eskalation</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="eskaliert">${S(response).prop('erledigt').boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erfassungEskaliert&#39;, true)}" event="end" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Backoffice/Pruefstelle: Dokumentdaten pruefen und erfassen (ueberfaellig)&#39;)}" event="end" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_T1_DokumentdatenErkennen">
+    <bpmndi:BPMNPlane id="Plane_T1_DokumentdatenErkennen" bpmnElement="Collab_T1_DokumentdatenErkennen">
+      <bpmndi:BPMNShape id="S_P_Erkennen" bpmnElement="P_Erkennen" isHorizontal="true">
+        <dc:Bounds x="120" y="40" width="1200" height="740" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_KI" bpmnElement="L_KI" isHorizontal="true">
+        <dc:Bounds x="150" y="40" width="1170" height="220" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Engine" bpmnElement="L_Engine" isHorizontal="true">
+        <dc:Bounds x="150" y="260" width="1170" height="260" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Backoffice" bpmnElement="L_Backoffice" isHorizontal="true">
+        <dc:Bounds x="150" y="520" width="1170" height="260" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Start" bpmnElement="Start">
+        <dc:Bounds x="192" y="312" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="216" y="364" width="69" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwVersuch" bpmnElement="GwVersuch" isMarkerVisible="true">
+        <dc:Bounds x="275" y="305" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Verfuegbar" bpmnElement="Verfuegbar">
+        <dc:Bounds x="360" y="110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwVerfuegbar" bpmnElement="GwVerfuegbar" isMarkerVisible="true">
+        <dc:Bounds x="515" y="125" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="495" y="179" width="91" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Erkennung" bpmnElement="Erkennung">
+        <dc:Bounds x="670" y="110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ErrTechnisch" bpmnElement="ErrTechnisch">
+        <dc:Bounds x="667" y="172" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="611" y="212" width="69" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ErkTimeout" bpmnElement="ErkTimeout">
+        <dc:Bounds x="734" y="172" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="758" y="212" width="91" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ErrNichtLesbar" bpmnElement="ErrNichtLesbar">
+        <dc:Bounds x="752" y="132" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="776" y="172" width="91" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwFehler" bpmnElement="GwFehler" isMarkerVisible="true">
+        <dc:Bounds x="727" y="305" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwRetry" bpmnElement="GwRetry" isMarkerVisible="true">
+        <dc:Bounds x="727" y="405" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="758" y="459" width="51" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_WartenNeuerVersuch" bpmnElement="WartenNeuerVersuch">
+        <dc:Bounds x="482" y="412" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="460" y="452" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwManuell" bpmnElement="GwManuell" isMarkerVisible="true">
+        <dc:Bounds x="935" y="585" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Erfassen" bpmnElement="Erfassen">
+        <dc:Bounds x="1050" y="570" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_FristErfassen" bpmnElement="FristErfassen">
+        <dc:Bounds x="1082" y="552" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1120" y="521" width="91" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_End" bpmnElement="End">
+        <dc:Bounds x="1222" y="592" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1200" y="632" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Eskalieren" bpmnElement="Eskalieren">
+        <dc:Bounds x="1050" y="390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndEskaliert" bpmnElement="EndEskaliert">
+        <dc:Bounds x="1222" y="412" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1206" y="452" width="69" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_F_start" bpmnElement="F_start">
+        <di:waypoint x="228" y="330" />
+        <di:waypoint x="275" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_versuch" bpmnElement="F_versuch">
+        <di:waypoint x="300" y="305" />
+        <di:waypoint x="300" y="150" />
+        <di:waypoint x="360" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_pruefen" bpmnElement="F_pruefen">
+        <di:waypoint x="460" y="150" />
+        <di:waypoint x="515" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_verfuegbar_ja" bpmnElement="F_verfuegbar_ja">
+        <di:waypoint x="565" y="150" />
+        <di:waypoint x="670" y="150" />
+      <bpmndi:BPMNLabel><dc:Bounds x="575" y="132" width="13" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_verfuegbar_nein" bpmnElement="F_verfuegbar_nein">
+        <di:waypoint x="540" y="125" />
+        <di:waypoint x="540" y="60" />
+        <di:waypoint x="960" y="60" />
+        <di:waypoint x="960" y="585" />
+      <bpmndi:BPMNLabel><dc:Bounds x="545" y="108" width="26" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_vorschlag" bpmnElement="F_vorschlag">
+        <di:waypoint x="720" y="110" />
+        <di:waypoint x="720" y="85" />
+        <di:waypoint x="960" y="85" />
+        <di:waypoint x="960" y="585" />
+      <bpmndi:BPMNLabel><dc:Bounds x="749" y="68" width="57" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_nicht_lesbar" bpmnElement="F_nicht_lesbar">
+        <di:waypoint x="788" y="150" />
+        <di:waypoint x="880" y="150" />
+        <di:waypoint x="880" y="610" />
+        <di:waypoint x="935" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_technisch" bpmnElement="F_technisch">
+        <di:waypoint x="685" y="208" />
+        <di:waypoint x="685" y="330" />
+        <di:waypoint x="727" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_timeout" bpmnElement="F_timeout">
+        <di:waypoint x="752" y="208" />
+        <di:waypoint x="752" y="305" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_fehler" bpmnElement="F_fehler">
+        <di:waypoint x="752" y="355" />
+        <di:waypoint x="752" y="405" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_retry_ja" bpmnElement="F_retry_ja">
+        <di:waypoint x="727" y="430" />
+        <di:waypoint x="518" y="430" />
+      <bpmndi:BPMNLabel><dc:Bounds x="701" y="412" width="13" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_retry_warten" bpmnElement="F_retry_warten">
+        <di:waypoint x="482" y="430" />
+        <di:waypoint x="300" y="430" />
+        <di:waypoint x="300" y="355" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_retry_nein" bpmnElement="F_retry_nein">
+        <di:waypoint x="752" y="455" />
+        <di:waypoint x="752" y="720" />
+        <di:waypoint x="960" y="720" />
+        <di:waypoint x="960" y="635" />
+      <bpmndi:BPMNLabel><dc:Bounds x="679" y="462" width="69" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_manuell" bpmnElement="F_manuell">
+        <di:waypoint x="985" y="610" />
+        <di:waypoint x="1050" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_ende" bpmnElement="F_ende">
+        <di:waypoint x="1150" y="610" />
+        <di:waypoint x="1222" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_frist" bpmnElement="F_frist">
+        <di:waypoint x="1100" y="552" />
+        <di:waypoint x="1100" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_eskaliert" bpmnElement="F_eskaliert">
+        <di:waypoint x="1150" y="430" />
+        <di:waypoint x="1222" y="430" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

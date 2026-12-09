@@ -1,0 +1,142 @@
+/*
+ * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
+ * Verantwortlich: @Johannes-01
+ * Hauptautor: KI-generiert (Claude Code, Anthropic)
+ */
+// KI-GENERIERT START (Claude Code, Anthropic)
+package de.thi.pflegebackoffice.team1.camel;
+
+import de.thi.pflegebackoffice.shared.fachmodell.Herkunft;
+import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
+import de.thi.pflegebackoffice.team1.Team1Konstanten;
+import de.thi.pflegebackoffice.team1.akte.Ereignisprotokoll;
+import de.thi.pflegebackoffice.team1.prozess.DokumentEingangDienst;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import org.cibseven.bpm.engine.RuntimeService;
+import org.cibseven.bpm.engine.runtime.MessageCorrelationBuilder;
+import org.jboss.logging.Logger;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Ordnet eine Nachricht aus der Queue {@code team1.eingang} dem passenden Prozess zu. Immer
+ * {@code correlateWithResult}: Genau ein Prozess muss passen, sonst geht die Nachricht in die Fehler-Queue.
+ * <ul>
+ *   <li>DOKUMENT_EINGEGANGEN: neues Dokument -> T1_Dokumenteingang starten. Steht {@code ersetztDokumentId}
+ *       in den Nutzdaten, ist es die angeforderte neue Kopie -> Nachricht UnterlagenEingegangen an die
+ *       Anforderung, die fuer dieses Dokument wartet.</li>
+ *   <li>RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) -> T1_Dokumenteingang starten.</li>
+ *   <li>UNTERLAGEN_NICHT_VORHANDEN (Kunde) -> Nachricht UnterlagenNichtVorhanden an die wartende
+ *       Anforderung (ueber {@code dokumentId} oder {@code bezugVorgangId} in den Nutzdaten).</li>
+ * </ul>
+ * Jedes verarbeitete Ereignis kommt ins Ereignisprotokoll; ein schon bekanntes wird uebersprungen.
+ */
+@ApplicationScoped
+public class Team1Korrelation {
+
+    private static final Logger LOG = Logger.getLogger(Team1Korrelation.class);
+
+    @Inject
+    RuntimeService runtimeService;
+
+    @Inject
+    DokumentEingangDienst dokumentEingang;
+
+    @Transactional
+    public void verarbeiten(Ereignis<?> e) {
+        if (e.ereignisId() == null || e.ereignistyp() == null) {
+            throw new IllegalArgumentException("ereignisId und ereignistyp sind Pflicht");
+        }
+        if (Ereignisprotokoll.istBekannt(e.ereignisId())) {
+            LOG.infof("Ereignis %s ist schon verarbeitet - uebersprungen", e.ereignisId());
+            return;
+        }
+        switch (e.ereignistyp()) {
+            case DOKUMENT_EINGEGANGEN -> dokumentEingegangen(e);
+            case RECHNUNG_ODER_NACHWEIS_UEBERGEBEN -> dokumentUebergeben(e);
+            case UNTERLAGEN_NICHT_VORHANDEN -> unterlagenNichtVorhanden(e);
+            default -> throw new IllegalArgumentException(e.ereignistyp() + " ist keine Nachricht an Team 1");
+        }
+        if (e.pflegehaushaltId() != null && !e.pflegehaushaltId().isBlank()) {
+            Ereignisprotokoll.ausEreignis(e).persist();
+        }
+    }
+
+    private void dokumentEingegangen(Ereignis<?> e) {
+        String ersetzt = text(e, "ersetztDokumentId");
+        if (ersetzt != null) {
+            runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_UNTERLAGEN_EINGEGANGEN)
+                    .processInstanceVariableEquals("dokumentId", ersetzt)
+                    .setVariable("nachgereichteDokumentId", pflicht(e, "dokumentId"))
+                    .correlateWithResult();
+            LOG.infof("Neue Kopie %s fuer Dokument %s an die wartende Anforderung gemeldet", text(e, "dokumentId"), ersetzt);
+            return;
+        }
+        Map<String, Object> weitere = new HashMap<>();
+        weitere.put("dateiname", text(e, "dateiname"));
+        String herkunft = text(e, "herkunft");
+        dokumentEingang.starten(Team1Konstanten.NACHRICHT_DOKUMENT_EINGEGANGEN, pflicht(e, "dokumentId"),
+                herkunft == null ? Herkunft.UPLOAD.wert() : herkunft, e.pflegehaushaltId(), null, weitere);
+    }
+
+    private void dokumentUebergeben(Ereignis<?> e) {
+        Map<String, Object> weitere = new HashMap<>();
+        weitere.put("dateiname", text(e, "dateiname"));
+        weitere.put("bezeichnung", text(e, "bezeichnung"));
+        String art = text(e, "dokumentart");
+        if (art != null) {
+            weitere.put("dokumentart", art.toLowerCase());   // JSON: RECHNUNG -> BPMN: rechnung
+        }
+        String herkunft = text(e, "herkunft");               // JSON: TEAM2 -> BPMN: Team2
+        String bpmnHerkunft = herkunft == null ? quellTeam(e) : herkunftWert(herkunft);
+        // vorgangId ist der Vorgang des Senders (Team 2/3) -> fuer uns der Bezugsvorgang (OP-012)
+        String bezug = text(e, "bezugVorgangId") != null ? text(e, "bezugVorgangId") : e.vorgangId();
+        dokumentEingang.starten(Team1Konstanten.NACHRICHT_DOKUMENT_UEBERGEBEN, pflicht(e, "dokumentId"),
+                bpmnHerkunft, e.pflegehaushaltId(), bezug, weitere);
+    }
+
+    private void unterlagenNichtVorhanden(Ereignis<?> e) {
+        MessageCorrelationBuilder nachricht =
+                runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_UNTERLAGEN_NICHT_VORHANDEN)
+                        .setVariable("nichtVorhandenGrund", text(e, "grund"));
+        String dokumentId = text(e, "dokumentId");
+        if (dokumentId != null) {
+            nachricht.processInstanceVariableEquals("dokumentId", dokumentId);
+        } else {
+            nachricht.processInstanceVariableEquals("vorgangId", pflicht(e, "bezugVorgangId"));
+        }
+        nachricht.correlateWithResult();
+    }
+
+    /** Akzeptiert den Konstantennamen (TEAM2) und den BPMN-Wert (Team2). */
+    private static String herkunftWert(String herkunft) {
+        for (Herkunft h : Herkunft.values()) {
+            if (h.name().equalsIgnoreCase(herkunft) || h.wert().equalsIgnoreCase(herkunft)) {
+                return h.wert();
+            }
+        }
+        throw new IllegalArgumentException("Unbekannte Herkunft " + herkunft);
+    }
+
+    private static String quellTeam(Ereignis<?> e) {
+        String quelle = e.quelle() == null ? "" : e.quelle();
+        return quelle.startsWith("team3") ? Herkunft.TEAM3.wert() : Herkunft.TEAM2.wert();
+    }
+
+    private static String text(Ereignis<?> e, String feld) {
+        Object wert = e.nutzdatenFeld(feld);
+        return wert == null || wert.toString().isBlank() ? null : wert.toString();
+    }
+
+    private static String pflicht(Ereignis<?> e, String feld) {
+        String wert = text(e, feld);
+        if (wert == null) {
+            throw new IllegalArgumentException("Nutzdatenfeld " + feld + " fehlt in " + e.ereignistyp());
+        }
+        return wert;
+    }
+}
+// KI-GENERIERT ENDE (Claude Code, Anthropic)

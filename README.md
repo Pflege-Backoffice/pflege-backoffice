@@ -232,7 +232,7 @@ pflege-backoffice/
 │   ├── domain/             Panache-Entities (MySQL)
 │   ├── prozess/            BPMN-Delegates, Deployment, Fachdienst
 │   └── resources/bpmn/     hello-process.bpmn
-├── team1-verwaltung/       Team 1 (noch leer)
+├── team1-verwaltung/       Team 1: Akte, Dokumenteingang (BPMN, REST, Camel)
 ├── team2-material/         Team 2 (noch leer)
 ├── team3-abwesenheit/      Team 3 (noch leer)
 ├── app/                    Die EINE Quarkus-Anwendung: application.properties, E2E-Tests
@@ -248,8 +248,8 @@ Merge-Konflikte klein. Neue Abhängigkeiten trägt ein Team in **seine** `pom.xm
 `shared/`, `app/` und die Eltern-`pom.xml` ändert nur der Integrationskreis.
 
 **BPMN-Modelle bearbeiten:** mit dem [Camunda Modeler](https://camunda.com/download/modeler/)
-(Typ „Camunda 7“). Wichtig unter Quarkus: Service-Tasks nur mit
-`delegateExpression="${beanName}"`, keine Methodenaufrufe (siehe E-006).
+(Typ „Camunda 7“). Service-Tasks rufen REST-Endpunkte per HTTP-Connector auf, statt Java-Delegates;
+Methodenaufrufe in Ausdrücken sind erlaubt (siehe E-008, Beispiel `team1-verwaltung/src/main/resources/bpmn/`).
 
 ## Entwicklungsumgebung einrichten
 

@@ -72,6 +72,29 @@
                 <artifactId>cibseven-bpm-quarkus-engine</artifactId>
                 <version>${cibseven.version}</version>
             </dependency>
+            <!-- KI-GENERIERT START (Claude Code, Anthropic) – Verantwortlich: @Johannes-01 -->
+            <!-- BPMN ruft REST: HTTP-Connector (camunda:connector) und Spin (JSON in Ausdruecken) -->
+            <dependency>
+                <groupId>org.cibseven.bpm</groupId>
+                <artifactId>cibseven-engine-plugin-connect</artifactId>
+                <version>${cibseven.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.cibseven.connect</groupId>
+                <artifactId>cibseven-connect-http-client</artifactId>
+                <version>${cibseven.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.cibseven.bpm</groupId>
+                <artifactId>cibseven-engine-plugin-spin</artifactId>
+                <version>${cibseven.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.cibseven.spin</groupId>
+                <artifactId>cibseven-spin-dataformat-json-jackson</artifactId>
+                <version>${cibseven.version}</version>
+            </dependency>
+            <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
             <dependency>
                 <groupId>com.espertech</groupId>
                 <artifactId>esper-common</artifactId>

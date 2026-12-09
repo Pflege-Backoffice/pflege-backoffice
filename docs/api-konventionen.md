@@ -111,10 +111,13 @@ Antwort (`Content-Type: application/problem+json`):
 
 ## 5. JMS-Konventionen
 
-- Queue-Namen: `<bereich>.<nachricht>`, z. B. `hello.anfrage`, `material.bestellung`.
+- Queue-Namen: `<bereich>.<nachricht>`, z. B. `hello.anfrage`, `material.bestellung`, `team1.eingang`.
+- Nachrichten an alle Teams über ein Topic mit demselben Schema, z. B. `team1.dokumentenzuordnung`.
 - Fehler-Queue je Eingangs-Queue: `<queue>.fehler`.
-- Inhalt: Umschlag als JSON-Text (`TextMessage`).
-- Korrelation mit Prozessen immer über `vorgangskennung` = Business Key.
+- Inhalt: Umschlag oder Ereignis (siehe `geschaeftsmodell.md`, Abschnitt 7) als JSON-Text (`TextMessage`).
+- Korrelation mit Prozessen über den Business Key (`vorgangskennung` bzw. `dokumentId` beim
+  Dokumenteingang) oder eine eindeutige Prozessvariable, immer mit `correlateWithResult()` (E-008):
+  Passt kein oder mehr als ein Prozess, geht die Nachricht in die Fehler-Queue.
 
 ## 6. Dokumentation
 

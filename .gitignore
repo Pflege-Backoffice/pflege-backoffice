@@ -50,4 +50,7 @@ nbactions.xml
 Thumbs.db
 desktop.ini
 
+# Lokale Arbeitsnotizen (Plaene/Specs), gehoeren nicht ins Repo
+docs/superpowers/
+
 # KI-GENERIERT ENDE (Claude Code, Anthropic)

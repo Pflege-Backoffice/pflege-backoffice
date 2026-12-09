@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="Definitions_T1_AbschlussgrundKundentext" name="Team 1 - Abschlussgrund als Kundentext" namespace="http://pflege-backoffice.example/team1">
+  <decision id="T1_AbschlussgrundKundentext" camunda:historyTimeToLive="180" name="Abschlussgrund verstaendlich formulieren">
+    <description>Uebersetzt den internen Abschlussgrund (Fachcode) in einen Satz in Alltagssprache fuer die Kundenmitteilung beim Schliessen (Teamauftrag 8: Fachbegriffe/-codes werden dem Kunden nicht angezeigt). Formulierungen sind Projektannahmen und koennen ohne Prozessaenderung angepasst werden. Unbekannte Codes ergeben keinen Zusatzsatz.</description>
+    <decisionTable id="DT_AbschlussgrundKundentext" hitPolicy="FIRST">
+      <input id="In_Grund" label="Abschlussgrund (intern)">
+        <inputExpression id="InExpr_Grund" typeRef="string"><text>grundCode</text></inputExpression>
+      </input>
+      <output id="Out_Text" label="Satz fuer den Kunden" name="grundKundentext" typeRef="string" />
+      <rule id="R1">
+        <inputEntry id="R1_I1"><text>"DOKUMENT_NICHT_LESBAR"</text></inputEntry>
+        <outputEntry id="R1_O1"><text>"Ihr Dokument war nicht lesbar oder unvollstaendig (zum Beispiel ohne Rechnungsbetrag) und konnte deshalb nicht ausgewertet werden."</text></outputEntry>
+      </rule>
+      <rule id="R2">
+        <inputEntry id="R2_I1"><text>"NICHT_ZUORDENBAR","KEIN_TREFFER","KLAERUNG_ERFORDERLICH"</text></inputEntry>
+        <outputEntry id="R2_O1"><text>"Ihr Dokument konnte keinem Pflegehaushalt bzw. Vorgang eindeutig zugeordnet werden."</text></outputEntry>
+      </rule>
+      <rule id="R3">
+        <inputEntry id="R3_I1"><text>"DUBLETTE_VERWORFEN"</text></inputEntry>
+        <outputEntry id="R3_O1"><text>"Das Dokument lag uns bereits vor und wird nicht doppelt bearbeitet."</text></outputEntry>
+      </rule>
+      <rule id="R5">
+        <inputEntry id="R5_I1"><text>"DEM_BESTEHENDEN_VORGANG_ZUGEORDNET"</text></inputEntry>
+        <outputEntry id="R5_O1"><text>"Ihr Dokument wurde Ihrem bereits laufenden Vorgang zugeordnet."</text></outputEntry>
+      </rule>
+      <rule id="R6">
+        <inputEntry id="R6_I1"><text>"NACHWEIS_NICHT_BESCHAFFBAR"</text></inputEntry>
+        <outputEntry id="R6_O1"><text>"Ein benoetigter Nachweis ist nicht rechtzeitig eingegangen."</text></outputEntry>
+      </rule>
+      <rule id="R8">
+        <inputEntry id="R8_I1"><text>"FREIGABE_VERWEIGERT"</text></inputEntry>
+        <outputEntry id="R8_O1"><text>"Sie haben die Einreichung nicht freigegeben, deshalb wurde nichts versandt."</text></outputEntry>
+      </rule>
+      <rule id="R9">
+        <inputEntry id="R9_I1"><text>"FREIGABE_FRIST_ABGELAUFEN"</text></inputEntry>
+        <outputEntry id="R9_O1"><text>"Wir haben innerhalb der Frist keine Freigabe von Ihnen erhalten, deshalb wurde nichts versandt."</text></outputEntry>
+      </rule>
+      <rule id="R_NACHREICHUNG_NICHT_FREIGEGEBEN">
+        <inputEntry id="R_NACHREICHUNG_NICHT_FREIGEGEBEN_I1"><text>"NACHREICHUNG_NICHT_FREIGEGEBEN"</text></inputEntry>
+        <outputEntry id="R_NACHREICHUNG_NICHT_FREIGEGEBEN_O1"><text>"Sie haben die Unterlagen zur Rueckfrage der Gegenstelle nicht freigegeben. Ihr Antrag liegt bereits bei der Gegenstelle; unsere Klaerungsstelle stimmt das weitere Vorgehen mit Ihnen ab."</text></outputEntry>
+      </rule>
+      <rule id="R10">
+        <inputEntry id="R10_I1"><text>"AENDERUNGSLIMIT_ERREICHT"</text></inputEntry>
+        <outputEntry id="R10_O1"><text>"Die Einreichung konnte auch nach mehreren Aenderungen nicht abschliessend mit Ihnen abgestimmt werden."</text></outputEntry>
+      </rule>
+      <rule id="R11">
+        <inputEntry id="R11_I1"><text>"UEBERMITTLUNG_FEHLGESCHLAGEN"</text></inputEntry>
+        <outputEntry id="R11_O1"><text>"Die Einreichung konnte nicht an die Gegenstelle uebermittelt werden."</text></outputEntry>
+      </rule>
+      <rule id="R12">
+        <inputEntry id="R12_I1"><text>"KEINE_ANTWORT_DER_GEGENSTELLE"</text></inputEntry>
+        <outputEntry id="R12_O1"><text>"Die Gegenstelle hat trotz Nachfrage nicht geantwortet."</text></outputEntry>
+      </rule>
+      <rule id="R13">
+        <inputEntry id="R13_I1"><text>"ANTWORT_NICHT_AUSWERTBAR"</text></inputEntry>
+        <outputEntry id="R13_O1"><text>"Die Antwort der Gegenstelle muss persoenlich geprueft werden."</text></outputEntry>
+      </rule>
+      <rule id="R14">
+        <inputEntry id="R14_I1"><text>"RUECKFRAGE_LIMIT_ERREICHT"</text></inputEntry>
+        <outputEntry id="R14_O1"><text>"Die Gegenstelle hat wiederholt Rueckfragen gestellt."</text></outputEntry>
+      </rule>
+      <rule id="R15">
+        <inputEntry id="R15_I1"><text>"RUECKFRAGE_NICHT_BEANTWORTBAR"</text></inputEntry>
+        <outputEntry id="R15_O1"><text>"Die Unterlagen zur Rueckfrage der Gegenstelle sind nicht eingegangen."</text></outputEntry>
+      </rule>
+      <rule id="R16">
+        <description>Review A5: nachgereichte Unterlagen waren wiederholt nicht der angeforderte Nachweis</description>
+        <inputEntry id="R16_I1"><text>"NACHWEIS_NICHT_PASSEND"</text></inputEntry>
+        <outputEntry id="R16_O1"><text>"Die nachgereichten Unterlagen enthielten nicht den benoetigten Nachweis."</text></outputEntry>
+      </rule>
+      <rule id="R_ANFORDERUNG_NICHT_FORTGESETZT">
+        <description>Review A4: Dokument einem laufenden Vorgang zugeordnet, dessen offene Anforderung auch nach mehreren Versuchen nicht erreicht wurde</description>
+        <inputEntry id="R_ANFORDERUNG_NICHT_FORTGESETZT_I1"><text>"ANFORDERUNG_NICHT_FORTGESETZT"</text></inputEntry>
+        <outputEntry id="R_ANFORDERUNG_NICHT_FORTGESETZT_O1"><text>"Ihr Dokument liegt in Ihrer Akte; ob es die offene Anforderung erfuellt, wird persoenlich geprueft."</text></outputEntry>
+      </rule>
+      <rule id="R_DOKUMENTART_UNKLAR">
+        <description>Review A7: weder Rechnung noch Nachweis erkannt</description>
+        <inputEntry id="R_DOKUMENTART_UNKLAR_I1"><text>"DOKUMENTART_UNKLAR"</text></inputEntry>
+        <outputEntry id="R_DOKUMENTART_UNKLAR_O1"><text>"Es war nicht erkennbar, ob es sich um eine Rechnung oder einen Nachweis handelt."</text></outputEntry>
+      </rule>
+      <rule id="R17">
+        <inputEntry id="R17_I1"><text>"ERGEBNIS_NEGATIV"</text></inputEntry>
+        <outputEntry id="R17_O1"><text>"Die Gegenstelle hat den Antrag abgelehnt."</text></outputEntry>
+      </rule>
+      <rule id="R18">
+        <inputEntry id="R18_I1"><text>"ERGEBNIS_ABWEICHUNG"</text></inputEntry>
+        <outputEntry id="R18_O1"><text>"Die Gegenstelle hat anders entschieden als erwartet, zum Beispiel nur einen Teil erstattet."</text></outputEntry>
+      </rule>
+      <rule id="R19">
+        <inputEntry id="R19_I1"><text>"KUNDE_BRICHT_AB"</text></inputEntry>
+        <outputEntry id="R19_O1"><text>"Sie haben den Vorgang abgebrochen."</text></outputEntry>
+      </rule>
+      <rule id="R20">
+        <inputEntry id="R20_I1"><text>"VORGANGSFRIST_UEBERSCHRITTEN"</text></inputEntry>
+        <outputEntry id="R20_O1"><text>"Der Vorgang konnte nicht in der vorgesehenen Zeit abgeschlossen werden."</text></outputEntry>
+      </rule>
+      <rule id="R_BERECHTIGUNG">
+        <inputEntry id="R_BERECHTIGUNG_I1"><text>"FREIGABE_NICHT_BERECHTIGT"</text></inputEntry>
+        <outputEntry id="R_BERECHTIGUNG_O1"><text>"Die Freigabe stammt von einer Person, die diese Einreichung nicht freigeben darf, deshalb wurde nichts versandt."</text></outputEntry>
+      </rule>
+      <rule id="R_NACHWEIS_ABGELEGT">
+        <description>Nachweis ohne laufende Rechnung: nur abgelegt und zugeordnet (Projektannahme, Integrationspaket 8.2 Schritt 5)</description>
+        <inputEntry id="R_NACHWEIS_ABGELEGT_I1"><text>"NACHWEIS_ABGELEGT"</text></inputEntry>
+        <outputEntry id="R_NACHWEIS_ABGELEGT_O1"><text>"Ihr Nachweis wurde in Ihrer Akte abgelegt und zugeordnet. Eine eigene Einreichung ist dafuer nicht noetig; er wird der zugehoerigen Rechnung beigefuegt."</text></outputEntry>
+      </rule>
+      <rule id="R21">
+        <description>Kein oder unbekannter Grund (z. B. erfolgreicher Abschluss): kein Zusatzsatz</description>
+        <inputEntry id="R21_I1"><text></text></inputEntry>
+        <outputEntry id="R21_O1"><text>""</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_T1_AbschlussgrundKundentext">
+      <dmndi:DMNShape id="DMNShape_T1_AbschlussgrundKundentext" dmnElementRef="T1_AbschlussgrundKundentext">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

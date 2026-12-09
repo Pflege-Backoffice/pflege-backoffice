@@ -24,6 +24,33 @@ alten ersetzt).
 
 ---
 
+### E-008: Service-Tasks rufen REST, Ausdrücke mit Methodenaufrufen erlaubt (ersetzt E-006)
+
+- **Datum:** 2026-12-09
+- **Status:** vorgeschlagen von Team 1 (@Johannes-01), Bestätigung im Integrationskreis offen
+- **Entscheidung:**
+  1. Service- und Sendeaufgaben rufen aus dem BPMN heraus **HTTP-REST-Endpunkte** auf
+     (`camunda:connector`, `http-connector`), statt Java-Delegates. JSON-Nutzdaten werden mit Spin
+     gebaut und gelesen (`JSON(map)`, `S(response).prop('x')`).
+  2. Die Engine bekommt eine eigene Konfiguration `app/.../engine/PflegeEngineKonfiguration`
+     (registriert Connect- und Spin-Plugin) mit einem eigenen EL-Resolver: CDI löst nur noch
+     Bean-**Namen** auf, Methodenaufrufe in Ausdrücken (`${execution.setVariable(...)}`, `'a'.concat(b)`)
+     übernimmt der normale `BeanELResolver`.
+  3. Nachrichten korrelieren wir mit `correlateWithResult()`, nicht mit `correlateAllWithResult()`.
+- **Begründung:** Vorgabe des Dozenten: keine Java-Delegates hinter Service-Tasks, das BPMN spricht
+  REST an. Außerdem setzen die Modelle in Listenern und Bedingungen viele Prozessvariablen per
+  Ausdruck (`execution.setVariable`, `concat`). Das scheiterte bisher (Grund für E-006): Der
+  `CdiResolver` gibt jeden Methodenaufruf an `BeanManager.getELResolver()` weiter, den Quarkus (ArC)
+  nicht anbietet. Verworfen: diese Ausdrücke in Delegates verlagern (widerspricht der Vorgabe,
+  über 100 Stellen).
+- **Betroffene Teams:** alle (bestehende `delegateExpression="${bean}"` funktionieren weiter)
+- **Geprüft (lokal, 2026-12-09):** `mvn test` grün; `Team1DokumenteingangTest` (4 Fälle: Nachweis,
+  Rechnung, unlesbar + Camel-Korrelation, Fortsetzen mit `correlateWithResult`) und `HelloProzessTest`
+  laufen mit der neuen Engine-Konfiguration.
+- **Offene Folgen:** Hello-Prozess bei Gelegenheit auf REST umstellen. Objektvariablen werden als
+  JSON gespeichert (`defaultSerializationFormat`); bei Historie „full“ bleibt so je REST-Aufruf die
+  Eingabe-Map `anfrage` (wenige hundert Byte) in `ACT_HI_VARINST`.
+
 ### E-007: CIB-seven-Oberfläche als optionaler Container (Tomcat-Distribution)
 
 - **Datum:** 2026-11-17

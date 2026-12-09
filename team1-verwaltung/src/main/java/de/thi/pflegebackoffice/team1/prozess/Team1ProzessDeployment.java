@@ -2,6 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: Hendran Rajvela Manimaran
  * Hauptautor: Hendran Rajvela Manimaran und Claude Code Anthropic
+ * Geaendert: @Johannes-01 (KI-generiert, Claude Code) – Dateiliste an die neuen Modelle angepasst
  */
 package de.thi.pflegebackoffice.team1.prozess;
 
@@ -20,21 +21,15 @@ public class Team1ProzessDeployment {
         repositoryService.createDeployment()
             .name("team1-verwaltung")
             .enableDuplicateFiltering(true)
-            .addClasspathResource("bpmn/T1_RechnungErstattung.bpmn")
-            .addClasspathResource("bpmn/T1_AbschlussgrundKundentext.dmn")
-            .addClasspathResource("bpmn/T1_AufAntwortWarten.bpmn")
+            // KI-GENERIERT START (Claude Code, Anthropic) – @Johannes-01: Modelle des Dokumenteingangs.
+            // Die Vorgangsmodelle (T1_RechnungErstattung usw.) fehlen noch.
+            .addClasspathResource("bpmn/T1_Dokumenteingang.bpmn")
             .addClasspathResource("bpmn/T1_DokumentdatenErkennen.bpmn")
             .addClasspathResource("bpmn/T1_DokumentZuordnen.bpmn")
-            .addClasspathResource("bpmn/T1_EinreichungVorbereiten.bpmn")
-            .addClasspathResource("bpmn/T1_ErgebnisAbgleich.dmn")
-            .addClasspathResource("bpmn/T1_ErgebnisAbgleichen.bpmn")
-            .addClasspathResource("bpmn/T1_GegenstelleKontaktieren.bpmn")
             .addClasspathResource("bpmn/T1_InformationAnfordern.bpmn")
-            .addClasspathResource("bpmn/T1_Kundenentscheidung.bpmn")
             .addClasspathResource("bpmn/T1_KundenInformieren.bpmn")
-            .addClasspathResource("bpmn/T1_Nachweisbedarf.dmn")
-            .addClasspathResource("bpmn/T1_RueckmeldungVerfolgen.bpmn")
-            .addClasspathResource("bpmn/T1_VorgangSchliessen.bpmn")
+            .addClasspathResource("bpmn/T1_AbschlussgrundKundentext.dmn")
+            // KI-GENERIERT ENDE (Claude Code, Anthropic)
             .deploy();
     }
 }
