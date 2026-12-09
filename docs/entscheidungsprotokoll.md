@@ -44,9 +44,10 @@ alten ersetzt).
   nicht anbietet. Verworfen: diese Ausdrücke in Delegates verlagern (widerspricht der Vorgabe,
   über 100 Stellen).
 - **Betroffene Teams:** alle (bestehende `delegateExpression="${bean}"` funktionieren weiter)
-- **Geprüft (lokal, 2026-12-09):** `mvn test` grün; `Team1DokumenteingangTest` (4 Fälle: Nachweis,
-  Rechnung, unlesbar + Camel-Korrelation, Fortsetzen mit `correlateWithResult`) und `HelloProzessTest`
-  laufen mit der neuen Engine-Konfiguration.
+- **Geprüft (lokal, 2026-12-09):** `mvn verify` grün; `Team1DokumenteingangTest` (6 Fälle: Nachweis,
+  Rechnung, unlesbar + Rückmeldung „nicht vorhanden“, neue Kopie mit gleicher Dokumentnummer per JMS,
+  Fortsetzen mit `correlateWithResult`, Validierung der Rückmeldung) und `HelloProzessTest` laufen mit
+  der neuen Engine-Konfiguration. Alle Starts laufen dabei über REST → Queue → Camel.
 - **Offene Folgen:** Hello-Prozess bei Gelegenheit auf REST umstellen. Objektvariablen werden als
   JSON gespeichert (`defaultSerializationFormat`); bei Historie „full“ bleibt so je REST-Aufruf die
   Eingabe-Map `anfrage` (wenige hundert Byte) in `ACT_HI_VARINST`.

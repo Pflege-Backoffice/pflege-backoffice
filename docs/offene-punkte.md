@@ -119,7 +119,8 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
 - Stand Team 1: `DOKUMENTENZUORDNUNG_GEMELDET` geht an das Topic `team1.dokumentenzuordnung`
   (Nutzdaten `dokumentId`, `herkunft`, `eingangErgebnis`, `zuordnungsstatus`, `abschlussgrund`,
   `bezugVorgangId`, `vorgangId`, `uebergebenAn`); `UNTERLAGEN_NICHT_VORHANDEN` nimmt Team 1 auf der Queue
-  `team1.eingang` an (Nutzdaten `dokumentId` oder `bezugVorgangId`, dazu `grund`).
+  `team1.eingang` an (Nutzdaten `dokumentId` oder `bezugVorgangId`, dazu `grund`); das Kundenportal
+  schickt es über `POST /api/v1/team1/rueckmeldungen`, der Endpunkt legt es in dieselbe Queue.
 
 ## OP-012: Vorgangs-IDs im Ereignisrahmen und Routing von `VORGANG_GESCHLOSSEN`
 

@@ -95,6 +95,8 @@ Eine MySQL-Datenbank `pflege_backoffice` (Entscheidung E-004):
 - **BPMN-Ausdrücke unter Quarkus:** Methodenaufrufe in Ausdrücken funktionieren dank
   `app/.../engine/PflegeEngineKonfiguration` (eigener EL-Resolver, E-008). Service-Tasks rufen REST
   per `http-connector` auf; `delegateExpression="${bean}"` funktioniert weiterhin.
+- **Dokumenteingang Team 1:** Oberflächen → REST (`202`) → Queue `team1.eingang` → Camel → Prozess;
+  andere Teams schicken direkt in die Queue. Ablauf: [team1-dokumenteingang-ablauf.md](team1-dokumenteingang-ablauf.md).
 - **MySQL-Isolationsstufe:** die Engine verlangt `READ_COMMITTED` (in `application.properties` gesetzt).
 - **Prozessmodelle deployen:** je Team eine Klasse wie `HelloProzessDeployment`
   (beobachtet `CamundaEngineStartupEvent`).
