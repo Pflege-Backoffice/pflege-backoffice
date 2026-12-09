@@ -1,0 +1,145 @@
+<!--
+  Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
+  Verantwortlich: @Johannes-01
+  Hauptautor: KI-generiert (Claude Code, Anthropic)
+-->
+<!-- KI-GENERIERT START (Claude Code, Anthropic) -->
+# Team 1: Ablauf des Dokumenteingangs (Sequenzdiagramme)
+
+Stand: Dokumenteingang ohne echte Texterkennung (Platzhalter `ErkennungStub`). Modelle und REST-Zuordnung: [`team1-verwaltung/src/main/resources/bpmn/README.md`](../team1-verwaltung/src/main/resources/bpmn/README.md), Entscheidung: E-008.
+
+Beteiligte:
+
+| Name im Diagramm | Was es ist |
+|---|---|
+| Backend-System | Kundenportal, Scanstelle oder Team 2/3 |
+| Eingang REST | `DokumentRessource`, `POST /api/v1/team1/dokumente` |
+| Camel | `Team1Routen` / `Team1Korrelation`, Queue `team1.eingang` |
+| Engine | CIB seven mit `T1_Dokumenteingang` und seinen Teilprozessen |
+| Team-1-API | `EingangRessource` / `AnforderungDienst`, `/api/v1/team1/...`, von der Engine per `http-connector` aufgerufen |
+| Akte | MySQL: Dokument, Vorgang, Anforderung, Ereignisprotokoll |
+| Erkennung | External-Task-Worker für Topic `dokumenterkennung` (derzeit `ErkennungStub`) |
+| Sachbearbeitung | Benutzeraufgaben in der Tasklist |
+| Topic | JMS-Topic `team1.dokumentenzuordnung` an alle Teams |
+
+## 1. Regelfall: Dokument geht ein, wird erkannt, zugeordnet und abgelegt
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant BS as Backend-System
+    participant RS as Eingang REST
+    participant CM as Camel
+    participant EN as Engine
+    participant API as Team-1-API
+    participant AK as Akte
+    participant ER as Erkennung
+    participant SB as Sachbearbeitung
+    participant TP as Topic
+
+    alt Eingang per REST
+        BS->>RS: POST /dokumente (Ereignis DOKUMENT_EINGEGANGEN)
+        RS->>EN: Nachricht DokumentEingegangen, correlateWithResult
+        RS-->>BS: 201 (dokumentId, prozessinstanzId)
+    else Eingang per Queue
+        BS->>CM: team1.eingang (DOKUMENT_EINGEGANGEN oder RECHNUNG_ODER_NACHWEIS_UEBERGEBEN)
+        CM->>AK: Dublette? (Ereignisprotokoll)
+        CM->>EN: Startnachricht, correlateWithResult
+    end
+    Note over EN: T1_Dokumenteingang startet (Business Key = dokumentId)<br/>Timer Eingangsfrist läuft (Standard P30D)
+
+    EN->>API: POST /eingaenge (Eingang erfassen)
+    API->>AK: Dokument anlegen (EINGEGANGEN)
+
+    rect rgba(128,128,128,0.08)
+    Note over EN,SB: Teilprozess T1_DokumentdatenErkennen
+    EN->>API: GET /erkennung/verfuegbarkeit
+    API-->>EN: verfuegbar
+    EN->>ER: External Task dokumenterkennung
+    ER->>EN: fetchAndLock + complete (Dokumentdaten)
+    EN->>SB: Aufgabe Dokumentdaten prüfen und erfassen
+    SB->>EN: complete (dokumentart, lesbar, Betrag …)
+    end
+
+    rect rgba(128,128,128,0.08)
+    Note over EN,SB: Teilprozess T1_DokumentZuordnen
+    EN->>API: POST /eingaenge/{id}/zuordnung-suchen
+    API->>AK: Haushalt, offene Vorgänge, Dubletten suchen
+    API-->>EN: zuordnung = eindeutig / bestehend / dublette / klären
+    opt nicht eindeutig
+        EN->>SB: Aufgabe Zuordnung klären oder Dublette prüfen
+        SB->>EN: complete (Ergebnis)
+    end
+    end
+
+    alt Nachweis
+        EN->>API: PUT /eingaenge/{id}/nachweis
+        API->>AK: Dokument ZUGEORDNET, im Haushalt abgelegt
+    else Rechnung
+        EN->>API: POST /eingaenge/{id}/rechnung-uebergeben
+        API->>EN: Startnachricht NeueRechnungZugeordnet, correlateWithResult
+        Note over EN: startet T1_RechnungErstattung (noch nicht deployt)<br/>Eingang endet hier
+    else bestehender Vorgang
+        EN->>API: PUT /eingaenge/{id}/vorgang
+        EN->>API: POST /vorgaenge/{vorgangId}/unterlagen
+        Note over API,EN: setzt die wartende Anforderung fort (siehe Diagramm 2)
+    end
+
+    Note over EN: DMN T1_AbschlussgrundKundentext liefert den Kundentext<br/>T1_KundenInformieren (Team 2, simuliert)
+    EN->>API: POST /eingaenge/{id}/zuordnung-melden
+    API->>AK: Ereignis DOKUMENTENZUORDNUNG_GEMELDET
+    API-)TP: Ereignis nach dem Commit
+    Note over EN: Eingang beendet (Ergebnis z. B. NACHWEIS_ABGELEGT)
+```
+
+Nicht gezeigt, aber modelliert:
+
+- **Klärungsstelle:** Dokumentart unklar, nicht zuordenbar oder Dublette verworfen beenden den Eingang mit einer Übergabe an die Klärungsstelle. Danach folgen Kundentext, Kunden informieren und Meldung wie oben.
+- **Eingangsfrist:** Läuft sie ab, ruft der Ereignis-Teilprozess `PUT /eingaenge/{id}/uebergabe` auf.
+- **Fristen in den Benutzeraufgaben:** Laufen sie ab, eskaliert die Engine per `POST /aufgaben/eskalation`.
+- **Erkennung nicht verfügbar:** Ist der Dienst nicht erreichbar oder schlägt er fehl, geht es nach Wartezeit und erneuten Versuchen direkt zur manuellen Erfassung.
+
+## 2. Unterlagen anfordern und auf den Kunden warten
+
+Ist ein Dokument nicht lesbar oder fehlt etwas, ruft der Eingang `T1_InformationAnfordern` auf. Der Teilprozess wartet am Nachrichten-Zwischenereignis. Ein nachgereichtes Dokument startet einen eigenen Eingang, der die Anforderung fortsetzt.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant BS as Backend-System
+    participant CM as Camel
+    participant EN as Engine
+    participant API as Team-1-API
+    participant AK as Akte
+
+    Note over EN: T1_InformationAnfordern (aus dem Eingang)
+    EN->>API: POST /anforderungen
+    API->>AK: Anforderung anlegen, Vorgang WARTET_AUF_KUNDE,<br/>Ereignis UNTERLAGEN_FEHLEN
+    Note over EN: Kunde informieren (Team 2, simuliert)<br/>wartet: Nachricht oder Timer nachweisFrist
+
+    alt neue Kopie (DOKUMENT_EINGEGANGEN mit ersetztDokumentId)
+        BS->>CM: team1.eingang
+        CM->>EN: Nachricht UnterlagenEingegangen, correlateWithResult
+        EN->>API: PUT /anforderungen/{id}/erfuellt
+        Note over EN: zurück zum Eingang: Erkennung erneut
+    else Dokument zu einem bestehenden Vorgang (eigener Eingang)
+        Note over EN: zweiter T1_Dokumenteingang ordnet zu: bestehender Vorgang
+        EN->>API: POST /vorgaenge/{vorgangId}/unterlagen
+        API->>EN: Nachricht UnterlagenEingegangen, correlateWithResult
+        API-->>EN: anforderungFortgesetzt
+        EN->>API: PUT /anforderungen/{id}/erfuellt
+    else Kunde meldet: nicht vorhanden
+        BS->>CM: team1.eingang (UNTERLAGEN_NICHT_VORHANDEN)
+        CM->>EN: Nachricht UnterlagenNichtVorhanden, correlateWithResult
+        EN->>API: PUT /anforderungen/{id}/nicht-beschaffbar
+        Note over EN: Eingang übergibt an die Klärungsstelle
+    else Frist abgelaufen
+        Note over EN: Timer: Kunden erinnern (Team 2, simuliert), weiter warten<br/>nach maxInfoErinnerungen: nicht beschaffbar
+        EN->>API: PUT /anforderungen/{id}/nicht-beschaffbar
+    end
+```
+
+Findet `correlateWithResult` keine wartende Anforderung, prüft die API, ob für den Vorgang gerade eine anläuft. Läuft keine, gilt das Dokument einfach als dem Vorgang zugeordnet. Läuft eine, wartet der Eingang kurz (Timer) und versucht es erneut, höchstens `maxFortsetzVersuche`-mal, danach übergibt er an die Klärungsstelle.
+
+Fehlerhafte Nachrichten auf `team1.eingang` legt Camel unverändert in `team1.eingang.fehler` ab.
+<!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

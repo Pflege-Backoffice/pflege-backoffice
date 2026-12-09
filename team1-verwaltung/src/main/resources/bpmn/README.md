@@ -53,4 +53,6 @@ Queue `team1.eingang` (Ereignis als JSON), Fehler nach `team1.eingang.fehler`:
 Zeitüberschreitungen (Fristen, Erinnerungen, Wartezeiten) sind Timer-Ereignisse der Engine, kein Esper.
 
 Getestet in `app/src/test/java/…/Team1DokumenteingangTest.java`.
+
+Ablauf als Sequenzdiagramm: [`docs/team1-dokumenteingang-ablauf.md`](../../../../../docs/team1-dokumenteingang-ablauf.md).
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

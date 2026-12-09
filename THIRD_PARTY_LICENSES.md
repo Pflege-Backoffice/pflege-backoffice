@@ -49,6 +49,7 @@ Erzeugt aus den Maven-POMs (vollständige Liste unten), Sonderfälle zusätzlich
 |---|---|---|
 | MySQL Server 8.4 (Docker-Image `mysql:8.4`) | GPL v2 | nur als separater Container, wird nicht mit ausgeliefert |
 | ActiveMQ Classic 6.2.0 (Docker-Image `apache/activemq-classic`) | Apache 2.0 | separater Container |
+| phpMyAdmin 5.2 (Docker-Image `phpmyadmin`, optional) | GPL v2 | nur als separater Entwicklungs-Container, wird nicht mit ausgeliefert |
 | Maven Wrapper 3.3.4 (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/`) | Apache 2.0 | von Apache Maven erzeugt, unverändert |
 | Testbibliotheken: JUnit 5, REST Assured, Awaitility, Hamcrest | EPL 2.0 / Apache 2.0 / BSD | nur für Tests, nicht in der Anwendung |
 
