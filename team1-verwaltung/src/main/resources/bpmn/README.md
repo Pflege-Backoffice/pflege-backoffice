@@ -43,12 +43,18 @@ Die Basisadresse ist `${team1Api.basisUrl}` (`pflege.team1.api-basis-url`).
 
 ## Nachrichten von außen (Camel, `team1/camel/Team1Routen`)
 
-Queue `team1.eingang` (Ereignis als JSON), Fehler nach `team1.eingang.fehler`:
+Queue `team1.eingang` (Ereignis als JSON), Fehler nach `team1.eingang.fehler`. Andere Systeme und
+Teams schicken direkt in die Queue. Oberflächen (Kundenportal, Posteingang) rufen REST auf; die
+Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Accepted`:
+`POST /api/v1/team1/dokumente` (`DOKUMENT_EINGEGANGEN`) und `POST /api/v1/team1/rueckmeldungen`
+(`UNTERLAGEN_NICHT_VORHANDEN`).
 
-- `DOKUMENT_EINGEGANGEN` → startet `T1_Dokumenteingang`; mit `ersetztDokumentId` → `UnterlagenEingegangen`
-  an die wartende Anforderung (Nachrichten-Zwischenereignis)
-- `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` (Team 2/3) → startet `T1_Dokumenteingang`
+- `DOKUMENT_EINGEGANGEN` → startet `T1_Dokumenteingang`. Wartet der Eingang derselben Dokumentnummer
+  auf eine neue Kopie, ist das Dokument diese Kopie → `UnterlagenEingegangen` an die wartende
+  Anforderung (Nachrichten-Zwischenereignis, E-T1-018)
+- `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` (Team 2/3) → ebenso
 - `UNTERLAGEN_NICHT_VORHANDEN` → `UnterlagenNichtVorhanden` an die wartende Anforderung
+  (über `dokumentId` oder `bezugVorgangId`)
 
 Zeitüberschreitungen (Fristen, Erinnerungen, Wartezeiten) sind Timer-Ereignisse der Engine, kein Esper.
 

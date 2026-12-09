@@ -131,9 +131,10 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
     **Gegenseite**, falls bekannt.
   - `vorgangId` darf nur bei `DOKUMENT_EINGEGANGEN` und `DOKUMENTENZUORDNUNG_GEMELDET` fehlen
     (Dokument noch keinem Vorgang zugeordnet); dann identifiziert die `dokumentId` in den Nutzdaten.
-  - Noch offen: `UNTERLAGEN_NICHT_VORHANDEN` kommt vom Kunden (ohne eigenen Vorgang) und bezieht sich
-    beim Dokumenteingang auf ein Dokument, nicht auf einen Vorgang. Team 1 prüft die Regel dafür derzeit
-    nicht; entweder den Typ in die Ausnahme aufnehmen oder eine Kennung des Kundenportals festlegen.
+  - Ebenso bei `UNTERLAGEN_NICHT_VORHANDEN`: Der Kunde hat keinen eigenen Vorgang, und beim
+    Dokumenteingang gilt die Anforderung einem Dokument (`dokumentId`), im Vorgang steht dieser als
+    `bezugVorgangId` in den Nutzdaten. Nötig, seit das Kundenportal die Rückmeldung über
+    `POST /api/v1/team1/rueckmeldungen` schickt (dort wird die Regel geprüft).
   - Kein Feld `herkunft` in der `Abschlussinformation`. Camel routet am Präfix von `bezugVorgangId`
     (`VG-T2-…` → Team 2, `VG-T3-…` → Team 3, leer → nur Übersicht), Hilfsmethode `Kennungen.teamVon`.
 - Umgesetzt im Vorschlag: `Ereignis` (Prüfregel statt Pflichtfeld), `Ereignistyp.ohneVorgangMoeglich`,

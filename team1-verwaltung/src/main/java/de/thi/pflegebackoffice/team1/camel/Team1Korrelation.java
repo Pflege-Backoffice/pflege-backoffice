@@ -25,11 +25,11 @@ import java.util.Map;
  * Ordnet eine Nachricht aus der Queue {@code team1.eingang} dem passenden Prozess zu. Immer
  * {@code correlateWithResult}: Genau ein Prozess muss passen, sonst geht die Nachricht in die Fehler-Queue.
  * <ul>
- *   <li>DOKUMENT_EINGEGANGEN: neues Dokument -> T1_Dokumenteingang starten. Steht {@code ersetztDokumentId}
- *       in den Nutzdaten, ist es die angeforderte neue Kopie -> Nachricht UnterlagenEingegangen an die
- *       Anforderung, die fuer dieses Dokument wartet.</li>
- *   <li>RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) -> T1_Dokumenteingang starten.</li>
- *   <li>UNTERLAGEN_NICHT_VORHANDEN (Kunde) -> Nachricht UnterlagenNichtVorhanden an die wartende
+ *   <li>DOKUMENT_EINGEGANGEN (Kundenportal, Posteingang; auch ueber {@code POST /api/v1/team1/dokumente}):
+ *       T1_Dokumenteingang starten. Wartet der Eingang dieser Dokumentnummer auf eine neue Kopie, ist es
+ *       diese Kopie -> Nachricht UnterlagenEingegangen an die wartende Anforderung (E-T1-018).</li>
+ *   <li>RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) -> ebenso.</li>
+ *   <li>UNTERLAGEN_NICHT_VORHANDEN (Kunde; auch ueber {@code POST /api/v1/team1/rueckmeldungen}) -> Nachricht UnterlagenNichtVorhanden an die wartende
  *       Anforderung (ueber {@code dokumentId} oder {@code bezugVorgangId} in den Nutzdaten).</li>
  * </ul>
  * Jedes verarbeitete Ereignis kommt ins Ereignisprotokoll; ein schon bekanntes wird uebersprungen.
@@ -66,19 +66,10 @@ public class Team1Korrelation {
     }
 
     private void dokumentEingegangen(Ereignis<?> e) {
-        String ersetzt = text(e, "ersetztDokumentId");
-        if (ersetzt != null) {
-            runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_UNTERLAGEN_EINGEGANGEN)
-                    .processInstanceVariableEquals("dokumentId", ersetzt)
-                    .setVariable("nachgereichteDokumentId", pflicht(e, "dokumentId"))
-                    .correlateWithResult();
-            LOG.infof("Neue Kopie %s fuer Dokument %s an die wartende Anforderung gemeldet", text(e, "dokumentId"), ersetzt);
-            return;
-        }
         Map<String, Object> weitere = new HashMap<>();
         weitere.put("dateiname", text(e, "dateiname"));
         String herkunft = text(e, "herkunft");
-        dokumentEingang.starten(Team1Konstanten.NACHRICHT_DOKUMENT_EINGEGANGEN, pflicht(e, "dokumentId"),
+        dokumentEingang.annehmen(Team1Konstanten.NACHRICHT_DOKUMENT_EINGEGANGEN, pflicht(e, "dokumentId"),
                 herkunft == null ? Herkunft.UPLOAD.wert() : herkunft, e.pflegehaushaltId(), null, weitere);
     }
 
@@ -94,7 +85,7 @@ public class Team1Korrelation {
         String bpmnHerkunft = herkunft == null ? quellTeam(e) : herkunftWert(herkunft);
         // vorgangId ist der Vorgang des Senders (Team 2/3) -> fuer uns der Bezugsvorgang (OP-012)
         String bezug = text(e, "bezugVorgangId") != null ? text(e, "bezugVorgangId") : e.vorgangId();
-        dokumentEingang.starten(Team1Konstanten.NACHRICHT_DOKUMENT_UEBERGEBEN, pflicht(e, "dokumentId"),
+        dokumentEingang.annehmen(Team1Konstanten.NACHRICHT_DOKUMENT_UEBERGEBEN, pflicht(e, "dokumentId"),
                 bpmnHerkunft, e.pflegehaushaltId(), bezug, weitere);
     }
 

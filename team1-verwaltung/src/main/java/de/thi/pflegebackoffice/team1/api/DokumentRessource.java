@@ -2,15 +2,17 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: Hendran Rajvela Manimaran
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
- * Geaendert: @Johannes-01 (KI-generiert, Claude Code) – Ereignis-Rahmen, startet T1_Dokumenteingang
+ * Geaendert: @Johannes-01 (KI-generiert, Claude Code) – Ereignis-Rahmen; legt das Ereignis in die Queue
+ *            team1.eingang (202) statt den Prozess selbst zu starten; Rueckmeldung "nicht vorhanden"
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.api;
 
-import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.shared.fehler.FachlicherFehler;
+import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignistyp;
-import de.thi.pflegebackoffice.team1.prozess.DokumentEingangDienst;
+import de.thi.pflegebackoffice.team1.Team1Konstanten;
+import de.thi.pflegebackoffice.team1.camel.EreignisVersand;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -24,11 +26,11 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import java.net.URI;
-
 /**
- * REST-Eingang von Team 1: ein eingegangenes Dokument startet einen Dokumenteingang (T1_Dokumenteingang).
- * Rahmen ist das {@link Ereignis} mit Typ DOKUMENT_EINGEGANGEN (vorgangId darf fehlen).
+ * REST-Eingang von Team 1 fuer Oberflaechen (Kundenportal, Posteingang im Backoffice). Die Endpunkte
+ * pruefen das {@link Ereignis} und legen es in die Queue {@code team1.eingang}; von dort startet Camel
+ * den Dokumenteingang bzw. korreliert an das wartende Nachrichten-Zwischenereignis. Andere Systeme
+ * und Teams schicken dieselben Ereignisse direkt in die Queue.
  */
 @Path("/api/v1/team1")
 @Tag(name = "Team 1 - Verwaltung und Erstattung")
@@ -37,25 +39,41 @@ import java.net.URI;
 public class DokumentRessource {
 
     @Inject
-    DokumentEingangDienst dienst;
+    EreignisVersand versand;
 
     @POST
     @Path("/dokumente")
-    // KI-GENERIERT START (Claude Code, Anthropic) – @Johannes-01: Ereignis statt Umschlag, Eingang statt Vorgang
-    @Operation(summary = "Dokument eingegangen: Dokumenteingang starten")
-    @APIResponse(responseCode = "201", description = "Dokumenteingang gestartet")
+    @Operation(summary = "Dokument eingegangen: Dokumenteingang starten",
+            description = "Upload im Kundenportal oder Erfassung im Posteingang. Erwartet der Eingang dieser "
+                    + "Dokumentnummer gerade eine neue Kopie, setzt das Dokument die Anforderung fort.")
+    @APIResponse(responseCode = "202", description = "Angenommen, wird asynchron verarbeitet")
     @APIResponse(responseCode = "400", description = "Ungueltige Anfrage")
-    @APIResponse(responseCode = "409", description = "Fuer das Dokument gibt es schon einen Eingang")
     public Response dokumentAnnehmen(@Valid @NotNull Ereignis<DokumentEingangDaten> anfrage) {
-        if (anfrage.ereignistyp() != Ereignistyp.DOKUMENT_EINGEGANGEN) {
-            throw new FachlicherFehler(400, "falscher-ereignistyp", "Falscher Ereignistyp",
-                    "Erwartet wird DOKUMENT_EINGEGANGEN.");
-        }
-        EingangGestartetAntwort antwort = dienst.annehmen(anfrage);
-        return Response.created(URI.create("/api/v1/team1/dokumente/" + antwort.dokumentId()))
-                .entity(antwort)
-                .build();
+        pruefeTyp(anfrage, Ereignistyp.DOKUMENT_EINGEGANGEN);
+        return angenommen(anfrage, anfrage.nutzdaten().dokumentId());
     }
-    // KI-GENERIERT ENDE (Claude Code, Anthropic)
+
+    @POST
+    @Path("/rueckmeldungen")
+    @Operation(summary = "Kunde meldet: angeforderte Unterlagen nicht vorhanden",
+            description = "Setzt die wartende Anforderung (Dokumenteingang oder Vorgang) fort.")
+    @APIResponse(responseCode = "202", description = "Angenommen, wird asynchron verarbeitet")
+    @APIResponse(responseCode = "400", description = "Ungueltige Anfrage")
+    public Response unterlagenNichtVorhanden(@Valid @NotNull Ereignis<UnterlagenNichtVorhandenDaten> anfrage) {
+        pruefeTyp(anfrage, Ereignistyp.UNTERLAGEN_NICHT_VORHANDEN);
+        return angenommen(anfrage, anfrage.nutzdaten().dokumentId());
+    }
+
+    private Response angenommen(Ereignis<?> ereignis, String dokumentId) {
+        versand.senden(Team1Konstanten.QUEUE_EINGANG, ereignis);
+        return Response.accepted(new EreignisAngenommenAntwort(ereignis.ereignisId(), dokumentId)).build();
+    }
+
+    private static void pruefeTyp(Ereignis<?> ereignis, Ereignistyp erwartet) {
+        if (ereignis.ereignistyp() != erwartet) {
+            throw new FachlicherFehler(400, "falscher-ereignistyp", "Falscher Ereignistyp",
+                    "Erwartet wird " + erwartet + ".");
+        }
+    }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

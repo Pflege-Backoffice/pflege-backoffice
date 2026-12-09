@@ -51,8 +51,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Ende-zu-Ende-Tests des Team-1-Dokumenteingangs gegen die echte Infrastruktur (MySQL, ActiveMQ):
- * REST-Start, Erkennungs-Platzhalter, HTTP-Connectoren der Service-Tasks, Akte, DMN, Camel-Korrelation
- * und correlateWithResult. Kennungen sind zufaellig, weil die Engine-Tabellen zwischen Laeufen bestehen bleiben.
+ * REST-Eingang (legt in die Queue), Camel-Korrelation, Erkennungs-Platzhalter, HTTP-Connectoren der
+ * Service-Tasks, Akte, DMN und correlateWithResult. Kennungen sind zufaellig, weil die Engine-Tabellen zwischen Laeufen bestehen bleiben.
  */
 @QuarkusTest
 class Team1DokumenteingangTest {
@@ -146,12 +146,14 @@ class Team1DokumenteingangTest {
                     .eventName("UnterlagenNichtVorhanden").count() == 1 ? pi.getId() : null;
         });
 
-        // Kunde meldet ueber das Backend: Kopie gibt es nicht -> Camel korreliert an das Zwischenereignis
-        producer.sendBody("activemq:queue:team1.eingang", """
-                {"ereignisId":"ER-%s","ereignistyp":"UNTERLAGEN_NICHT_VORHANDEN","zeitpunkt":"%s",
-                 "quelle":"kundenportal","pflegehaushaltId":"%s","schemaVersion":"1.0",
-                 "nutzdaten":{"dokumentId":"%s","grund":"Original nicht mehr vorhanden"}}
-                """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId));
+        // Kunde meldet im Portal: Kopie gibt es nicht -> REST -> Queue -> Camel korreliert an das Zwischenereignis
+        given().contentType(ContentType.JSON).body("""
+                        {"ereignisId":"ER-%s","ereignistyp":"UNTERLAGEN_NICHT_VORHANDEN","zeitpunkt":"%s",
+                         "quelle":"kundenportal","pflegehaushaltId":"%s","schemaVersion":"1.0",
+                         "nutzdaten":{"dokumentId":"%s","grund":"Original nicht mehr vorhanden"}}
+                        """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId))
+                .when().post("/api/v1/team1/rueckmeldungen")
+                .then().statusCode(202);
 
         warteAufEnde(anforderung, "EndNicht");
         warteAufEnde(eingang, "EndAbschluss");
@@ -159,6 +161,47 @@ class Team1DokumenteingangTest {
         assertEquals(Zuordnungsstatus.UEBERGEBEN, d.zuordnungsstatus);
         assertEquals("DOKUMENT_NICHT_LESBAR", d.abschlussgrund);
         assertEquals(1L, protokollEintraege(haushalt, Ereignistyp.UNTERLAGEN_NICHT_VORHANDEN));
+    }
+
+    @Test
+    void neueKopieMitGleicherDokumentnummerSetztDenEingangFort() {
+        String haushalt = haushaltAnlegen("Karl Kopie");
+        String dokumentId = "DK-" + zufall();
+        String eingang = eingangStarten(dokumentId, haushalt);
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("nachweis", false, 0L, "Karl Kopie"));
+
+        String anforderung = warte("Anforderung wartet", () -> {
+            ProcessInstance pi = runtimeService.createProcessInstanceQuery()
+                    .superProcessInstanceId(eingang).processDefinitionKey("T1_InformationAnfordern").singleResult();
+            return pi != null && runtimeService.createEventSubscriptionQuery().processInstanceId(pi.getId())
+                    .eventName("UnterlagenEingegangen").count() == 1 ? pi.getId() : null;
+        });
+
+        // Posteingang schickt die neue Kopie direkt in die Queue - gleiche Dokumentnummer (E-T1-018)
+        producer.sendBody("activemq:queue:team1.eingang", """
+                {"ereignisId":"ER-%s","ereignistyp":"DOKUMENT_EINGEGANGEN","zeitpunkt":"%s",
+                 "quelle":"posteingang","pflegehaushaltId":"%s","schemaVersion":"1.0",
+                 "nutzdaten":{"dokumentId":"%s","herkunft":"Erfassung","dateiname":"kopie.pdf"}}
+                """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId));
+
+        warteAufEnde(anforderung, "EndOk");
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("nachweis", true, 0L, "Karl Kopie"));
+        warteAufEnde(eingang, "EndAbschlussNachweis");
+        assertEquals(1L, historyService.createHistoricProcessInstanceQuery()
+                .processDefinitionKey("T1_Dokumenteingang").processInstanceBusinessKey(dokumentId).count(),
+                "kein zweiter Eingang fuer dieselbe Dokumentnummer");
+        assertEquals(Zuordnungsstatus.ZUGEORDNET, dokument(dokumentId).zuordnungsstatus);
+    }
+
+    @Test
+    void rueckmeldungOhneAnforderungWirdAbgelehnt() {
+        given().contentType(ContentType.JSON).body("""
+                        {"ereignisId":"ER-%s","ereignistyp":"UNTERLAGEN_NICHT_VORHANDEN","zeitpunkt":"%s",
+                         "quelle":"kundenportal","pflegehaushaltId":"PH-0001","schemaVersion":"1.0",
+                         "nutzdaten":{"grund":"weder Dokument noch Vorgang angegeben"}}
+                        """.formatted(UUID.randomUUID(), Instant.now()))
+                .when().post("/api/v1/team1/rueckmeldungen")
+                .then().statusCode(400);
     }
 
     @Test
@@ -217,15 +260,20 @@ class Team1DokumenteingangTest {
         return id;
     }
 
+    /** Upload ueber REST; der Eingang startet asynchron ueber Queue und Camel. */
     private String eingangStarten(String dokumentId, String haushalt) {
-        return given().contentType(ContentType.JSON).body("""
+        given().contentType(ContentType.JSON).body("""
                         {"ereignisId":"ER-%s","ereignistyp":"DOKUMENT_EINGEGANGEN","zeitpunkt":"%s",
                          "quelle":"kundenportal","pflegehaushaltId":"%s","schemaVersion":"1.0",
                          "nutzdaten":{"dokumentId":"%s","herkunft":"Upload","dateiname":"scan.pdf"}}
                         """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId))
                 .when().post("/api/v1/team1/dokumente")
-                .then().statusCode(201)
-                .extract().path("prozessinstanzId");
+                .then().statusCode(202);
+        return warte("Eingang " + dokumentId, () -> {
+            ProcessInstance pi = runtimeService.createProcessInstanceQuery()
+                    .processDefinitionKey("T1_Dokumenteingang").processInstanceBusinessKey(dokumentId).singleResult();
+            return pi == null ? null : pi.getId();
+        });
     }
 
     /** Wartet auf die Benutzeraufgabe "Dokumentdaten pruefen und erfassen" im Teilprozess der Erkennung. */

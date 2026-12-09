@@ -12,8 +12,9 @@ Beteiligte:
 
 | Name im Diagramm | Was es ist |
 |---|---|
-| Backend-System | Kundenportal, Scanstelle oder Team 2/3 |
-| Eingang REST | `DokumentRessource`, `POST /api/v1/team1/dokumente` |
+| Kundenportal | Oberfläche des Kunden (Upload, Rückmeldungen) bzw. Posteingang im Backoffice |
+| Backend-System | anderes System oder Team 2/3, schickt direkt in die Queue |
+| Eingang REST | `DokumentRessource` für Oberflächen: `POST /api/v1/team1/dokumente` und `/rueckmeldungen`; legt das Ereignis in die Queue |
 | Camel | `Team1Routen` / `Team1Korrelation`, Queue `team1.eingang` |
 | Engine | CIB seven mit `T1_Dokumenteingang` und seinen Teilprozessen |
 | Team-1-API | `EingangRessource` / `AnforderungDienst`, `/api/v1/team1/...`, von der Engine per `http-connector` aufgerufen |
@@ -27,6 +28,7 @@ Beteiligte:
 ```mermaid
 sequenceDiagram
     autonumber
+    participant KP as Kundenportal
     participant BS as Backend-System
     participant RS as Eingang REST
     participant CM as Camel
@@ -37,15 +39,15 @@ sequenceDiagram
     participant SB as Sachbearbeitung
     participant TP as Topic
 
-    alt Eingang per REST
-        BS->>RS: POST /dokumente (Ereignis DOKUMENT_EINGEGANGEN)
-        RS->>EN: Nachricht DokumentEingegangen, correlateWithResult
-        RS-->>BS: 201 (dokumentId, prozessinstanzId)
-    else Eingang per Queue
-        BS->>CM: team1.eingang (DOKUMENT_EINGEGANGEN oder RECHNUNG_ODER_NACHWEIS_UEBERGEBEN)
-        CM->>AK: Dublette? (Ereignisprotokoll)
-        CM->>EN: Startnachricht, correlateWithResult
+    alt Upload oder Erfassung (Oberfläche)
+        KP->>RS: POST /dokumente (Ereignis DOKUMENT_EINGEGANGEN)
+        RS-)CM: team1.eingang
+        RS-->>KP: 202 (ereignisId, dokumentId)
+    else anderes System oder Team 2/3
+        BS-)CM: team1.eingang (DOKUMENT_EINGEGANGEN oder RECHNUNG_ODER_NACHWEIS_UEBERGEBEN)
     end
+    CM->>AK: Dublette? (Ereignisprotokoll)
+    CM->>EN: Startnachricht, correlateWithResult
     Note over EN: T1_Dokumenteingang startet (Business Key = dokumentId)<br/>Timer Eingangsfrist läuft (Standard P30D)
 
     EN->>API: POST /eingaenge (Eingang erfassen)
@@ -106,7 +108,8 @@ Ist ein Dokument nicht lesbar oder fehlt etwas, ruft der Eingang `T1_Information
 ```mermaid
 sequenceDiagram
     autonumber
-    participant BS as Backend-System
+    participant KP as Kundenportal
+    participant RS as Eingang REST
     participant CM as Camel
     participant EN as Engine
     participant API as Team-1-API
@@ -117,9 +120,10 @@ sequenceDiagram
     API->>AK: Anforderung anlegen, Vorgang WARTET_AUF_KUNDE,<br/>Ereignis UNTERLAGEN_FEHLEN
     Note over EN: Kunde informieren (Team 2, simuliert)<br/>wartet: Nachricht oder Timer nachweisFrist
 
-    alt neue Kopie (DOKUMENT_EINGEGANGEN mit ersetztDokumentId)
-        BS->>CM: team1.eingang
-        CM->>EN: Nachricht UnterlagenEingegangen, correlateWithResult
+    alt neue Kopie (gleiche Dokumentnummer)
+        KP->>RS: POST /dokumente (DOKUMENT_EINGEGANGEN)
+        RS-)CM: team1.eingang
+        CM->>EN: Eingang dieser Nummer wartet auf Kopie:<br/>Nachricht UnterlagenEingegangen, correlateWithResult
         EN->>API: PUT /anforderungen/{id}/erfuellt
         Note over EN: zurück zum Eingang: Erkennung erneut
     else Dokument zu einem bestehenden Vorgang (eigener Eingang)
@@ -129,7 +133,8 @@ sequenceDiagram
         API-->>EN: anforderungFortgesetzt
         EN->>API: PUT /anforderungen/{id}/erfuellt
     else Kunde meldet: nicht vorhanden
-        BS->>CM: team1.eingang (UNTERLAGEN_NICHT_VORHANDEN)
+        KP->>RS: POST /rueckmeldungen (UNTERLAGEN_NICHT_VORHANDEN)
+        RS-)CM: team1.eingang
         CM->>EN: Nachricht UnterlagenNichtVorhanden, correlateWithResult
         EN->>API: PUT /anforderungen/{id}/nicht-beschaffbar
         Note over EN: Eingang übergibt an die Klärungsstelle
@@ -141,5 +146,5 @@ sequenceDiagram
 
 Findet `correlateWithResult` keine wartende Anforderung, prüft die API, ob für den Vorgang gerade eine anläuft. Läuft keine, gilt das Dokument einfach als dem Vorgang zugeordnet. Läuft eine, wartet der Eingang kurz (Timer) und versucht es erneut, höchstens `maxFortsetzVersuche`-mal, danach übergibt er an die Klärungsstelle.
 
-Fehlerhafte Nachrichten auf `team1.eingang` legt Camel unverändert in `team1.eingang.fehler` ab.
+Fehlerhafte Nachrichten auf `team1.eingang` legt Camel unverändert in `team1.eingang.fehler` ab, zum Beispiel ein Dokument, dessen Eingang schon abgeschlossen ist. Weil die REST-Endpunkte nur annehmen (202), sieht die Oberfläche solche Fehler nicht direkt; sie verfolgt den Stand über die `dokumentId`.
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
