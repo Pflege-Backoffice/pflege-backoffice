@@ -57,10 +57,20 @@
             <groupId>org.apache.camel.quarkus</groupId>
             <artifactId>camel-quarkus-bean</artifactId>
         </dependency>
-        <!-- Stub der Dokumenterkennung holt External Tasks in festen Abstaenden ab -->
+        <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
+        <!-- KI-GENERIERT START (Claude Code, Anthropic) – Verantwortlich: @Jackson085 -->
+        <!-- Dokumenterkennung: Circuit Breaker vor dem KI-Dienst, @Retry fuer Ollama, PDF als Bild an das VLM -->
         <dependency>
             <groupId>org.apache.camel.quarkus</groupId>
-            <artifactId>camel-quarkus-timer</artifactId>
+            <artifactId>camel-quarkus-microprofile-fault-tolerance</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-smallrye-fault-tolerance</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
         </dependency>
         <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
 

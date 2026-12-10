@@ -13,7 +13,7 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | Modell | Inhalt |
 |---|---|
 | `T1_Dokumenteingang` | Dokument erfassen, erkennen, zuordnen; Rechnung → `T1_RechnungErstattung`, sonst Abschluss mit Meldung |
-| `T1_DokumentdatenErkennen` | Erkennung (External Task `dokumenterkennung`, derzeit Platzhalter `ErkennungStub`) + Prüfaufgabe |
+| `T1_DokumentdatenErkennen` | Erkennung asynchron über Queue und Camel (E-T1-020, KI-Dienst `KiErkennung` mit Ollama) + Prüfaufgabe |
 | `T1_DokumentZuordnen` | Akte-Suche, Klärung, Dublettenprüfung |
 | `T1_InformationAnfordern` | Unterlagen beim Kunden anfordern, warten (Nachricht/Frist), erinnern |
 | `T1_KundenInformieren` | Platzhalter für Team 2 (simuliert, ohne REST) |
@@ -37,7 +37,7 @@ Die Basisadresse ist `${team1Api.basisUrl}` (`pflege.team1.api-basis-url`).
 | Zuordnung an alle Teams melden | `POST …/eingaenge/{dokumentId}/zuordnung-melden` → JMS-Topic `team1.dokumentenzuordnung` |
 | Eingang an Klärungsstelle (Eingangsfrist) | `PUT …/eingaenge/{dokumentId}/uebergabe` |
 | Endereignis „Rechnung zur Erstattung übergeben“ | `POST …/eingaenge/{dokumentId}/rechnung-uebergeben` (startet `T1_RechnungErstattung`) |
-| Erkennungsdienst erreichbar? | `GET …/erkennung/verfuegbarkeit` |
+| Erkennung beauftragen (Sendeaufgabe) | direkt in die JMS-Queue `team1.erkennungsauftrag`: `POST ${team1Broker.url}/team1.erkennungsauftrag?type=queue` (REST-Schnittstelle von ActiveMQ, Folie 09 S. 19–21) |
 | An Prüfstelle eskalieren | `POST …/aufgaben/eskalation` |
 | Anforderung erzeugen / erfüllt / nicht beschaffbar | `POST …/anforderungen`, `PUT …/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
 
@@ -55,6 +55,41 @@ Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Ac
 - `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` (Team 2/3) → ebenso
 - `UNTERLAGEN_NICHT_VORHANDEN` → `UnterlagenNichtVorhanden` an die wartende Anforderung
   (über `dokumentId` oder `bezugVorgangId`)
+
+<!-- KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: Erkennung über Queue und Camel (E-T1-020) -->
+## Dokumenterkennung (Camel, `team1/erkennung/ErkennungRouten`)
+
+Fachprozess und Integration sind getrennt (Folie 07, Fall 3; KI Option 1):
+
+1. Sendeaufgabe „Erkennung beauftragen“ legt `{"dokumentId": …}` selbst in die Queue `team1.erkennungsauftrag`
+   (Folie 09, S. 19–21): `http-connector` an die REST-Schnittstelle von ActiveMQ, Zugang `pflege.team1.broker.*`
+2. Route `team1-erkennung-auftrag`: Auftrag → KI-Dienst `KiErkennung` → Queue `team1.erkennungsergebnis`.
+   Der KI-Dienst liest `<dokumentId>.pdf` aus `pflege.team1.erkennung.dokumente` (Testdaten: `beispieldaten/dokumente/`),
+   wandelt bis zu 3 Seiten in Bilder um und fragt das Modell `pflege.team1.erkennung.modell` in Ollama
+   (Standard `qwen2.5vl:7b`). In Tests ersetzt `KiErkennungMock` (`app/src/test`) den Dienst mit festen Testdaten.
+   Ollama nicht erreichbar oder 5xx → bis zu 2 Wiederholungen im Abstand von 5 s (`@Retry`), Timeout → keine.
+   Danach liefert ein **Circuit Breaker** sofort `NICHT_VERFUEGBAR` (leeres Ergebnis, Erfassung von Hand);
+   nach 2 Fehlern in 4 Aufrufen wird Ollama 60 s gar nicht gefragt. Auftrag ohne `dokumentId` / kein JSON →
+   nur geloggt und verworfen (keine Fehler-Queue), der Prozess läuft in die Zeitüberschreitung. Unlesbares Dokument → `NICHT_MASCHINENLESBAR`.
+   `pflege.team1.erkennung.aktiv=false` → immer sofort `NICHT_VERFUEGBAR`.
+3. Route `team1-erkennung-ergebnis`: Ergebnis → Nachricht `ErkennungAbgeschlossen` über `dokumentId` an das
+   Zwischenereignis „Erkennungsergebnis erhalten“ (`correlateWithResult`). Wartet der Prozess noch nicht, wiederholt
+   Camel bis zu 10-mal im Abstand von 1 s, danach wird es geloggt und verworfen.
+   Ungültige Ergebnisse werden ohne Wiederholung verworfen. Bewusst keine Fehler-Queue (abweichend von
+   `docs/api-konventionen.md` §5).
+
+Ergebnis von Hand schicken (z. B. ActiveMQ-Konsole http://localhost:8161/admin, Queue `team1.erkennungsergebnis`):
+
+```json
+{"dokumentId": "DK-0001", "erkennungStatus": "NICHT_VERFUEGBAR"}
+```
+
+Antwortet niemand, greift im Modell der Timer `erkennungTimeout` (PT5M).
+
+Ollama unter Windows, Anwendung in WSL: Ollama lauscht nur auf `127.0.0.1`. Unter Windows `OLLAMA_HOST=0.0.0.0`
+setzen (Ollama neu starten) und in `.env` `OLLAMA_URL=http://<Windows-IP>:11434`; läuft die Anwendung unter
+Windows, reicht `http://localhost:11434`.
+<!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
 
 Zeitüberschreitungen (Fristen, Erinnerungen, Wartezeiten) sind Timer-Ereignisse der Engine, kein Esper.
 

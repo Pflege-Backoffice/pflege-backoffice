@@ -51,7 +51,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Ende-zu-Ende-Tests des Team-1-Dokumenteingangs gegen die echte Infrastruktur (MySQL, ActiveMQ):
- * REST-Eingang (legt in die Queue), Camel-Korrelation, Erkennungs-Platzhalter, HTTP-Connectoren der
+ * REST-Eingang (legt in die Queue), Camel-Korrelation, Erkennung ueber Queue/Camel/KI-Mock, HTTP-Connectoren der
  * Service-Tasks, Akte, DMN und correlateWithResult. Kennungen sind zufaellig, weil die Engine-Tabellen zwischen Laeufen bestehen bleiben.
  */
 @QuarkusTest
@@ -84,8 +84,12 @@ class Team1DokumenteingangTest {
         String eingang = eingangStarten(dokumentId, haushalt);
 
         Task erfassen = warteAufErfassen(eingang);
+        // KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: Ergebnis kommt ueber Queue und Camel (E-T1-020)
         assertEquals("VORSCHLAG", taskService.getVariable(erfassen.getId(), "erkennungStatus"),
-                "Erkennungs-Platzhalter hat geliefert");
+                "KI-Mock hat ueber Queue und Camel geliefert");
+        assertEquals("Pflegedienst Sonnenschein GmbH", taskService.getVariable(erfassen.getId(), "absender"));
+        assertEquals(1L, taskService.getVariable(erfassen.getId(), "erkennungVersuche"));
+        // KI-GENERIERT ENDE (Claude Code, Anthropic)
         taskService.complete(erfassen.getId(), daten("nachweis", true, 0L, "Erika Muster"));
 
         warteAufEnde(eingang, "EndAbschlussNachweis");

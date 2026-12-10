@@ -4,9 +4,10 @@
   Hauptautor: KI-generiert (Claude Code, Anthropic)
 -->
 <!-- KI-GENERIERT START (Claude Code, Anthropic) -->
+<!-- @Jackson085: Erkennung über Queue und Camel (E-T1-020) in Beteiligte und Abschnitt 1 nachgezogen -->
 # Team 1: Ablauf des Dokumenteingangs (Sequenzdiagramme)
 
-Stand: Dokumenteingang ohne echte Texterkennung (Platzhalter `ErkennungStub`). Modelle und REST-Zuordnung: [`team1-verwaltung/src/main/resources/bpmn/README.md`](../team1-verwaltung/src/main/resources/bpmn/README.md), Entscheidung: E-008.
+Stand: Texterkennung über ein lokales VLM in Ollama (`KiErkennung`; in Tests `KiErkennungMock`). Modelle und REST-Zuordnung: [`team1-verwaltung/src/main/resources/bpmn/README.md`](../team1-verwaltung/src/main/resources/bpmn/README.md), Entscheidung: E-008.
 
 Beteiligte:
 
@@ -19,7 +20,7 @@ Beteiligte:
 | Engine | CIB seven mit `T1_Dokumenteingang` und seinen Teilprozessen |
 | Team-1-API | `EingangRessource` / `AnforderungDienst`, `/api/v1/team1/...`, von der Engine per `http-connector` aufgerufen |
 | Akte | MySQL: Dokument, Vorgang, Anforderung, Ereignisprotokoll |
-| Erkennung | External-Task-Worker für Topic `dokumenterkennung` (derzeit `ErkennungStub`) |
+| Erkennung | KI-Dienst hinter Queue und Camel (`ErkennungRouten`, `KiErkennung` mit Ollama; E-T1-020) |
 | Sachbearbeitung | Benutzeraufgaben in der Tasklist |
 | Topic | JMS-Topic `team1.dokumentenzuordnung` an alle Teams |
 
@@ -55,10 +56,12 @@ sequenceDiagram
 
     rect rgba(128,128,128,0.08)
     Note over EN,SB: Teilprozess T1_DokumentdatenErkennen
-    EN->>API: GET /erkennung/verfuegbarkeit
-    API-->>EN: verfuegbar
-    EN->>ER: External Task dokumenterkennung
-    ER->>EN: fetchAndLock + complete (Dokumentdaten)
+    EN-)CM: Erkennung beauftragen: team1.erkennungsauftrag (http-connector an ActiveMQ)
+    Note over EN: wartet am Gateway: Erkennungsergebnis erhalten<br/>oder Zeitüberschreitung (erkennungTimeout, PT5M)
+    CM->>ER: Auftrag (dokumentId)
+    ER-->>CM: Vorschlag bzw. NICHT_VERFUEGBAR / NICHT_MASCHINENLESBAR
+    CM-)CM: team1.erkennungsergebnis
+    CM->>EN: Nachricht ErkennungAbgeschlossen, correlateWithResult
     EN->>SB: Aufgabe Dokumentdaten prüfen und erfassen
     SB->>EN: complete (dokumentart, lesbar, Betrag …)
     end

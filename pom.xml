@@ -44,6 +44,8 @@
         <quarkus.platform.version>3.27.6</quarkus.platform.version>
         <cibseven.version>2.2.0</cibseven.version>
         <esper.version>9.0.0</esper.version>
+        <!-- KI-GENERIERT (Claude Code, Anthropic) – @Jackson085: PDF -> Bild fuer die Erkennung; = fontbox im Camel-BOM -->
+        <pdfbox.version>3.0.5</pdfbox.version>
 
         <compiler-plugin.version>3.14.0</compiler-plugin.version>
         <surefire-plugin.version>3.5.3</surefire-plugin.version>
@@ -93,6 +95,13 @@
                 <groupId>org.cibseven.spin</groupId>
                 <artifactId>cibseven-spin-dataformat-json-jackson</artifactId>
                 <version>${cibseven.version}</version>
+            </dependency>
+            <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
+            <!-- KI-GENERIERT START (Claude Code, Anthropic) – Verantwortlich: @Jackson085 -->
+            <dependency>
+                <groupId>org.apache.pdfbox</groupId>
+                <artifactId>pdfbox</artifactId>
+                <version>${pdfbox.version}</version>
             </dependency>
             <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
             <dependency>

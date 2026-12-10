@@ -98,7 +98,7 @@ Der erste Start lädt alle Abhängigkeiten und dauert einige Minuten. Danach:
 | OpenAPI-Beschreibung | <http://localhost:8080/q/openapi> |
 | Quarkus Dev UI | <http://localhost:8080/q/dev-ui> |
 | Health-Check | <http://localhost:8080/q/health> |
-| ActiveMQ-Konsole (Queues ansehen) | <http://localhost:8161/admin> (Zugang aus `.env`: `admin` / `admin-dev`) |
+| ActiveMQ-Konsole (Queues ansehen) | <http://localhost:8161/admin> (Zugang aus `.env`: `admin` / `konsole-dev`) |
 | MySQL | `localhost:3307`, Datenbank `pflege_backoffice` (Zugang aus `.env`) |
 | phpMyAdmin (Tabellen ansehen, optional) | <http://localhost:8091> (nur mit `--profile db`, siehe unten) |
 

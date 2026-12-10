@@ -33,8 +33,15 @@ public final class Team1Konstanten {
     /** JMS-Topic: Team 1 meldet allen, was aus einem Dokument geworden ist (OP-011). */
     public static final String TOPIC_DOKUMENTENZUORDNUNG = "activemq:topic:team1.dokumentenzuordnung";
 
-    /** External-Task-Topic der Dokumenterkennung (T1_DokumentdatenErkennen). */
-    public static final String TOPIC_DOKUMENTERKENNUNG = "dokumenterkennung";
+    // KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: Erkennung ueber Queue und Camel (E-T1-020)
+    /** Zwischenereignis T1_DokumentdatenErkennen. */
+    public static final String NACHRICHT_ERKENNUNG_ABGESCHLOSSEN = "ErkennungAbgeschlossen";
+    /** JMS: Auftraege an den KI-Dienst. */
+    public static final String QUEUE_ERKENNUNGSAUFTRAG = "activemq:queue:team1.erkennungsauftrag";
+    /** JMS: Ergebnisse des KI-Dienstes. */
+    public static final String QUEUE_ERKENNUNGSERGEBNIS = "activemq:queue:team1.erkennungsergebnis";
+    /** JMS: ungueltige oder nicht zuordenbare Erkennungsnachrichten. */
+    // KI-GENERIERT ENDE (Claude Code, Anthropic)
 
     public static final String KLAERUNGSSTELLE = "Klaerungsstelle Pflege-Backoffice";
 
