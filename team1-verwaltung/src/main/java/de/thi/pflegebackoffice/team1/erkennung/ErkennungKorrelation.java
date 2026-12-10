@@ -37,7 +37,7 @@ public class ErkennungKorrelation {
         setzeWennVorhanden(variablen, "betragCent", ergebnis.betragCent());
         setzeWennVorhanden(variablen, "zeitraum", ergebnis.zeitraum());
         setzeWennVorhanden(variablen, "dokumentart", ergebnis.dokumentart());
-        setzeWennVorhanden(variablaen, "bezugsperson", ergebnis.bezugsperson());
+        setzeWennVorhanden(variablen, "bezugsperson", ergebnis.bezugsperson());
         setzeWennVorhanden(variablen, "leistungsart", ergebnis.leistungsart());
         setzeWennVorhanden(variablen, "nachweisBeigefuegt", ergebnis.nachweisBeigefuegt());
         setzeWennVorhanden(variablen, "erkennungHinweis", ergebnis.erkennungHinweis());
