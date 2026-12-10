@@ -100,6 +100,7 @@ Der erste Start lädt alle Abhängigkeiten und dauert einige Minuten. Danach:
 | Health-Check | <http://localhost:8080/q/health> |
 | ActiveMQ-Konsole (Queues ansehen) | <http://localhost:8161/admin> (Zugang aus `.env`: `admin` / `admin-dev`) |
 | MySQL | `localhost:3307`, Datenbank `pflege_backoffice` (Zugang aus `.env`) |
+| phpMyAdmin (Tabellen ansehen, optional) | <http://localhost:8091> (nur mit `--profile db`, siehe unten) |
 
 Beenden: `q` im Quarkus-Terminal bzw. `Strg+C`; Container stoppen mit `docker compose down`
 (`docker compose down -v` löscht zusätzlich alle Daten).
@@ -139,6 +140,35 @@ Wichtig:
 - Port 8090 ist nur auf dem eigenen Rechner erreichbar; die REST-API unter `/engine-rest` hat in
   diesem Image keine Anmeldung.
 - Stoppen: `docker compose --profile ui down` (ohne `--profile ui` bleibt der UI-Container stehen).
+
+### Optional: Datenbank ansehen (phpMyAdmin)
+
+```bash
+docker compose --profile db up -d     # zusätzlich phpMyAdmin
+docker compose --profile ui --profile db up -d   # beide Oberflächen
+```
+
+<http://localhost:8091> meldet sich automatisch mit dem Projekt-Benutzer an und zeigt die
+Datenbank `pflege_backoffice`. Zum Beispiel:
+
+| Tabellen | Inhalt |
+|---|---|
+| `akte_*` | Fachobjekte der Akte (Pflegehaushalt, Dokument, Vorgang, Ereignisprotokoll …) |
+| `ACT_RU_*` | laufende Prozessinstanzen, Aufgaben, Variablen, Jobs (Timer) |
+| `ACT_HI_*` | Historie: beendete Instanzen, Variablenverläufe |
+| `ACT_GE_BYTEARRAY` | Inhalte von Objektvariablen (JSON) und deployte Modelle |
+
+Objektvariablen (z. B. die `anfrage`-Maps der REST-Aufrufe) liegen als JSON in
+`ACT_GE_BYTEARRAY`. Lesbar im Reiter „SQL“:
+
+```sql
+SELECT v.NAME_, v.PROC_INST_ID_, CONVERT(b.BYTES_ USING utf8mb4) AS inhalt
+FROM ACT_HI_VARINST v JOIN ACT_GE_BYTEARRAY b ON b.ID_ = v.BYTEARRAY_ID_
+ORDER BY v.CREATE_TIME_ DESC LIMIT 20;
+```
+
+Port 8091 ist nur auf dem eigenen Rechner erreichbar. Änderungen in phpMyAdmin wirken sofort auf
+die laufende Anwendung, deshalb nur lesen. Stoppen: `docker compose --profile db down`.
 
 ## Hello-Prozess durchspielen
 
@@ -232,7 +262,7 @@ pflege-backoffice/
 │   ├── domain/             Panache-Entities (MySQL)
 │   ├── prozess/            BPMN-Delegates, Deployment, Fachdienst
 │   └── resources/bpmn/     hello-process.bpmn
-├── team1-verwaltung/       Team 1 (noch leer)
+├── team1-verwaltung/       Team 1: Akte, Dokumenteingang (BPMN, REST, Camel)
 ├── team2-material/         Team 2 (noch leer)
 ├── team3-abwesenheit/      Team 3 (noch leer)
 ├── app/                    Die EINE Quarkus-Anwendung: application.properties, E2E-Tests
@@ -248,8 +278,8 @@ Merge-Konflikte klein. Neue Abhängigkeiten trägt ein Team in **seine** `pom.xm
 `shared/`, `app/` und die Eltern-`pom.xml` ändert nur der Integrationskreis.
 
 **BPMN-Modelle bearbeiten:** mit dem [Camunda Modeler](https://camunda.com/download/modeler/)
-(Typ „Camunda 7“). Wichtig unter Quarkus: Service-Tasks nur mit
-`delegateExpression="${beanName}"`, keine Methodenaufrufe (siehe E-006).
+(Typ „Camunda 7“). Service-Tasks rufen REST-Endpunkte per HTTP-Connector auf, statt Java-Delegates;
+Methodenaufrufe in Ausdrücken sind erlaubt (siehe E-008, Beispiel `team1-verwaltung/src/main/resources/bpmn/`).
 
 ## Entwicklungsumgebung einrichten
 

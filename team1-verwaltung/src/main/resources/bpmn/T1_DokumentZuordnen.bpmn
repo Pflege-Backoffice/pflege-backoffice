@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_T1_DokumentZuordnen" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
+  <bpmn:collaboration id="Collab_T1_DokumentZuordnen">
+    <bpmn:participant id="P_Zuordnen" name="Dokument zuordnen" processRef="T1_DokumentZuordnen" />
+  </bpmn:collaboration>
+  <bpmn:process id="T1_DokumentZuordnen" name="Team 1 - Teilprozess: Dokument dem Pflegehaushalt und Vorgang zuordnen" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:laneSet id="LaneSet_Zuordnen">
+      <bpmn:lane id="L_Engine" name="System">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Suchen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwTyp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwMergeOk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwMergeBestehend</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndOk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndBestehend</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Backoffice" name="Sachbearbeitung">
+        <bpmn:flowNodeRef>Klaeren</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BFristK</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwKlaerenMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EskalierenK</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEskaliertK</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwGeklaert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndNicht</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwDub</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndVerworfen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Dublette</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BFristD</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EskalierenD</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEskaliertD</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Dokument erfasst" />
+    <bpmn:serviceTask id="Suchen" name="Kandidaten und Dubletten in der Akte suchen" camunda:asyncBefore="true">
+      <bpmn:documentation>Platzhalter fuer den Akte-Service (spaeter REST/JPA): sucht Pflegehaushalt-/Vorgangskandidaten und moegliche Dubletten und liefert das Ergebnis in zuordnung (eindeutig | bestehend | unklar | dublette) sowie ggf. bestehenderVorgangId. Die Zuordnung entscheidet also die Suche, nicht das Backoffice beim Erfassen der Dokumentdaten; ein Mensch wird nur bei unklar (Zuordnung klaeren) oder Dublettenverdacht (Dublette pruefen) beteiligt. Simulation (Testdaten): simZuordnung und simBestehenderVorgangId; ohne Angabe gilt eindeutig, wenn die Uebergabe eine Pflegehaushaltskennung mitbringt, sonst unklar (vorsichtiger Weg: Klaerung). Anforderung an den echten Akte-Service: Ein Nachweis, auf den ein laufender Vorgang desselben Pflegehaushalts bzw. Prozessbezugs wartet (offene Anforderung), muss als bestehend mit dessen Vorgangskennung erkannt werden - sonst wird er nur abgelegt und die Anforderung laeuft bis zur Frist ins Leere. Eventing (Esper, geplant): Dublettenverdacht bei gleichem Absender und gleichem Betrag innerhalb eines Zeitfensters (Projektannahme). Umsetzung (E-008): REST-Aufruf per HTTP-Connector an die Team-1-API. POST /eingaenge/{dokumentId}/zuordnung-suchen speichert die geprueften Daten und sucht in der Akte (Dublette: gleicher Absender, Datum und Betrag; Haushalt ueber Kennung oder Bezugsperson; laufender Vorgang ueber Bezug oder - bei Nachweisen - den einzigen wartenden Vorgang).</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="bezugVorgangId">${execution.getVariable('bezugVorgangId')}</camunda:entry><camunda:entry key="bestehenderVorgangId">${execution.getVariable('bestehenderVorgangId')}</camunda:entry><camunda:entry key="dokumentart">${execution.getVariable('dokumentart')}</camunda:entry><camunda:entry key="lesbar">${execution.getVariable('lesbar')}</camunda:entry><camunda:entry key="erkennungStatus">${execution.getVariable('erkennungStatus')}</camunda:entry><camunda:entry key="absender">${execution.getVariable('absender')}</camunda:entry><camunda:entry key="datum">${execution.getVariable('datum')}</camunda:entry><camunda:entry key="betragCent">${execution.getVariable('betragCent')}</camunda:entry><camunda:entry key="zeitraum">${execution.getVariable('zeitraum')}</camunda:entry><camunda:entry key="bezugsperson">${execution.getVariable('bezugsperson')}</camunda:entry><camunda:entry key="leistungsart">${execution.getVariable('leistungsart')}</camunda:entry><camunda:entry key="nachweisBeigefuegt">${execution.getVariable('nachweisBeigefuegt')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/eingaenge/${dokumentId}/zuordnung-suchen</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="zuordnung">${S(response).prop('zuordnung').stringValue()}</camunda:outputParameter><camunda:outputParameter name="pflegehaushaltId">${S(response).prop('pflegehaushaltId').stringValue()}</camunda:outputParameter><camunda:outputParameter name="bestehenderVorgangId">${S(response).prop('bestehenderVorgangId').stringValue()}</camunda:outputParameter><camunda:outputParameter name="zuordnungsHinweis">${S(response).prop('zuordnungsHinweis').stringValue()}</camunda:outputParameter><camunda:outputParameter name="dublettenHinweis">${S(response).prop('dublettenHinweis').stringValue()}</camunda:outputParameter><camunda:outputParameter name="zuordnungsStatus">NICHT_ZUORDENBAR</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+        <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungGrund&#39;, &#39;KEIN_TREFFER&#39;)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="GwTyp" name="Zuordnung?" default="Flow_4_GwTyp_Klaeren" />
+    <bpmn:endEvent id="EndOk" name="Zugeordnet">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungsStatus&#39;, &#39;ZUGEORDNET&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungGrund&#39;, &#39;OK&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;IN_BEARBEITUNG&#39;)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndBestehend" name="Bestehendem Vorgang zugeordnet">
+      <bpmn:documentation>Das Dokument gehoert zu einem bereits laufenden Vorgang (bestehenderVorgangId). Der Dokumenteingang uebergibt es per Nachricht an dessen Instanz.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungsStatus&#39;, &#39;BESTEHENDER_VORGANG&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungGrund&#39;, execution.getVariable(&#39;dubletteAktion&#39;) == &#39;zusammenfuehren&#39; ? &#39;DUBLETTE_ZUSAMMENGEFUEHRT&#39; : &#39;BESTEHENDER_VORGANG&#39;)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Klaeren" name="Zuordnung klaeren" camunda:assignee="demo" camunda:candidateGroups="backoffice">
+      <bpmn:documentation>Rolle: Pflege-Backoffice (Teamauftrag 1 Ausnahmen: gezielte Kundenauswahl oder menschliche Aufgabe - gewaehlt ist die menschliche Aufgabe, damit der Kunde nicht belastet wird). Anlass: keine eindeutige Zuordnung (Unsicherheit wird angezeigt). Eingaben: Dokumentdaten und Ergebnis der Akte-Suche mit Unsicherheit (zuordnungsHinweis, schreibgeschuetzt angezeigt). Ohne Pflegehaushaltskennung gibt es keine Zuordnung (kein erfundener Standardwert). Ergebnis: zugeordnet | bestehend (gehoert zu einem laufenden Vorgang, Vorgangskennung Pflicht; Review A3) | nicht_zuordenbar. Fehlt bei bestehend die Vorgangskennung, kommt die Aufgabe erneut - nur eine ausdrueckliche Entscheidung beendet die Klaerung. Frist: zuordnungFrist, danach einmalige Eskalation an die Pruefstelle, die Aufgabe bleibt offen (Review A6); Auffangnetz ist die Eingangsfrist.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="zuordnungsHinweis" label="Ergebnis der Akte-Suche und Unsicherheit" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="zuordnungsErgebnis" label="Ergebnis der Klaerung" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="zugeordnet" name="Zuordnung bestaetigt (Pflegehaushalt eintragen)" />
+            <camunda:value id="bestehend" name="Gehoert zu einem laufenden Vorgang (Vorgangskennung eintragen)" />
+            <camunda:value id="nicht_zuordenbar" name="Nicht zuordenbar - an Klaerungsstelle uebergeben" />
+          </camunda:formField>
+          <camunda:formField id="pflegehaushaltId" label="Pflegehaushaltskennung" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="bestehenderVorgangId" label="Vorgangskennung des laufenden Vorgangs (nur bei laufendem Vorgang)" type="string" />
+        </camunda:formData>
+        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;KLAERUNG_ERFORDERLICH&#39;)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GwGeklaert" name="Ergebnis der Klaerung?" default="F_geklaert_offen" />
+    <bpmn:exclusiveGateway id="GwKlaerenMerge" />
+    <bpmn:sequenceFlow id="F_GwKlaerenMerge_Klaeren" sourceRef="GwKlaerenMerge" targetRef="Klaeren" />
+    <bpmn:sequenceFlow id="F_geklaert_bestehend" name="laufender Vorgang" sourceRef="GwGeklaert" targetRef="GwMergeBestehend">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'bestehend' &amp;&amp; not empty bestehenderVorgangId}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_geklaert_offen" name="Angabe fehlt" sourceRef="GwGeklaert" targetRef="GwKlaerenMerge" />
+    <bpmn:endEvent id="EndNicht" name="Nicht zuordenbar">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungsStatus&#39;, &#39;NICHT_ZUORDENBAR&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungGrund&#39;, &#39;NICHT_ZUORDENBAR&#39;)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="GwDub" name="Zusammen­fuehren?" default="F_dub_verwerfen" />
+    <bpmn:endEvent id="EndVerworfen" name="Dublette verworfen">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungsStatus&#39;, &#39;VERWORFEN&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungGrund&#39;, &#39;DUBLETTE_VERWORFEN&#39;)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1_Start_Suchen" sourceRef="Start" targetRef="Suchen" />
+    <bpmn:sequenceFlow id="Flow_2_Suchen_GwTyp" sourceRef="Suchen" targetRef="GwTyp" />
+    <bpmn:sequenceFlow id="F_z_eindeutig" name="eindeutig" sourceRef="GwTyp" targetRef="GwMergeOk">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'eindeutig' &amp;&amp; not empty pflegehaushaltId}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_3b_GwTyp_EndBestehend" name="bestehender Vorgang" sourceRef="GwTyp" targetRef="GwMergeBestehend">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'bestehend' &amp;&amp; not empty bestehenderVorgangId}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_4_GwTyp_Klaeren" name="unklar / kein Treffer / Angabe fehlt" sourceRef="GwTyp" targetRef="GwKlaerenMerge" />
+    <bpmn:sequenceFlow id="Flow_5_GwTyp_Dublette" name="dublette" sourceRef="GwTyp" targetRef="Dublette">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'dublette'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_6_Klaeren_GwGeklaert" sourceRef="Klaeren" targetRef="GwGeklaert" />
+    <bpmn:sequenceFlow id="F_fristK" sourceRef="BFristK" targetRef="EskalierenK" />
+    <bpmn:sequenceFlow id="F_eskaliertK" sourceRef="EskalierenK" targetRef="EndEskaliertK" />
+    <bpmn:sequenceFlow id="Flow_8_GwGeklaert_EndOk" name="zugeordnet" sourceRef="GwGeklaert" targetRef="GwMergeOk">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'zugeordnet' &amp;&amp; not empty pflegehaushaltId}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_geklaert_nein" name="nicht zuordenbar" sourceRef="GwGeklaert" targetRef="EndNicht">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'nicht_zuordenbar'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_10_Dublette_GwDub" sourceRef="Dublette" targetRef="GwDub" />
+    <bpmn:sequenceFlow id="Flow_12_GwDub_EndBestehend" name="zusammen­fuehren" sourceRef="GwDub" targetRef="GwMergeBestehend">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dubletteAktion == 'zusammenfuehren'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_dub_verwerfen" name="verwerfen" sourceRef="GwDub" targetRef="EndVerworfen" />
+    <bpmn:boundaryEvent id="BFristK" name="Frist abgelaufen" cancelActivity="false" attachedToRef="Klaeren">
+      <bpmn:timerEventDefinition id="TimerEventDefinition_1t0lksm">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${zuordnungFrist}</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="Dublette" name="Dublette pruefen" camunda:assignee="demo" camunda:candidateGroups="backoffice">
+      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Dokument bereits vorhanden. Eingaben: neues Dokument und Hinweis auf das vorhandene (dublettenHinweis, schreibgeschuetzt angezeigt); die Kennung des vorhandenen Vorgangs ist Pflicht, damit nur kontrolliert zusammengefuehrt oder begruendet verworfen wird. Ergebnis: kontrolliert zusammenfuehren (Dokument wird dem bestehenden Vorgang angehaengt) oder verwerfen. Frist: zuordnungFrist, danach einmalige Eskalation an die Pruefstelle, die Aufgabe bleibt offen (Review A6).</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="dublettenHinweis" label="Moegliche Dublette" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="dubletteAktion" label="Moegliche Dublette: wie verfahren?" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="zusammenfuehren" name="Zusammenfuehren - Dokument dem vorhandenen Vorgang anhaengen" />
+            <camunda:value id="verwerfen" name="Verwerfen - Dokument liegt bereits vor" />
+          </camunda:formField>
+          <camunda:formField id="bestehenderVorgangId" label="Vorgangskennung des vorhandenen Dokuments" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
+        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;KLAERUNG_ERFORDERLICH&#39;)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="BFristD" name="Frist abgelaufen" cancelActivity="false" attachedToRef="Dublette">
+      <bpmn:timerEventDefinition id="BFristD_ted">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${zuordnungFrist}</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="F_fristD" sourceRef="BFristD" targetRef="EskalierenD" />
+    <bpmn:sequenceFlow id="F_eskaliertD" sourceRef="EskalierenD" targetRef="EndEskaliertD" />
+    <bpmn:exclusiveGateway id="GwMergeOk" />
+    <bpmn:sequenceFlow id="F_GwMergeOk" sourceRef="GwMergeOk" targetRef="EndOk" />
+    <bpmn:exclusiveGateway id="GwMergeBestehend" />
+    <bpmn:sequenceFlow id="F_GwMergeBestehend" sourceRef="GwMergeBestehend" targetRef="EndBestehend" />
+    <bpmn:serviceTask id="EskalierenK" name="An Pruefstelle eskalieren">
+      <bpmn:documentation>Einmalige, nicht unterbrechende Eskalation (Review A6, wie Dokumentdaten pruefen und erfassen): Die Aufgabe "Zuordnung klaeren" bleibt offen, zusaetzlich sieht sie die Pruefstelle und die Prioritaet steigt. Kein Abbruch durch Fristablauf; Auffangnetz ist die Eingangsfrist im Dokumenteingang.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="prozessinstanzId">${execution.processInstanceId}</camunda:entry><camunda:entry key="aufgabe">Klaeren</camunda:entry><camunda:entry key="gruppe">pruefstelle</camunda:entry><camunda:entry key="prioritaet">${80}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/aufgaben/eskalation</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="eskaliert">${S(response).prop('erledigt').boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Backoffice/Pruefstelle: Zuordnung klaeren (ueberfaellig)&#39;)}" event="end" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEskaliertK" name="Pruefstelle eingebunden" />
+    <bpmn:serviceTask id="EskalierenD" name="An Pruefstelle eskalieren">
+      <bpmn:documentation>Einmalige, nicht unterbrechende Eskalation (Review A6, wie Dokumentdaten pruefen und erfassen): Die Aufgabe "Dublette pruefen" bleibt offen, zusaetzlich sieht sie die Pruefstelle und die Prioritaet steigt. Kein Abbruch durch Fristablauf; Auffangnetz ist die Eingangsfrist im Dokumenteingang.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="prozessinstanzId">${execution.processInstanceId}</camunda:entry><camunda:entry key="aufgabe">Dublette</camunda:entry><camunda:entry key="gruppe">pruefstelle</camunda:entry><camunda:entry key="prioritaet">${80}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/aufgaben/eskalation</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="eskaliert">${S(response).prop('erledigt').boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Backoffice/Pruefstelle: Dublette pruefen (ueberfaellig)&#39;)}" event="end" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEskaliertD" name="Pruefstelle eingebunden" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_T1_DokumentZuordnen">
+    <bpmndi:BPMNPlane id="Plane_T1_DokumentZuordnen" bpmnElement="Collab_T1_DokumentZuordnen">
+      <bpmndi:BPMNShape id="S_P_Zuordnen" bpmnElement="P_Zuordnen" isHorizontal="true">
+        <dc:Bounds x="120" y="40" width="1370" height="840" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Backoffice" bpmnElement="L_Backoffice" isHorizontal="true">
+        <dc:Bounds x="150" y="300" width="1340" height="580" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Engine" bpmnElement="L_Engine" isHorizontal="true">
+        <dc:Bounds x="150" y="40" width="1340" height="260" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Start" bpmnElement="Start">
+        <dc:Bounds x="192" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="185" y="262" width="51" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Suchen" bpmnElement="Suchen">
+        <dc:Bounds x="280" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwTyp" bpmnElement="GwTyp" isMarkerVisible="true">
+        <dc:Bounds x="445" y="215" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="398" y="213" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndOk" bpmnElement="EndOk">
+        <dc:Bounds x="1062" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1049" y="262" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndBestehend" bpmnElement="EndBestehend">
+        <dc:Bounds x="1372" y="147" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1356" y="187" width="69" height="44" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Klaeren" bpmnElement="Klaeren">
+        <dc:Bounds x="660" y="360" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwGeklaert" bpmnElement="GwGeklaert" isMarkerVisible="true">
+        <dc:Bounds x="975" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="912" y="356" width="75" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwKlaerenMerge" bpmnElement="GwKlaerenMerge" isMarkerVisible="true">
+        <dc:Bounds x="555" y="375" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndNicht" bpmnElement="EndNicht">
+        <dc:Bounds x="1142" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1129" y="422" width="63" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwDub" bpmnElement="GwDub" isMarkerVisible="true">
+        <dc:Bounds x="775" y="615" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="714" y="606" width="91" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndVerworfen" bpmnElement="EndVerworfen">
+        <dc:Bounds x="782" y="732" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="772" y="772" width="57" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Dublette" bpmnElement="Dublette">
+        <dc:Bounds x="590" y="600" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwMergeOk" bpmnElement="GwMergeOk" isMarkerVisible="true">
+        <dc:Bounds x="975" y="215" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwMergeBestehend" bpmnElement="GwMergeBestehend" isMarkerVisible="true">
+        <dc:Bounds x="1265" y="140" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EskalierenK" bpmnElement="EskalierenK">
+        <dc:Bounds x="780" y="480" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndEskaliertK" bpmnElement="EndEskaliertK">
+        <dc:Bounds x="932" y="502" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="916" y="542" width="69" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EskalierenD" bpmnElement="EskalierenD">
+        <dc:Bounds x="850" y="790" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndEskaliertD" bpmnElement="EndEskaliertD">
+        <dc:Bounds x="1002" y="812" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="986" y="779" width="69" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_BFristD" bpmnElement="BFristD">
+        <dc:Bounds x="622" y="662" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="646" y="702" width="63" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_BFristK" bpmnElement="BFristK">
+        <dc:Bounds x="692" y="422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="716" y="462" width="63" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_F_GwKlaerenMerge_Klaeren" bpmnElement="F_GwKlaerenMerge_Klaeren">
+        <di:waypoint x="605" y="400" />
+        <di:waypoint x="660" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_geklaert_bestehend" bpmnElement="F_geklaert_bestehend">
+        <di:waypoint x="1000" y="425" />
+        <di:waypoint x="1000" y="480" />
+        <di:waypoint x="1210" y="480" />
+        <di:waypoint x="1210" y="165" />
+        <di:waypoint x="1265" y="165" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="939" y="429" width="57" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_geklaert_offen" bpmnElement="F_geklaert_offen">
+        <di:waypoint x="1000" y="375" />
+        <di:waypoint x="1000" y="320" />
+        <di:waypoint x="580" y="320" />
+        <di:waypoint x="580" y="375" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="780" y="324" width="76" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_1_Start_Suchen" bpmnElement="Flow_1_Start_Suchen">
+        <di:waypoint x="228" y="240" />
+        <di:waypoint x="280" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_2_Suchen_GwTyp" bpmnElement="Flow_2_Suchen_GwTyp">
+        <di:waypoint x="380" y="240" />
+        <di:waypoint x="445" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_z_eindeutig" bpmnElement="F_z_eindeutig">
+        <di:waypoint x="495" y="240" />
+        <di:waypoint x="975" y="240" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="506" y="222" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_3b_GwTyp_EndBestehend" bpmnElement="Flow_3b_GwTyp_EndBestehend">
+        <di:waypoint x="470" y="215" />
+        <di:waypoint x="470" y="80" />
+        <di:waypoint x="1290" y="80" />
+        <di:waypoint x="1290" y="140" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="475" y="180" width="69" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_4_GwTyp_Klaeren" bpmnElement="Flow_4_GwTyp_Klaeren">
+        <di:waypoint x="470" y="265" />
+        <di:waypoint x="470" y="400" />
+        <di:waypoint x="555" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="475" y="362" width="82" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_5_GwTyp_Dublette" bpmnElement="Flow_5_GwTyp_Dublette">
+        <di:waypoint x="470" y="265" />
+        <di:waypoint x="470" y="640" />
+        <di:waypoint x="590" y="640" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="464" y="513" width="51" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_6_Klaeren_GwGeklaert" bpmnElement="Flow_6_Klaeren_GwGeklaert">
+        <di:waypoint x="760" y="400" />
+        <di:waypoint x="975" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_fristK" bpmnElement="F_fristK">
+        <di:waypoint x="710" y="458" />
+        <di:waypoint x="710" y="520" />
+        <di:waypoint x="780" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_eskaliertK" bpmnElement="F_eskaliertK">
+        <di:waypoint x="880" y="520" />
+        <di:waypoint x="932" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_8_GwGeklaert_EndOk" bpmnElement="Flow_8_GwGeklaert_EndOk">
+        <di:waypoint x="1000" y="375" />
+        <di:waypoint x="1000" y="265" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="998" y="343" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_geklaert_nein" bpmnElement="F_geklaert_nein">
+        <di:waypoint x="1025" y="400" />
+        <di:waypoint x="1142" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1048" y="368" width="63" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_10_Dublette_GwDub" bpmnElement="Flow_10_Dublette_GwDub">
+        <di:waypoint x="690" y="640" />
+        <di:waypoint x="775" y="640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_12_GwDub_EndBestehend" bpmnElement="Flow_12_GwDub_EndBestehend">
+        <di:waypoint x="825" y="640" />
+        <di:waypoint x="1290" y="640" />
+        <di:waypoint x="1290" y="190" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1014" y="606" width="91" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_dub_verwerfen" bpmnElement="F_dub_verwerfen">
+        <di:waypoint x="800" y="665" />
+        <di:waypoint x="800" y="732" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="805" y="668" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_fristD" bpmnElement="F_fristD">
+        <di:waypoint x="640" y="698" />
+        <di:waypoint x="640" y="830" />
+        <di:waypoint x="850" y="830" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_eskaliertD" bpmnElement="F_eskaliertD">
+        <di:waypoint x="950" y="830" />
+        <di:waypoint x="1002" y="830" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_GwMergeOk" bpmnElement="F_GwMergeOk">
+        <di:waypoint x="1025" y="240" />
+        <di:waypoint x="1062" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_GwMergeBestehend" bpmnElement="F_GwMergeBestehend">
+        <di:waypoint x="1315" y="165" />
+        <di:waypoint x="1372" y="165" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

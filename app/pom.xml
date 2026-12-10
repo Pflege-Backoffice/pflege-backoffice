@@ -41,6 +41,29 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-jdbc-mysql</artifactId>
         </dependency>
+        <!-- KI-GENERIERT START (Claude Code, Anthropic) – Verantwortlich: @Johannes-01 -->
+        <!-- Engine-Plugins, registriert in app/engine/PflegeEngineKonfiguration -->
+        <dependency>
+            <groupId>org.cibseven.bpm.quarkus</groupId>
+            <artifactId>cibseven-bpm-quarkus-engine</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.cibseven.bpm</groupId>
+            <artifactId>cibseven-engine-plugin-connect</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.cibseven.connect</groupId>
+            <artifactId>cibseven-connect-http-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.cibseven.bpm</groupId>
+            <artifactId>cibseven-engine-plugin-spin</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.cibseven.spin</groupId>
+            <artifactId>cibseven-spin-dataformat-json-jackson</artifactId>
+        </dependency>
+        <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-smallrye-health</artifactId>

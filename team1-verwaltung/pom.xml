@@ -29,14 +29,46 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-hibernate-orm-panache</artifactId>
         </dependency>
+        <!-- BPMN-Engine -->
+        <dependency>
+            <groupId>org.cibseven.bpm.quarkus</groupId>
+            <artifactId>cibseven-bpm-quarkus-engine</artifactId>
+        </dependency>
+        <!-- REST (eigene Endpunkte, die das BPMN per HTTP aufruft) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-jackson</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-smallrye-openapi</artifactId>
+        </dependency>
+        <!-- KI-GENERIERT START (Claude Code, Anthropic) – Verantwortlich: @Johannes-01 -->
+        <!-- Camel: Nachrichten von Backend/Team 2/3 per JMS annehmen und an Prozesse korrelieren -->
+        <dependency>
+            <groupId>org.apache.camel.quarkus</groupId>
+            <artifactId>camel-quarkus-activemq</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkiverse.messaginghub</groupId>
+            <artifactId>quarkus-pooled-jms</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.camel.quarkus</groupId>
+            <artifactId>camel-quarkus-bean</artifactId>
+        </dependency>
+        <!-- Stub der Dokumenterkennung holt External Tasks in festen Abstaenden ab -->
+        <dependency>
+            <groupId>org.apache.camel.quarkus</groupId>
+            <artifactId>camel-quarkus-timer</artifactId>
+        </dependency>
+        <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Spaeter nach Bedarf wie in hello-process/pom.xml:
-             cibseven-bpm-quarkus-engine, camel-quarkus-activemq -->
     </dependencies>
 </project>
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

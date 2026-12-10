@@ -64,6 +64,8 @@ class EreignisFormateTest {
                 null, null, Map.of("dokumentId", "DK-0001")).isVorgangIdPassend());
         assertTrue(Ereignis.neu(Ereignistyp.DOKUMENTENZUORDNUNG_GEMELDET, "team1-verwaltung", "PH-0001",
                 null, null, Map.of("dokumentId", "DK-0001")).isVorgangIdPassend());
+        assertTrue(Ereignis.neu(Ereignistyp.UNTERLAGEN_NICHT_VORHANDEN, "kundenportal", "PH-0001",
+                null, null, Map.of("dokumentId", "DK-0001")).isVorgangIdPassend());
     }
 }
 // KI-GENERIERT ENDE (Claude, Anthropic)

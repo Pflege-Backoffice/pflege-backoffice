@@ -355,7 +355,7 @@ Jede Nachricht zwischen Teams hat denselben Rahmen (IP 6.5). Nur `nutzdaten` unt
 | `zeitpunkt` | ja | wann es passiert ist (UTC) |
 | `quelle` | ja | wer sendet: `team1-verwaltung`, `team2-material`, `team3-abwesenheit`, `backend-simulator` |
 | `pflegehaushaltId` | ja | worum es geht |
-| `vorgangId` | ja, mit Ausnahme | Vorgang des **Senders** (siehe Regel unten). Darf nur bei `DOKUMENT_EINGEGANGEN` und `DOKUMENTENZUORDNUNG_GEMELDET` fehlen – da gibt es noch keinen Vorgang, die `dokumentId` in den Nutzdaten reicht. |
+| `vorgangId` | ja, mit Ausnahme | Vorgang des **Senders** (siehe Regel unten). Darf nur bei `DOKUMENT_EINGEGANGEN`, `DOKUMENTENZUORDNUNG_GEMELDET` und `UNTERLAGEN_NICHT_VORHANDEN` fehlen – da gibt es noch keinen Vorgang bzw. der Kunde hat keinen; die `dokumentId` (oder `bezugVorgangId`) in den Nutzdaten reicht. |
 | `korrelationsId` | nein | nur bei Anfrage/Antwort, verbindet beide |
 | `schemaVersion` | ja | Version der Nutzdaten, jetzt `1.0` |
 | `nutzdaten` | ja | der eigentliche Inhalt |

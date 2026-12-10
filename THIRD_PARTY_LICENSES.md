@@ -11,16 +11,16 @@ Fremdbibliotheken als Dateien; Maven lädt sie beim Bauen. Wer die gebaute Anwen
 gibt diese Bibliotheken mit weiter – deshalb wurde jede Lizenz auf Verträglichkeit mit einer
 MIT-Veröffentlichung inkl. kommerzieller Nutzung geprüft.
 
-Stand: 2026-11-16, Quarkus-Plattform 3.27.6, CIB seven 2.2.0, Esper 9.0.0.
+Stand: 2026-12-09, Quarkus-Plattform 3.27.6, CIB seven 2.2.0, Esper 9.0.0.
 Erzeugt aus den Maven-POMs (vollständige Liste unten), Sonderfälle zusätzlich an der Quelle geprüft.
 
 ## Bewertung
 
 | Lizenz | Anzahl | Beispiele | Verträglich mit MIT (auch kommerziell)? |
 |---|---|---|---|
-| Apache License 2.0 | 223 | Quarkus, CIB seven, Apache Camel, ActiveMQ-Client, Hibernate ORM 7, Narayana, Jackson, pooled-jms | ✅ ja |
+| Apache License 2.0 | 237 | Quarkus, CIB seven, Apache Camel, ActiveMQ-Client, Hibernate ORM 7, Narayana, Jackson, pooled-jms | ✅ ja |
 | MIT / MIT-0 | 2 | SLF4J, reactive-streams | ✅ ja |
-| BSD-2-Clause / BSD-3-Clause | 5 | ANTLR 4 Runtime, Janino, Stax2 API, CRaC | ✅ ja |
+| BSD-2-Clause / BSD-3-Clause | 6 | ANTLR 4 Runtime, ASM, Janino, Stax2 API, CRaC | ✅ ja |
 | Public Domain | 1 | JBoss Transaction SPI | ✅ ja |
 | Eclipse Distribution License 1.0 (BSD-artig) | 7 | Jakarta Activation/XML Binding, JAXB Runtime | ✅ ja |
 | EPL 2.0 **oder** GPL 2.0 mit Classpath-Exception (Wahl) | 10 | Jakarta Annotations, EL, JMS, JSON, REST, Transaction APIs | ✅ ja (unverändert genutzt; EPL 2.0 wählbar) |
@@ -49,6 +49,7 @@ Erzeugt aus den Maven-POMs (vollständige Liste unten), Sonderfälle zusätzlich
 |---|---|---|
 | MySQL Server 8.4 (Docker-Image `mysql:8.4`) | GPL v2 | nur als separater Container, wird nicht mit ausgeliefert |
 | ActiveMQ Classic 6.2.0 (Docker-Image `apache/activemq-classic`) | Apache 2.0 | separater Container |
+| phpMyAdmin 5.2 (Docker-Image `phpmyadmin`, optional) | GPL v2 | nur als separater Entwicklungs-Container, wird nicht mit ausgeliefert |
 | Maven Wrapper 3.3.4 (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/`) | Apache 2.0 | von Apache Maven erzeugt, unverändert |
 | Testbibliotheken: JUnit 5, REST Assured, Awaitility, Hamcrest | EPL 2.0 / Apache 2.0 / BSD | nur für Tests, nicht in der Anwendung |
 
@@ -68,7 +69,6 @@ Bei jeder neuen Abhängigkeit Liste neu erzeugen und Bewertung oben prüfen:
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
 <!-- Die folgende Liste ist automatisch erzeugt (license-maven-plugin), nicht von Hand bearbeiten. -->
 ```text
-Lists of 259 third-party dependencies.
 (Apache License 2.0) Brotli4j (com.aayushatharva.brotli4j:brotli4j:1.23.0 - https://github.com/hyperxpro/Brotli4j/brotli4j)
 (Apache License 2.0) Brotli4j (com.aayushatharva.brotli4j:native-osx-aarch64:1.23.0 - https://github.com/hyperxpro/Brotli4j/natives/native-osx-aarch64)
 (Apache License 2.0) Brotli4j (com.aayushatharva.brotli4j:service:1.23.0 - https://github.com/hyperxpro/Brotli4j/service)
@@ -89,6 +89,7 @@ Lists of 259 third-party dependencies.
 (The Apache License, Version 2.0) Woodstox (com.fasterxml.woodstox:woodstox-core:7.1.1 - https://github.com/FasterXML/woodstox)
 (Apache License, Version 2.0) Caffeine cache (com.github.ben-manes.caffeine:caffeine:3.2.3 - https://github.com/ben-manes/caffeine)
 (Apache 2.0) error-prone annotations (com.google.errorprone:error_prone_annotations:2.41.0 - https://errorprone.info/error_prone_annotations)
+(The Apache Software License, Version 2.0) json-path (com.jayway.jsonpath:json-path:2.9.0 - https://github.com/jayway/JsonPath)
 (The GNU General Public License, v2 with Universal FOSS Exception, v1.0) MySQL Connector/J (com.mysql:mysql-connector-j:8.3.0 - http://dev.mysql.com/doc/connector-j/en/)
 (Eclipse Distribution License - v 1.0) istack common utility code runtime (com.sun.istack:istack-commons-runtime:4.1.2 - https://projects.eclipse.org/projects/ee4j/istack-commons/istack-commons-runtime)
 (Apache-2.0) Apache Commons Codec (commons-codec:commons-codec:1.19.0 - https://commons.apache.org/proper/commons-codec/)
@@ -226,6 +227,8 @@ Lists of 259 third-party dependencies.
 (Eclipse Distribution License - v 1.0) Jakarta XML Binding API (jakarta.xml.bind:jakarta.xml.bind-api:4.0.2 - https://github.com/jakartaee/jaxb-api/jakarta.xml.bind-api)
 (Apache License, Version 2.0) Joda-Time (joda-time:joda-time:2.14.0 - https://www.joda.org/joda-time/)
 (Apache License, Version 2.0) Byte Buddy (without dependencies) (net.bytebuddy:byte-buddy:1.17.6 - https://bytebuddy.net/byte-buddy)
+(The Apache Software License, Version 2.0) ASM based accessors helper used by json-smart (net.minidev:accessors-smart:2.5.2 - https://urielch.github.io/)
+(The Apache Software License, Version 2.0) JSON Small and Fast Parser (net.minidev:json-smart:2.6.0 - https://urielch.github.io/)
 (BSD-3-Clause) ANTLR 4 Runtime (org.antlr:antlr4-runtime:4.13.2 - https://www.antlr.org/antlr4-runtime/)
 (Apache-2.0) ActiveMQ :: Client Jakarta (org.apache.activemq:activemq-client-jakarta:5.19.2 - http://activemq.apache.org/activemq-client-jakarta)
 (Apache-2.0) Camel :: ActiveMQ 5.x (org.apache.camel:camel-activemq:4.14.8 - https://www.apache.org/camel/camel-parent/components/camel-activemq/)
@@ -250,6 +253,7 @@ Lists of 259 third-party dependencies.
 (Apache-2.0) Camel :: Management API (org.apache.camel:camel-management-api:4.14.8 - https://www.apache.org/camel/camel-parent/core/camel-management-api/)
 (Apache-2.0) Camel :: MicroProfile :: Config (org.apache.camel:camel-microprofile-config:4.14.8 - https://www.apache.org/camel/camel-parent/components/camel-microprofile-parent/camel-microprofile-config/)
 (Apache-2.0) Camel :: Support (org.apache.camel:camel-support:4.14.8 - https://www.apache.org/camel/camel-parent/core/camel-support/)
+(Apache-2.0) Camel :: Timer (org.apache.camel:camel-timer:4.14.8 - https://www.apache.org/camel/camel-parent/components/camel-timer/)
 (Apache-2.0) Camel :: Tooling :: Model (org.apache.camel:camel-tooling-model:4.14.8 - https://www.apache.org/camel/camel-parent/tooling/camel-tooling-model/)
 (Apache-2.0) Camel :: Util (org.apache.camel:camel-util:4.14.8 - https://www.apache.org/camel/camel-parent/core/camel-util/)
 (Apache-2.0) Camel :: Util :: JSon (org.apache.camel:camel-util-json:4.14.8 - https://www.apache.org/camel/camel-parent/tooling/camel-util-json/)
@@ -267,10 +271,16 @@ Lists of 259 third-party dependencies.
 (Apache-2.0) Camel Quarkus :: Support :: Spring :: Beans (org.apache.camel.quarkus:camel-quarkus-support-spring-beans:3.27.5 - http://camel.apache.org/camel-quarkus-poms/camel-quarkus-build-parent/camel-quarkus-extensions-support/camel-quarkus-support-spring-parent/camel-quarkus-support-spring-shade/camel-quarkus-support-spring-beans)
 (Apache-2.0) Camel Quarkus :: Support :: Spring :: Context (org.apache.camel.quarkus:camel-quarkus-support-spring-context:3.27.5 - http://camel.apache.org/camel-quarkus-poms/camel-quarkus-build-parent/camel-quarkus-extensions-support/camel-quarkus-support-spring-parent/camel-quarkus-support-spring-shade/camel-quarkus-support-spring-context)
 (Apache-2.0) Camel Quarkus :: Support :: Spring :: Core (org.apache.camel.quarkus:camel-quarkus-support-spring-core:3.27.5 - http://camel.apache.org/camel-quarkus-poms/camel-quarkus-build-parent/camel-quarkus-extensions-support/camel-quarkus-support-spring-parent/camel-quarkus-support-spring-shade/camel-quarkus-support-spring-core)
+(Apache-2.0) Camel Quarkus :: Timer :: Runtime (org.apache.camel.quarkus:camel-quarkus-timer:3.27.5 - http://camel.apache.org/camel-quarkus-poms/camel-quarkus-build-parent/camel-quarkus-extensions/camel-quarkus-timer-parent/camel-quarkus-timer)
 (Apache-2.0) Apache Commons Pool (org.apache.commons:commons-pool2:2.12.0 - https://commons.apache.org/proper/commons-pool/)
+(Apache License, Version 2.0) Apache HttpClient (org.apache.httpcomponents.client5:httpclient5:5.5 - https://hc.apache.org/httpcomponents-client-5.5.x/5.5/httpclient5/)
+(Apache License, Version 2.0) Apache HttpComponents Core HTTP/1.1 (org.apache.httpcomponents.core5:httpcore5:5.3.5 - https://hc.apache.org/httpcomponents-core-5.3.x/5.3.5/httpcore5/)
+(Apache License, Version 2.0) Apache HttpComponents Core HTTP/2 (org.apache.httpcomponents.core5:httpcore5-h2:5.3.5 - https://hc.apache.org/httpcomponents-core-5.3.x/5.3.5/httpcore5-h2/)
 (The Apache Software License, Version 2.0) FEEL Scala Engine (org.camunda.feel:feel-engine:1.19.3 - http://www.camunda.org/camunda-bpm-release-parent/feel-engine)
 (The Apache Software License, Version 2.0) CIB seven - engine (org.cibseven.bpm:cibseven-engine:2.2.0 - https://cibseven.org)
 (The Apache Software License, Version 2.0) CIB seven - engine - Cdi - Jakarta (org.cibseven.bpm:cibseven-engine-cdi-jakarta:2.2.0 - https://cibseven.org)
+(The Apache Software License, Version 2.0) CIB seven - engine plugins - connect (org.cibseven.bpm:cibseven-engine-plugin-connect:2.2.0 - https://cibseven.org)
+(The Apache Software License, Version 2.0) CIB seven - engine plugins - spin (org.cibseven.bpm:cibseven-engine-plugin-spin:2.2.0 - https://cibseven.org)
 (The Apache Software License, Version 2.0) CIB seven DMN - engine (org.cibseven.bpm.dmn:cibseven-engine-dmn:2.2.0 - https://cibseven.org)
 (The Apache Software License, Version 2.0) CIB seven DMN - engine FEEL - API (org.cibseven.bpm.dmn:cibseven-engine-feel-api:2.2.0 - https://cibseven.org)
 (The Apache Software License, Version 2.0) CIB seven DMN - engine FEEL - JUEL (org.cibseven.bpm.dmn:cibseven-engine-feel-juel:2.2.0 - https://cibseven.org)
@@ -284,6 +294,10 @@ Lists of 259 third-party dependencies.
 (The Apache Software License, Version 2.0) CIB seven Commons - Logging (org.cibseven.commons:cibseven-commons-logging:2.2.0 - https://cibseven.org)
 (The Apache Software License, Version 2.0) CIB seven Commons - Typed Values (org.cibseven.commons:cibseven-commons-typed-values:2.2.0 - https://cibseven.org)
 (The Apache Software License, Version 2.0) CIB seven Commons - Utils (org.cibseven.commons:cibseven-commons-utils:2.2.0 - https://cibseven.org)
+(The Apache Software License, Version 2.0) CIB seven - connect - core (org.cibseven.connect:cibseven-connect-core:2.2.0 - https://cibseven.org)
+(The Apache Software License, Version 2.0) CIB seven - connect - http client (org.cibseven.connect:cibseven-connect-http-client:2.2.0 - https://cibseven.org)
+(The Apache Software License, Version 2.0) CIB seven Spin - core (org.cibseven.spin:cibseven-spin-core:2.2.0 - https://cibseven.org)
+(The Apache Software License, Version 2.0) CIB seven Spin - Jackson JSON data format (org.cibseven.spin:cibseven-spin-dataformat-json-jackson:2.2.0 - https://cibseven.org)
 (BSD-3-Clause) commons-compiler (org.codehaus.janino:commons-compiler:3.1.12 - http://janino-compiler.github.io/commons-compiler/)
 (BSD-3-Clause) janino (org.codehaus.janino:janino:3.1.12 - http://janino-compiler.github.io/janino/)
 (The BSD 2-Clause License) Stax2 API (org.codehaus.woodstox:stax2-api:4.2.2 - http://github.com/FasterXML/stax2-api)
@@ -318,6 +332,7 @@ Lists of 259 third-party dependencies.
 (The Apache License, Version 2.0) JSpecify annotations (org.jspecify:jspecify:1.0.0 - http://jspecify.org/)
 (The Apache License, Version 2.0) PooledJMS Library (org.messaginghub:pooled-jms:3.1.7 - https://github.com/messaginghub/pooled-jms/pooled-jms)
 (The Apache Software License, Version 2.0) mybatis (org.mybatis:mybatis:3.5.19 - https://www.mybatis.org/mybatis-3/)
+(BSD-3-Clause) asm (org.ow2.asm:asm:9.8 - http://asm.ow2.io/)
 (MIT-0) reactive-streams (org.reactivestreams:reactive-streams:1.0.4 - http://www.reactive-streams.org/)
 (MIT) SLF4J API Module (org.slf4j:slf4j-api:2.0.17 - http://www.slf4j.org)
 (Apache License, Version 2.0) Spring Beans (org.springframework:spring-beans:6.2.11 - https://github.com/spring-projects/spring-framework)
