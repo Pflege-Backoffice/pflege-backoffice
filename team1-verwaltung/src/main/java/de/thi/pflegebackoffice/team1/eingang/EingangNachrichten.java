@@ -57,12 +57,6 @@ public final class EingangNachrichten {
     public record UebergabeAntwort(String uebergebenAn) {
     }
 
-    /** "Dokumentenzuordnung an alle Teams melden". */
-    public record ZuordnungMeldenAnfrage(String eingangErgebnis, String abschlussgrund, String herkunft,
-                                         String pflegehaushaltId, String bezugVorgangId,
-                                         String bestehenderVorgangId, String uebergebenAn) {
-    }
-
     /**
      * Nutzdaten von DOKUMENTENZUORDNUNG_GEMELDET (Vorschlag, OP-011).
      *
@@ -73,24 +67,17 @@ public final class EingangNachrichten {
                                               String bezugVorgangId, String vorgangId, String uebergebenAn) {
     }
 
-    /** "Wartende Anforderung fortsetzen". */
-    public record UnterlagenAnfrage(String dokumentId, String dokumentart, String leistungsart) {
-    }
-
-    /**
-     * @param anforderungFortgesetzt eine wartende Anforderung wurde getroffen
-     * @param anforderungLaeuft      nicht getroffen, aber fuer den Vorgang laeuft noch eine Anforderung
-     *                               (z. B. gerade beim Erinnern) - der Eingang versucht es spaeter erneut
-     */
-    public record UnterlagenAntwort(boolean anforderungFortgesetzt, boolean anforderungLaeuft) {
-    }
-
     /** T1_InformationAnfordern, "Anforderung ... erzeugen". */
     public record AnforderungAnfrage(String vorgangId, String pflegehaushaltId, String dokumentId,
                                      String fehlendeInfo, String anforderungZweck, String anforderungFrist) {
     }
 
-    public record AnforderungAntwort(String anforderungId, String zustand) {
+    /**
+     * @param anforderungZweck Zweck fuer die Kundin oder den Kunden (Standardtext, wenn keiner angegeben war)
+     * @param anforderungFrist Frist der Anforderung (ISO-8601-Dauer)
+     */
+    public record AnforderungAntwort(String anforderungId, String zustand, String anforderungZweck,
+                                     String anforderungFrist) {
     }
 
     /** "Anforderung als erfuellt vermerken" / "Nichtbeschaffbarkeit dokumentieren". */

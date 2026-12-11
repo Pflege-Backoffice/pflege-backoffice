@@ -16,16 +16,22 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_DokumentdatenErkennen` | Erkennung asynchron über Queue und Camel (E-T1-020, KI-Dienst `KiErkennung` mit Ollama) + Prüfaufgabe |
 | `T1_DokumentZuordnen` | Akte-Suche, Klärung, Dublettenprüfung |
 | `T1_InformationAnfordern` | Unterlagen beim Kunden anfordern, warten (Nachricht/Frist), erinnern |
-| `T1_KundenInformieren` | Platzhalter für Team 2 (simuliert, ohne REST) |
 | `T1_AbschlussgrundKundentext.dmn` | Abschlussgrund → verständlicher Text für den Kunden |
+| `T1_Nachrichtenrouting.dmn` | Routing-Tabelle: Nachricht → Empfänger-Queues (Vorlesung 07) |
 
-Die Vorgangsmodelle (z. B. `T1_RechnungErstattung`) fehlen noch. Bis dahin endet eine zugeordnete Rechnung im Eingang mit einem Incident („Erstattungsprozess nicht verfügbar“).
+Die Vorgangsmodelle (z. B. `T1_RechnungErstattung`) fehlen noch. Bis dahin landet die Nachricht
+`NeueRechnungZugeordnet` einer zugeordneten Rechnung in `team1.ausgang.fehler` („Erstattungsprozess nicht verfügbar“).
 
-## Service- und Sendeaufgaben rufen REST (E-008)
+## Integration aus den Modellen (E-008, Vorlesung 07)
 
-Jede Service- und Sendeaufgabe (außer im Team-2-Platzhalter) hat einen `http-connector`. Den JSON-Rumpf baut sie aus der Eingabe-Map `anfrage`
-(`${JSON(anfrage).toString()}`), Felder der Antwort liest sie mit `${S(response).prop('…')}`.
-Die Basisadresse ist `${team1Api.basisUrl}` (`pflege.team1.api-basis-url`).
+Die Modelle unterscheiden die Integrationsfälle aus Vorlesung 07. Übergänge in die Integration sind
+orange eingefärbt.
+
+**Serviceaufgaben (Fall 1)** rufen die eigene Team-1-API per `http-connector`. Den JSON-Rumpf bauen sie
+aus der Eingabe-Map `anfrage` (`${JSON(anfrage).toString()}`), die Antwort lesen sie mit
+`${S(response).prop('…')}`. Basisadresse: `${team1Api.basisUrl}` (`pflege.team1.api-basis-url`).
+Jeder Aufruf setzt `request-config` → `throw-http-error`: Ein Fehlerstatus lässt den Job scheitern,
+die Engine wiederholt ihn (`failedJobRetryTimeCycle`) und legt danach einen Vorfall an.
 
 | Aufgabe (Modell) | Aufruf |
 |---|---|
@@ -33,13 +39,43 @@ Die Basisadresse ist `${team1Api.basisUrl}` (`pflege.team1.api-basis-url`).
 | Kandidaten und Dubletten suchen (Zuordnen) | `POST …/eingaenge/{dokumentId}/zuordnung-suchen` |
 | Dokument dem Vorgang hinzufügen | `PUT …/eingaenge/{dokumentId}/vorgang` |
 | Nachweis ablegen | `PUT …/eingaenge/{dokumentId}/nachweis` |
-| Wartende Anforderung fortsetzen | `POST …/vorgaenge/{vorgangId}/unterlagen` (API: `correlateWithResult`) |
-| Zuordnung an alle Teams melden | `POST …/eingaenge/{dokumentId}/zuordnung-melden` → JMS-Topic `team1.dokumentenzuordnung` |
 | Eingang an Klärungsstelle (Eingangsfrist) | `PUT …/eingaenge/{dokumentId}/uebergabe` |
-| Endereignis „Rechnung zur Erstattung übergeben“ | `POST …/eingaenge/{dokumentId}/rechnung-uebergeben` (startet `T1_RechnungErstattung`) |
-| Erkennung beauftragen (Sendeaufgabe) | direkt in die JMS-Queue `team1.erkennungsauftrag`: `POST ${team1Broker.url}/team1.erkennungsauftrag?type=queue` (REST-Schnittstelle von ActiveMQ, Folie 09 S. 19–21) |
 | An Prüfstelle eskalieren | `POST …/aufgaben/eskalation` |
 | Anforderung erzeugen / erfüllt / nicht beschaffbar | `POST …/anforderungen`, `PUT …/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
+
+**Sendeaufgaben und das Nachrichten-Endereignis (Fall 2, keine Rückantwort)** legen ihre Nachricht
+direkt in eine JMS-Queue: `POST ${team1Broker.url}/team1_<Nachricht>?type=queue`, die REST-Schnittstelle
+von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
+
+| Element (Modell) | Queue |
+|---|---|
+| Wartende Anforderung fortsetzen (Eingang) | `team1_UnterlagenEingegangen` |
+| Dokumentenzuordnung melden (Eingang, 2×) | `team1_DokumentenzuordnungGemeldet` |
+| Kunden informieren / erinnern (Eingang 2×, Anfordern 2×) | `team1_KundeInformieren` |
+| Endereignis „Rechnung zur Erstattung übergeben“ | `team1_NeueRechnungZugeordnet` |
+| Erkennung beauftragen (Erkennen) | `team1.erkennungsauftrag` (Fall 3, Antwort über `team1.erkennungsergebnis`, siehe unten) |
+
+Camel (`team1/camel/Team1AusgangRouten`) liest diese Queues, fragt die Routing-Tabelle
+`T1_Nachrichtenrouting` nach den Empfängern und schreibt in je eine Queue
+`team1_<Nachricht>_<Empfänger>` (Recipient List). Team-1-Empfänger:
+
+- `…_akte`: hält das Ergebnis des Eingangs am Dokument und im Ereignisprotokoll fest (Datenbank).
+  Inhaltsbasiert: Ist das Dokument an die Klärungsstelle übergeben (`eingangErgebnis = UEBERGEBEN`),
+  geht es zusätzlich als XML-Datei nach `pflege.team1.klaerungsstelle.verzeichnis`.
+- `team1_UnterlagenEingegangen_team1`: korreliert an die wartende Anforderung. Wartet sie gerade nicht
+  (z. B. beim Erinnern), stellt Camel die Nachricht erneut zu (`pflege.team1.ausgang.wiederholungen`),
+  danach `team1.ausgang.fehler`.
+- `team1_NeueRechnungZugeordnet_team1`: vermerkt die Rechnung in der Akte und startet `T1_RechnungErstattung`.
+
+Die Queues `…_team2` und `…_team3` lesen Team 2 und 3.
+
+## Fristen und Grenzen
+
+Fristen und Grenzen (Eingangsfrist, Frist für eine neue Kopie, Erkennungsversuche usw.) setzt kein
+Listener mehr als Prozessvariable. Die Modelle lesen sie aus der Bean `team1Vorgaben`
+(`pflege.team1.vorgaben.*`, Standardwerte in `Team1Vorgaben`). Im Modell bleiben nur die Zähler der
+Schleifen (`bereitstellungAnzahl`, `erkennungVersuche`, `infoErinnerungen`) als Listener. Jedes Ende
+setzt sein Ergebnis am benannten Ereignis (`abschlussgrund`, `zuordnungsStatus`).
 
 ## Nachrichten von außen (Camel, `team1/camel/Team1Routen`)
 
@@ -55,6 +91,9 @@ Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Ac
 - `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` (Team 2/3) → ebenso
 - `UNTERLAGEN_NICHT_VORHANDEN` → `UnterlagenNichtVorhanden` an die wartende Anforderung
   (über `dokumentId` oder `bezugVorgangId`)
+
+Posteingang: Das Backoffice legt einen Scan als XML-Datei (Ereignis `DOKUMENT_EINGEGANGEN`) in
+`pflege.team1.posteingang.verzeichnis`; Camel wandelt sie in JSON und legt sie in `team1.eingang`.
 
 <!-- KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: Erkennung über Queue und Camel (E-T1-020) -->
 ## Dokumenterkennung (Camel, `team1/erkennung/ErkennungRouten`)

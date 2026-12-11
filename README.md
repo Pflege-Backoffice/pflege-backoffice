@@ -278,7 +278,8 @@ Merge-Konflikte klein. Neue Abhängigkeiten trägt ein Team in **seine** `pom.xm
 `shared/`, `app/` und die Eltern-`pom.xml` ändert nur der Integrationskreis.
 
 **BPMN-Modelle bearbeiten:** mit dem [Camunda Modeler](https://camunda.com/download/modeler/)
-(Typ „Camunda 7“). Service-Tasks rufen REST-Endpunkte per HTTP-Connector auf, statt Java-Delegates;
+(Typ „Camunda 7“). Service-Tasks rufen REST-Endpunkte per HTTP-Connector auf, Sendeaufgaben legen
+ihre Nachricht über die REST-Schnittstelle von ActiveMQ in eine Queue, statt Java-Delegates;
 Methodenaufrufe in Ausdrücken sind erlaubt (siehe E-008, Beispiel `team1-verwaltung/src/main/resources/bpmn/`).
 
 ## Entwicklungsumgebung einrichten

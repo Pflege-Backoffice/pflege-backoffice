@@ -20,6 +20,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import org.apache.camel.ConsumerTemplate;
 import org.apache.camel.ProducerTemplate;
 import org.awaitility.core.ConditionTimeoutException;
 import org.cibseven.bpm.engine.HistoryService;
@@ -34,6 +35,8 @@ import org.cibseven.bpm.model.bpmn.Bpmn;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -47,6 +50,7 @@ import static io.restassured.RestAssured.given;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
@@ -77,6 +81,9 @@ class Team1DokumenteingangTest {
     @Inject
     ProducerTemplate producer;
 
+    @Inject
+    ConsumerTemplate consumer;
+
     @Test
     void nachweisWirdImHaushaltAbgelegt() {
         String haushalt = haushaltAnlegen("Erika Muster");
@@ -93,12 +100,18 @@ class Team1DokumenteingangTest {
         taskService.complete(erfassen.getId(), daten("nachweis", true, 0L, "Erika Muster"));
 
         warteAufEnde(eingang, "EndAbschlussNachweis");
+        warte("Meldung in der Akte", () -> protokollEintraege(haushalt, Ereignistyp.DOKUMENTENZUORDNUNG_GEMELDET) == 1 ? true : null);
         Dokument d = dokument(dokumentId);
         assertEquals(Zuordnungsstatus.ZUGEORDNET, d.zuordnungsstatus);
         assertEquals(Dokumentart.NACHWEIS, d.dokumentart);
         assertEquals(haushalt, d.pflegehaushalt.pflegehaushaltId);
-        assertEquals(Boolean.TRUE, historischeVariable(eingang, "kundeInformiert"));
-        assertEquals(1L, protokollEintraege(haushalt, Ereignistyp.DOKUMENTENZUORDNUNG_GEMELDET));
+        // Sendeaufgaben -> Queue -> Routing-Tabelle -> Queues der Empfaenger
+        String anTeam2 = nachrichtFuer("team1_KundeInformieren_team2", dokumentId);
+        assertTrue(anTeam2.contains("\"anlass\":\"EINGANG_ABGESCHLOSSEN\""), anTeam2);
+        assertTrue(anTeam2.contains("\"abschlussgrund\":\"NACHWEIS_ABGELEGT\""), anTeam2);
+        String zuordnung = nachrichtFuer("team1_DokumentenzuordnungGemeldet_team3", dokumentId);
+        assertTrue(zuordnung.contains("\"ereignistyp\":\"DOKUMENTENZUORDNUNG_GEMELDET\""), zuordnung);
+        assertTrue(zuordnung.contains("\"eingangErgebnis\":\"NACHWEIS_ABGELEGT\""), zuordnung);
     }
 
     @Test
@@ -122,10 +135,10 @@ class Team1DokumenteingangTest {
             taskService.complete(warteAufErfassen(eingang).getId(), daten("rechnung", true, 12450L, "Max Beispiel"));
 
             warteAufEnde(eingang, "EndRechnung");
-            ProcessInstance vorgang = runtimeService.createProcessInstanceQuery()
+            ProcessInstance vorgang = warte("Rechnung erstatten gestartet", () -> runtimeService.createProcessInstanceQuery()
                     .processDefinitionKey("T1_RechnungErstattung")
                     .variableValueEquals("dokumentId", dokumentId)
-                    .singleResult();
+                    .singleResult());
             assertNotNull(vorgang, "Rechnung erstatten wurde gestartet");
             assertEquals(12450L, runtimeService.getVariable(vorgang.getId(), "betragCent"));
             assertEquals(haushalt, runtimeService.getVariable(vorgang.getId(), "pflegehaushaltId"));
@@ -136,7 +149,7 @@ class Team1DokumenteingangTest {
     }
 
     @Test
-    void unlesbaresDokumentOhneNeueKopieGehtAnDieKlaerungsstelle() {
+    void unlesbaresDokumentOhneNeueKopieGehtAnDieKlaerungsstelle() throws Exception {
         String haushalt = haushaltAnlegen("Paula Probe");
         String dokumentId = "DK-" + zufall();
         String eingang = eingangStarten(dokumentId, haushalt);
@@ -161,6 +174,11 @@ class Team1DokumenteingangTest {
 
         warteAufEnde(anforderung, "EndNicht");
         warteAufEnde(eingang, "EndAbschluss");
+        Path xml = Path.of("target/team1/klaerungsstelle", dokumentId + ".xml");
+        warte("XML-Datei fuer die Klaerungsstelle", () -> Files.exists(xml) ? true : null);
+        String inhalt = Files.readString(xml);
+        assertTrue(inhalt.contains("<ereignistyp>DOKUMENTENZUORDNUNG_GEMELDET</ereignistyp>"), inhalt);
+        assertTrue(inhalt.contains("<abschlussgrund>DOKUMENT_NICHT_LESBAR</abschlussgrund>"), inhalt);
         Dokument d = dokument(dokumentId);
         assertEquals(Zuordnungsstatus.UEBERGEBEN, d.zuordnungsstatus);
         assertEquals("DOKUMENT_NICHT_LESBAR", d.abschlussgrund);
@@ -246,7 +264,38 @@ class Team1DokumenteingangTest {
                 () -> Dokument.findeMitKennung(dokumentId).orElseThrow().vorgang.vorgangId));
     }
 
+    @Test
+    void posteingangAlsXmlDateiStartetDenEingang() throws Exception {
+        String haushalt = haushaltAnlegen("Petra Post");
+        String dokumentId = "DK-" + zufall();
+        Path ordner = Path.of("target/team1/posteingang");
+        Files.createDirectories(ordner);
+        Path tmp = Files.writeString(ordner.resolve(dokumentId + ".tmp"), """
+                <ereignis><ereignisId>ER-%s</ereignisId><ereignistyp>DOKUMENT_EINGEGANGEN</ereignistyp>
+                <zeitpunkt>%s</zeitpunkt><quelle>posteingang</quelle><pflegehaushaltId>%s</pflegehaushaltId>
+                <schemaVersion>1.0</schemaVersion>
+                <nutzdaten><dokumentId>%s</dokumentId><herkunft>Erfassung</herkunft><dateiname>brief.pdf</dateiname></nutzdaten>
+                </ereignis>
+                """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId));
+        Files.move(tmp, ordner.resolve(dokumentId + ".xml"));   // erst vollstaendig, dann sichtbar fuer Camel
+
+        String eingang = warte("Eingang " + dokumentId, () -> {
+            ProcessInstance pi = runtimeService.createProcessInstanceQuery()
+                    .processDefinitionKey("T1_Dokumenteingang").processInstanceBusinessKey(dokumentId).singleResult();
+            return pi == null ? null : pi.getId();
+        });
+        assertEquals("Erfassung", runtimeService.getVariable(eingang, "herkunft"));
+    }
+
     // ---------- Hilfen ----------
+
+    /** Liest die Nachricht zu einem Dokument aus einer Empfaenger-Queue (JMS-Selektor auf dokumentId). */
+    private String nachrichtFuer(String queue, String dokumentId) {
+        String body = consumer.receiveBody("activemq:queue:" + queue + "?selector=dokumentId='" + dokumentId + "'",
+                MAX_WARTEZEIT.toMillis(), String.class);
+        assertNotNull(body, "keine Nachricht fuer " + dokumentId + " in " + queue);
+        return body;
+    }
 
     private static String zufall() {
         return String.valueOf(ThreadLocalRandom.current().nextInt(100_000, 1_000_000));
@@ -320,11 +369,6 @@ class Team1DokumenteingangTest {
             fail("Zeitueberschreitung bei '" + was + "'. Fehlgeschlagene Jobs:\n - " + fehler);
             return null;
         }
-    }
-
-    private Object historischeVariable(String prozessinstanz, String name) {
-        return historyService.createHistoricVariableInstanceQuery()
-                .processInstanceId(prozessinstanz).variableName(name).singleResult().getValue();
     }
 
     private static Dokument dokument(String dokumentId) {

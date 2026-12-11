@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
+  Verantwortlich: @Johannes-01
+  Hauptautor: KI-generiert (Claude Code, Anthropic)
+  KI-GENERIERT START (Claude Code, Anthropic)
+-->
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="Definitions_T1_Nachrichtenrouting" name="Team 1 - Nachrichtenrouting" namespace="http://pflege-backoffice.example/team1">
+  <decision id="T1_Nachrichtenrouting" camunda:historyTimeToLive="180" name="Empfaenger einer Team-1-Nachricht">
+    <description>Routing-Tabelle (Vorlesung 07, Prozessgesteuerter Ansatz): Eine Sendeaufgabe legt ihre Nachricht in die Queue team1_&lt;Nachricht&gt;. Camel liest sie und schreibt sie in jede Queue, die diese Tabelle liefert. Je Tripel Sender, Nachricht, Empfaenger gibt es eine Queue team1_&lt;Nachricht&gt;_&lt;Empfaenger&gt;. Ein neuer Empfaenger braucht nur eine neue Zeile, keine Aenderung am Modell oder an der Route.</description>
+    <decisionTable id="DT_Nachrichtenrouting" hitPolicy="COLLECT">
+      <input id="In_Nachricht" label="Nachricht">
+        <inputExpression id="InExpr_Nachricht" typeRef="string"><text>nachricht</text></inputExpression>
+      </input>
+      <output id="Out_Queue" label="Empfaenger-Queue" name="empfaengerQueue" typeRef="string" />
+      <rule id="R_Zuordnung_Akte">
+        <description>Akte von Team 1: Ergebnis festhalten; uebergebene Dokumente gehen als XML an die Klaerungsstelle</description>
+        <inputEntry id="R_Zuordnung_Akte_I"><text>"DokumentenzuordnungGemeldet"</text></inputEntry>
+        <outputEntry id="R_Zuordnung_Akte_O"><text>"team1_DokumentenzuordnungGemeldet_akte"</text></outputEntry>
+      </rule>
+      <rule id="R_Zuordnung_Team2">
+        <inputEntry id="R_Zuordnung_Team2_I"><text>"DokumentenzuordnungGemeldet"</text></inputEntry>
+        <outputEntry id="R_Zuordnung_Team2_O"><text>"team1_DokumentenzuordnungGemeldet_team2"</text></outputEntry>
+      </rule>
+      <rule id="R_Zuordnung_Team3">
+        <inputEntry id="R_Zuordnung_Team3_I"><text>"DokumentenzuordnungGemeldet"</text></inputEntry>
+        <outputEntry id="R_Zuordnung_Team3_O"><text>"team1_DokumentenzuordnungGemeldet_team3"</text></outputEntry>
+      </rule>
+      <rule id="R_Kunde_Team2">
+        <description>Team 2 benachrichtigt die Kundin oder den Kunden</description>
+        <inputEntry id="R_Kunde_Team2_I"><text>"KundeInformieren"</text></inputEntry>
+        <outputEntry id="R_Kunde_Team2_O"><text>"team1_KundeInformieren_team2"</text></outputEntry>
+      </rule>
+      <rule id="R_Unterlagen_Team1">
+        <description>Wartende Anforderung eines Team-1-Vorgangs fortsetzen</description>
+        <inputEntry id="R_Unterlagen_Team1_I"><text>"UnterlagenEingegangen"</text></inputEntry>
+        <outputEntry id="R_Unterlagen_Team1_O"><text>"team1_UnterlagenEingegangen_team1"</text></outputEntry>
+      </rule>
+      <rule id="R_Rechnung_Team1">
+        <description>Vorgang Rechnung erstatten starten</description>
+        <inputEntry id="R_Rechnung_Team1_I"><text>"NeueRechnungZugeordnet"</text></inputEntry>
+        <outputEntry id="R_Rechnung_Team1_O"><text>"team1_NeueRechnungZugeordnet_team1"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_T1_Nachrichtenrouting">
+      <dmndi:DMNShape id="DMNShape_T1_Nachrichtenrouting" dmnElementRef="T1_Nachrichtenrouting">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
+<!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

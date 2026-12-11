@@ -24,30 +24,45 @@ alten ersetzt).
 
 ---
 
-### E-008: Service-Tasks rufen REST, Ausdrücke mit Methodenaufrufen erlaubt (ersetzt E-006)
+### E-008: Service-Tasks rufen REST, Sendeaufgaben legen in Queues, Ausdrücke mit Methodenaufrufen erlaubt (ersetzt E-006)
 
 - **Datum:** 2026-12-09
 - **Status:** vorgeschlagen von Team 1 (@Johannes-01), Bestätigung im Integrationskreis offen
 - **Entscheidung:**
-  1. Service- und Sendeaufgaben rufen aus dem BPMN heraus **HTTP-REST-Endpunkte** auf
-     (`camunda:connector`, `http-connector`), statt Java-Delegates. JSON-Nutzdaten werden mit Spin
-     gebaut und gelesen (`JSON(map)`, `S(response).prop('x')`).
+  1. Keine Java-Delegates hinter Aufgaben. Wir trennen nach den Integrationsfällen aus Vorlesung 07:
+     - **Serviceaufgaben** (eigener Dienst, Antwort nötig, Fall 1) rufen per `http-connector` die
+       eigene REST-API. JSON-Nutzdaten werden mit Spin gebaut und gelesen (`JSON(map)`,
+       `S(response).prop('x')`). Jeder Aufruf setzt `throw-http-error`: Ein Fehlerstatus lässt den Job
+       scheitern, die Engine wiederholt ihn und legt danach einen Vorfall an.
+     - **Sendeaufgaben und Nachrichten-Endereignisse** (keine Antwort, Fall 2/3) legen ihre Nachricht
+       per `http-connector` direkt in eine JMS-Queue, über die REST-Schnittstelle von ActiveMQ
+       (`/api/message/<queue>?type=queue`, Folie 09 S. 19–21). Dahinter liegt kein eigener Code.
+       Camel verteilt weiter; die Empfänger stehen in einer Routing-Tabelle (DMN), die Queues heißen
+       `<Sender>_<Nachricht>_<Empfänger>` (Vorlesung 07). Übergänge in die Integration sind im Modell
+       eingefärbt.
   2. Die Engine bekommt eine eigene Konfiguration `app/.../engine/PflegeEngineKonfiguration`
      (registriert Connect- und Spin-Plugin) mit einem eigenen EL-Resolver: CDI löst nur noch
      Bean-**Namen** auf, Methodenaufrufe in Ausdrücken (`${execution.setVariable(...)}`, `'a'.concat(b)`)
      übernimmt der normale `BeanELResolver`.
   3. Nachrichten korrelieren wir mit `correlateWithResult()`, nicht mit `correlateAllWithResult()`.
-- **Begründung:** Vorgabe des Dozenten: keine Java-Delegates hinter Service-Tasks, das BPMN spricht
-  REST an. Außerdem setzen die Modelle in Listenern und Bedingungen viele Prozessvariablen per
-  Ausdruck (`execution.setVariable`, `concat`). Das scheiterte bisher (Grund für E-006): Der
-  `CdiResolver` gibt jeden Methodenaufruf an `BeanManager.getELResolver()` weiter, den Quarkus (ArC)
-  nicht anbietet. Verworfen: diese Ausdrücke in Delegates verlagern (widerspricht der Vorgabe,
-  über 100 Stellen).
+- **Begründung:** Vorgabe des Dozenten: keine Java-Delegates hinter Service-Tasks, Fachprozess und
+  Integration strikt trennen, externe Systeme nicht direkt aus dem Modell aufrufen (Vorlesung 07,
+  Folien 26 und 30). Methodenaufrufe in Ausdrücken brauchen die Modelle trotzdem (Zähler der
+  Schleifen, `${team1Vorgaben.…}`, `${S(response).prop(…)}`). Das scheiterte bisher (Grund für E-006):
+  Der `CdiResolver` gibt jeden Methodenaufruf an `BeanManager.getELResolver()` weiter, den Quarkus
+  (ArC) nicht anbietet.
+- **Regeln für die Modelle (Team 1, nach dem Abgleich mit den Projektvorgaben):** Fachlogik steht nicht
+  in Listenern. Fristen und Grenzen kommen aus der Konfiguration (`team1Vorgaben`), Ergebnisse setzt
+  das benannte Ereignis (Ausgabe-Parameter) oder der Dienst, der sie ermittelt. In Listenern bleiben
+  nur die Zähler der Schleifen. Aufrufaktivitäten übergeben ihre Variablen einzeln (kein
+  `variables="all"`).
 - **Betroffene Teams:** alle (bestehende `delegateExpression="${bean}"` funktionieren weiter)
 - **Geprüft (lokal, 2026-12-09):** `mvn verify` grün; `Team1DokumenteingangTest` (6 Fälle: Nachweis,
   Rechnung, unlesbar + Meldung „nicht vorhanden“, neue Kopie mit gleicher Dokumentnummer per JMS,
   Fortsetzen mit `correlateWithResult`, Validierung dieser Meldung) und `HelloProzessTest` laufen mit
   der neuen Engine-Konfiguration. Alle Starts laufen dabei über REST → Queue → Camel.
+  Nach der Überarbeitung (2026-12-11): 7 Fälle, darunter Nachrichten in den Empfänger-Queues von
+  Team 2/3, die XML-Datei an die Klärungsstelle und ein Posteingang als XML-Datei.
 - **Offene Folgen:** Hello-Prozess bei Gelegenheit auf REST umstellen. Objektvariablen werden als
   JSON gespeichert (`defaultSerializationFormat`); bei Historie „full“ bleibt so je REST-Aufruf die
   Eingabe-Map `anfrage` (wenige hundert Byte) in `ACT_HI_VARINST`.

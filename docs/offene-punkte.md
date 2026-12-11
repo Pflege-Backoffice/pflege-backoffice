@@ -105,7 +105,9 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
   informiert wurde.
 - Zu entscheiden: Wer verschickt die Nachricht? Die Unterlagen widersprechen sich – mal Team 2
   (Kundenkontakt, Freigaben), mal Team 3 (Kontakt nach außen).
-- Intern bei Team 1 heißt dieser Schritt `T1_KundenInformieren` (BPMN-Teilprozess, derzeit simuliert).
+- Stand Team 1: Die Sendeaufgaben „Kunden informieren/erinnern“ legen die Nachricht in
+  `team1_KundeInformieren`; die Routing-Tabelle `T1_Nachrichtenrouting` schickt sie an
+  `team1_KundeInformieren_team2`. Ändert sich der Empfänger, ändert sich nur die Tabelle.
 - **Betroffene Teams:** Team 2, Team 3
 
 ## OP-011: Zusätzliche Ereignistypen für die Prozesse von Team 1
@@ -116,8 +118,8 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
   - `UNTERLAGEN_NICHT_VORHANDEN` – Kundenportal an Team 1: Der Kunde hat die angeforderten Unterlagen nicht.
   - `EINREICHUNG_ZURUECKGENOMMEN` – Rücknahme an die Gegenstelle, wenn der Kunde nach dem Versand abbricht.
 - Zu entscheiden: Format der Nutzdaten und Empfänger. **Betroffene Teams:** alle
-- Stand Team 1: `DOKUMENTENZUORDNUNG_GEMELDET` geht an das Topic `team1.dokumentenzuordnung`
-  (Nutzdaten `dokumentId`, `herkunft`, `eingangErgebnis`, `zuordnungsstatus`, `abschlussgrund`,
+- Stand Team 1: `DOKUMENTENZUORDNUNG_GEMELDET` geht über die Routing-Tabelle `T1_Nachrichtenrouting`
+  an die Queues `team1_DokumentenzuordnungGemeldet_team2` und `…_team3` (Nutzdaten `dokumentId`, `herkunft`, `eingangErgebnis`, `zuordnungsstatus`, `abschlussgrund`,
   `bezugVorgangId`, `vorgangId`, `uebergebenAn`); `UNTERLAGEN_NICHT_VORHANDEN` nimmt Team 1 auf der Queue
   `team1.eingang` an (Nutzdaten `dokumentId` oder `bezugVorgangId`, dazu `grund`); das Kundenportal
   schickt es über `POST /api/v1/team1/unterlagen-nicht-vorhanden`, der Endpunkt legt es in dieselbe Queue.

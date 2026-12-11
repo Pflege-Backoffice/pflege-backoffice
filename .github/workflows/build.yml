@@ -38,8 +38,11 @@ jobs:
         env:
           ACTIVEMQ_CONNECTION_USER: pflege
           ACTIVEMQ_CONNECTION_PASSWORD: pflege-dev
+          ACTIVEMQ_WEB_USER: admin
+          ACTIVEMQ_WEB_PASSWORD: konsole-dev
         ports:
           - 61616:61616
+          - 8161:8161
 
     steps:
       - uses: actions/checkout@v5

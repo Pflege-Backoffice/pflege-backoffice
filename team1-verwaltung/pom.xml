@@ -72,6 +72,11 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
         </dependency>
+        <!-- Klaerungsstelle (XML-Datei) und Posteingang (XML-Datei) -->
+        <dependency>
+            <groupId>org.apache.camel.quarkus</groupId>
+            <artifactId>camel-quarkus-file</artifactId>
+        </dependency>
         <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
 
         <dependency>

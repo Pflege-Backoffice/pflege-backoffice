@@ -30,8 +30,9 @@ public class ErkennungKorrelation {
         if (ergebnis.dokumentId() == null || ergebnis.erkennungStatus() == null) {
             throw new IllegalArgumentException("dokumentId und erkennungStatus sind Pflicht");
         }
+        String status = status(ergebnis.erkennungStatus());
         Map<String, Object> variablen = new HashMap<>();
-        variablen.put("erkennungStatus", ergebnis.erkennungStatus());
+        variablen.put("erkennungStatus", status);
         setzeWennVorhanden(variablen, "absender", ergebnis.absender());
         setzeWennVorhanden(variablen, "datum", ergebnis.datum());
         setzeWennVorhanden(variablen, "betragCent", ergebnis.betragCent());
@@ -40,13 +41,32 @@ public class ErkennungKorrelation {
         setzeWennVorhanden(variablen, "bezugsperson", ergebnis.bezugsperson());
         setzeWennVorhanden(variablen, "leistungsart", ergebnis.leistungsart());
         setzeWennVorhanden(variablen, "nachweisBeigefuegt", ergebnis.nachweisBeigefuegt());
-        setzeWennVorhanden(variablen, "erkennungHinweis", ergebnis.erkennungHinweis());
+        variablen.put("erkennungHinweis", hinweis(status, ergebnis.erkennungHinweis()));
 
         runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_ERKENNUNG_ABGESCHLOSSEN)
                 .processInstanceVariableEquals("dokumentId", ergebnis.dokumentId())
                 .setVariables(variablen)
                 .correlateWithResult();
         LOG.infof("Erkennungsergebnis %s fuer Dokument %s gemeldet", ergebnis.erkennungStatus(), ergebnis.dokumentId());
+    }
+
+    /** Unbekannte Werte gelten als NICHT_VERFUEGBAR (Vertrag des Zwischenereignisses). */
+    static String status(String erkennungStatus) {
+        return "VORSCHLAG".equals(erkennungStatus) || "NICHT_MASCHINENLESBAR".equals(erkennungStatus)
+                ? erkennungStatus : "NICHT_VERFUEGBAR";
+    }
+
+    /** Hinweis fuer die Pruefaufgabe; ein Vorschlag behaelt den Hinweis des KI-Dienstes. */
+    static String hinweis(String status, String hinweisDienst) {
+        return switch (status) {
+            case "VORSCHLAG" -> hinweisDienst == null || hinweisDienst.isBlank()
+                    ? "Vorschlag der automatischen Erkennung: alle Werte mit dem Dokument vergleichen. Unleserliche Angaben leer lassen."
+                    : hinweisDienst;
+            case "NICHT_MASCHINENLESBAR" -> "Die automatische Erkennung konnte das Dokument nicht lesen (z. B. handschriftlich"
+                    + " oder Foto ohne erkennbaren Text) - bitte manuell erfassen. Ist es auch fuer Sie nicht lesbar,"
+                    + " Frage nach der Lesbarkeit verneinen.";
+            default -> "Automatische Erkennung nicht verfuegbar - bitte alle Daten manuell aus dem Dokument erfassen.";
+        };
     }
 
     private static void setzeWennVorhanden(Map<String, Object> variablen, String name, Object wert) {

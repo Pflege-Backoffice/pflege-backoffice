@@ -14,6 +14,7 @@ import de.thi.pflegebackoffice.team1.prozess.DokumentEingangDienst;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.cibseven.bpm.engine.MismatchingMessageCorrelationException;
 import org.cibseven.bpm.engine.RuntimeService;
 import org.cibseven.bpm.engine.runtime.MessageCorrelationBuilder;
 import org.jboss.logging.Logger;
@@ -100,6 +101,42 @@ public class Team1Korrelation {
             nachricht.processInstanceVariableEquals("vorgangId", pflicht(e, "bezugVorgangId"));
         }
         nachricht.correlateWithResult();
+    }
+
+    /**
+     * Nachricht UnterlagenEingegangen aus der Sendeaufgabe "Wartende Anforderung fortsetzen": setzt die
+     * Anforderung des Vorgangs fort, die gerade am Nachrichten-Zwischenereignis wartet (genau eine,
+     * {@code correlateWithResult}). Laeuft fuer den Vorgang eine Anforderung, die gerade nicht wartet
+     * (z. B. waehrend der Erinnerung), wirft die Methode {@link AnforderungWartetNicht}; Camel stellt die
+     * Nachricht dann spaeter erneut zu. Laeuft keine, gibt es nichts fortzusetzen.
+     */
+    public void unterlagenEingegangen(Map<String, Object> nachricht) {
+        String vorgangId = String.valueOf(nachricht.get("vorgangId"));
+        try {
+            runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_UNTERLAGEN_EINGEGANGEN)
+                    .processInstanceVariableEquals("vorgangId", vorgangId)
+                    .setVariable("nachgereichteDokumentId", nachricht.get("dokumentId"))
+                    .setVariable("nachgereichteDokumentart", nachricht.get("dokumentart"))
+                    .setVariable("nachgereichteLeistungsart", nachricht.get("leistungsart"))
+                    .correlateWithResult();
+        } catch (MismatchingMessageCorrelationException e) {
+            long laufend = runtimeService.createProcessInstanceQuery()
+                    .processDefinitionKey(Team1Konstanten.PROZESS_INFORMATION_ANFORDERN)
+                    .variableValueEquals("vorgangId", vorgangId)
+                    .count();
+            if (laufend > 0) {
+                throw new AnforderungWartetNicht("Anforderung fuer " + vorgangId + " wartet gerade nicht");
+            }
+            LOG.infof("Fuer %s wartet keine Anforderung - Dokument %s liegt nur in der Akte",
+                    vorgangId, nachricht.get("dokumentId"));
+        }
+    }
+
+    /** Eine Anforderung laeuft, wartet aber gerade nicht auf Unterlagen: spaeter erneut zustellen. */
+    public static class AnforderungWartetNicht extends RuntimeException {
+        public AnforderungWartetNicht(String nachricht) {
+            super(nachricht);
+        }
     }
 
     /** Akzeptiert den Konstantennamen (TEAM2) und den BPMN-Wert (Team2). */
