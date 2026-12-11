@@ -98,7 +98,7 @@ Der erste Start lädt alle Abhängigkeiten und dauert einige Minuten. Danach:
 | OpenAPI-Beschreibung | <http://localhost:8080/q/openapi> |
 | Quarkus Dev UI | <http://localhost:8080/q/dev-ui> |
 | Health-Check | <http://localhost:8080/q/health> |
-| ActiveMQ-Konsole (Queues ansehen) | <http://localhost:8161/admin> (Zugang aus `.env`: `admin` / `admin-dev`) |
+| ActiveMQ-Konsole (Queues ansehen) | <http://localhost:8161/admin> (Zugang aus `.env`: `admin` / `konsole-dev`) |
 | MySQL | `localhost:3307`, Datenbank `pflege_backoffice` (Zugang aus `.env`) |
 | phpMyAdmin (Tabellen ansehen, optional) | <http://localhost:8091> (nur mit `--profile db`, siehe unten) |
 
@@ -278,7 +278,8 @@ Merge-Konflikte klein. Neue Abhängigkeiten trägt ein Team in **seine** `pom.xm
 `shared/`, `app/` und die Eltern-`pom.xml` ändert nur der Integrationskreis.
 
 **BPMN-Modelle bearbeiten:** mit dem [Camunda Modeler](https://camunda.com/download/modeler/)
-(Typ „Camunda 7“). Service-Tasks rufen REST-Endpunkte per HTTP-Connector auf, statt Java-Delegates;
+(Typ „Camunda 7“). Service-Tasks rufen REST-Endpunkte per HTTP-Connector auf, Sendeaufgaben legen
+ihre Nachricht über die REST-Schnittstelle von ActiveMQ in eine Queue, statt Java-Delegates;
 Methodenaufrufe in Ausdrücken sind erlaubt (siehe E-008, Beispiel `team1-verwaltung/src/main/resources/bpmn/`).
 
 ## Entwicklungsumgebung einrichten

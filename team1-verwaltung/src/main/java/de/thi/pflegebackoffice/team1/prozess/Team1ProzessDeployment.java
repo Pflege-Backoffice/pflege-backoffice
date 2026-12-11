@@ -27,7 +27,7 @@ public class Team1ProzessDeployment {
             .addClasspathResource("bpmn/T1_DokumentdatenErkennen.bpmn")
             .addClasspathResource("bpmn/T1_DokumentZuordnen.bpmn")
             .addClasspathResource("bpmn/T1_InformationAnfordern.bpmn")
-            .addClasspathResource("bpmn/T1_KundenInformieren.bpmn")
+            .addClasspathResource("bpmn/T1_Nachrichtenrouting.dmn")
             .addClasspathResource("bpmn/T1_AbschlussgrundKundentext.dmn")
             // KI-GENERIERT ENDE (Claude Code, Anthropic)
             .deploy();

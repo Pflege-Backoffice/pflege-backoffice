@@ -97,6 +97,8 @@ Eine MySQL-Datenbank `pflege_backoffice` (Entscheidung E-004):
   per `http-connector` auf; `delegateExpression="${bean}"` funktioniert weiterhin.
 - **Dokumenteingang Team 1:** Oberflächen → REST (`202`) → Queue `team1.eingang` → Camel → Prozess;
   andere Teams schicken direkt in die Queue. Ablauf: [team1-dokumenteingang-ablauf.md](team1-dokumenteingang-ablauf.md).
+- **Ausgehende Nachrichten Team 1:** Sendeaufgabe → ActiveMQ-REST → Queue `team1_<Nachricht>` → Camel
+  (Routing-Tabelle `T1_Nachrichtenrouting`) → `team1_<Nachricht>_<Empfänger>` (E-008).
 - **MySQL-Isolationsstufe:** die Engine verlangt `READ_COMMITTED` (in `application.properties` gesetzt).
 - **Prozessmodelle deployen:** je Team eine Klasse wie `HelloProzessDeployment`
   (beobachtet `CamundaEngineStartupEvent`).

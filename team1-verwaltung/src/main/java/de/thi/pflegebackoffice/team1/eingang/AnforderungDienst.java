@@ -41,6 +41,7 @@ public class AnforderungDienst {
     @Transactional
     public AnforderungAntwort anfordern(AnforderungAnfrage a) {
         String anforderungId = Kennungen.neueKorrelationsId();
+        String zweck = leer(a.anforderungZweck()) ? STANDARD_ZWECK : a.anforderungZweck();
         Optional<Vorgang> vorgang = AkteSuche.offenerTeam1Vorgang(a.vorgangId());
         vorgang.ifPresent(v -> {
             v.zustandSetzen(Vorgangszustand.WARTET_AUF_KUNDE);
@@ -54,12 +55,13 @@ public class AnforderungDienst {
             nutzdaten.put("anforderungId", anforderungId);
             nutzdaten.put("dokumentId", a.dokumentId());
             nutzdaten.put("fehlendeInfo", a.fehlendeInfo());
-            nutzdaten.put("zweck", leer(a.anforderungZweck()) ? STANDARD_ZWECK : a.anforderungZweck());
+            nutzdaten.put("zweck", zweck);
             nutzdaten.put("frist", a.anforderungFrist());
             Ereignisprotokoll.ausEreignis(Ereignis.neu(Ereignistyp.UNTERLAGEN_FEHLEN, Team1Konstanten.QUELLE,
                     haushaltId, vorgang.map(v -> v.vorgangId).orElse(null), anforderungId, nutzdaten)).persist();
         }
-        return new AnforderungAntwort(anforderungId, Vorgangszustand.WARTET_AUF_KUNDE.name());
+        return new AnforderungAntwort(anforderungId, Vorgangszustand.WARTET_AUF_KUNDE.name(), zweck,
+                a.anforderungFrist());
     }
 
     @Transactional
@@ -77,7 +79,8 @@ public class AnforderungDienst {
         AkteSuche.offenerTeam1Vorgang(a.vorgangId()).ifPresent(v -> {
             v.zustandSetzen(Vorgangszustand.KLAERUNG_ERFORDERLICH);
             v.offeneKundenaufgabe = null;
-            v.naechsteAktion = "Backoffice: Unterlagen nicht beschaffbar - " + a.grund();
+            v.naechsteAktion = "Backoffice: Unterlagen nicht beschaffbar - "
+                    + (leer(a.grund()) ? "Frist und Erinnerungen ohne Eingang abgelaufen" : "Kunde: " + a.grund());
         });
         return Vorgangszustand.KLAERUNG_ERFORDERLICH.name();
     }

@@ -6,13 +6,9 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.eingang;
 
-import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
-import de.thi.pflegebackoffice.team1.Team1Konstanten;
-import de.thi.pflegebackoffice.team1.camel.EreignisVersand;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.AnforderungAbschlussAnfrage;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.AnforderungAnfrage;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.AnforderungAntwort;
-import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.DokumentenzuordnungGemeldet;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.ErfassenAnfrage;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.ErfassenAntwort;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.Erledigt;
@@ -22,10 +18,7 @@ import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.SuchenAnfrage;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.SuchenAntwort;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.UebergabeAnfrage;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.UebergabeAntwort;
-import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.UnterlagenAnfrage;
-import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.UnterlagenAntwort;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.VorgangAnhaengenAnfrage;
-import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.ZuordnungMeldenAnfrage;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.ZustandAntwort;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -40,7 +33,6 @@ import org.cibseven.bpm.engine.task.Task;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import java.util.Map;
 
 /**
  * Prozessschritte von Team 1 als REST-Endpunkte. Aufgerufen werden sie aus den BPMN-Modellen per
@@ -58,9 +50,6 @@ public class EingangRessource {
 
     @Inject
     AnforderungDienst anforderung;
-
-    @Inject
-    EreignisVersand versand;
 
     @Inject
     TaskService taskService;
@@ -100,32 +89,6 @@ public class EingangRessource {
     @Operation(summary = "Eingang an die Klaerungsstelle uebergeben")
     public UebergabeAntwort uebergeben(@PathParam("dokumentId") String dokumentId, UebergabeAnfrage anfrage) {
         return new UebergabeAntwort(eingang.uebergeben(dokumentId, anfrage.abschlussgrund()));
-    }
-
-    @POST
-    @Path("/eingaenge/{dokumentId}/zuordnung-melden")
-    @Operation(summary = "Ergebnis festhalten und DOKUMENTENZUORDNUNG_GEMELDET an alle Teams senden")
-    public Erledigt zuordnungMelden(@PathParam("dokumentId") String dokumentId, ZuordnungMeldenAnfrage anfrage) {
-        Ereignis<DokumentenzuordnungGemeldet> ereignis = eingang.zuordnungFesthalten(dokumentId, anfrage);
-        versand.senden(Team1Konstanten.TOPIC_DOKUMENTENZUORDNUNG, ereignis);
-        return Erledigt.JA;
-    }
-
-    @POST
-    @Path("/eingaenge/{dokumentId}/rechnung-uebergeben")
-    @Operation(summary = "Zugeordnete Rechnung an den Vorgang Rechnung erstatten uebergeben",
-            description = "Startet T1_RechnungErstattung ueber die Nachricht NeueRechnungZugeordnet; "
-                    + "die Prozessvariablen kommen als JSON-Objekt.")
-    public Map<String, Object> rechnungUebergeben(@PathParam("dokumentId") String dokumentId,
-                                                  Map<String, Object> variablen) {
-        return Map.of("prozessinstanzId", eingang.rechnungUebergeben(dokumentId, variablen));
-    }
-
-    @POST
-    @Path("/vorgaenge/{vorgangId}/unterlagen")
-    @Operation(summary = "Nachgereichte Unterlage an die wartende Anforderung des Vorgangs melden")
-    public UnterlagenAntwort unterlagenNachreichen(@PathParam("vorgangId") String vorgangId, UnterlagenAnfrage anfrage) {
-        return eingang.unterlagenNachreichen(vorgangId, anfrage);
     }
 
     @POST

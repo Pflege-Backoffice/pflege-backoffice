@@ -467,7 +467,8 @@ Hello-Prozess löschen wir vermutlich später ganz.
   Ergebnis raus) in derselben Prozess-Engine, keine Ereignisse zwischen Modulen. Darum stehen sie
   hier weder als Objekt noch als Ereignis. Ihre Ergebnisse speichert Team 1 in der `Einreichung`
   (`freigabe`, `versandStatus`, `ruecknahmeStatus`) und in der `Rueckmeldung` (`antwortTyp`,
-  `nachfassAnzahl`). Die Prozess-Keys (`T1_Kundenentscheidung`, `T1_KundenInformieren`,
+  `nachfassAnzahl`). Die Prozess-Keys (`T1_Kundenentscheidung`, `T1_KundenInformieren` (im Dokumenteingang bereits
+  ersetzt durch die Nachricht `KundeInformieren` an Team 2),
   `T1_GegenstelleKontaktieren`, `T1_AufAntwortWarten`) und ihre Ein- und Ausgaben stimmt Team 1 direkt
   mit Team 2 bzw. Team 3 ab. Einzige Stelle mit echter Nachricht: Im Versandbaustein geht die
   Einreichung per JMS an die Pflegekasse; wer diese Queue und das Camel-Routing baut, ist noch offen.

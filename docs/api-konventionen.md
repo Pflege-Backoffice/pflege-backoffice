@@ -112,7 +112,9 @@ Antwort (`Content-Type: application/problem+json`):
 ## 5. JMS-Konventionen
 
 - Queue-Namen: `<bereich>.<nachricht>`, z. B. `hello.anfrage`, `material.bestellung`, `team1.eingang`.
-- Nachrichten an alle Teams über ein Topic mit demselben Schema, z. B. `team1.dokumentenzuordnung`.
+- Ausgehende Nachrichten aus Prozessen: eine Queue je Empfänger, `<Sender>_<Nachricht>_<Empfänger>`
+  (Vorlesung 07), z. B. `team1_DokumentenzuordnungGemeldet_team2`. Welche Empfänger eine Nachricht
+  bekommt, steht in einer Routing-Tabelle (DMN), nicht im Code (Beispiel: `T1_Nachrichtenrouting`).
 - Fehler-Queue je Eingangs-Queue: `<queue>.fehler`.
 - Systeme und Module schicken Ereignisse direkt in die Queue. Oberflächen (z. B. Kundenportal), die kein
   JMS sprechen, rufen einen REST-Endpunkt auf: Er prüft das Ereignis, legt es in dieselbe Queue und

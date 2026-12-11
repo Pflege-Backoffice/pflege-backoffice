@@ -26,10 +26,7 @@ import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.ErfassenAntwort;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.NachweisAnfrage;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.SuchenAnfrage;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.SuchenAntwort;
-import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.UnterlagenAnfrage;
-import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.UnterlagenAntwort;
 import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.VorgangAnhaengenAnfrage;
-import de.thi.pflegebackoffice.team1.eingang.EingangNachrichten.ZuordnungMeldenAnfrage;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -171,87 +168,93 @@ public class EingangDienst {
     }
 
     /**
-     * Haelt das Ergebnis des Eingangs am Dokument fest und baut das Ereignis DOKUMENTENZUORDNUNG_GEMELDET.
-     * Gesendet wird es vom Aufrufer erst nach dem Commit.
+     * Datentransformation fuer die Route der Sendeaufgabe "Dokumentenzuordnung melden": Fachnachricht aus
+     * dem Modell (dokumentId, abschlussgrund, herkunft, pflegehaushaltId, bezugVorgangId,
+     * bestehenderVorgangId) -> gemeinsames Ereignis DOKUMENTENZUORDNUNG_GEMELDET. Das Eingangsergebnis
+     * folgt aus dem Abschlussgrund. Liest und schreibt die Akte nicht.
+     */
+    public Ereignis<DokumentenzuordnungGemeldet> zuordnungAlsEreignis(Map<String, Object> nachricht) {
+        String dokumentId = text(nachricht, "dokumentId");
+        String abschlussgrund = text(nachricht, "abschlussgrund");
+        String ergebnis = eingangErgebnis(abschlussgrund);
+        String vorgangId = "BESTEHENDER_VORGANG".equals(ergebnis) ? text(nachricht, "bestehenderVorgangId") : null;
+        return Ereignis.neu(Ereignistyp.DOKUMENTENZUORDNUNG_GEMELDET, Team1Konstanten.QUELLE,
+                text(nachricht, "pflegehaushaltId"), vorgangId, dokumentId,
+                new DokumentenzuordnungGemeldet(dokumentId, text(nachricht, "herkunft"), ergebnis,
+                        zuordnungsstatus(ergebnis).name(), abschlussgrund, text(nachricht, "bezugVorgangId"),
+                        vorgangId, "UEBERGEBEN".equals(ergebnis) ? Team1Konstanten.KLAERUNGSSTELLE : null));
+    }
+
+    /**
+     * Haelt das Ergebnis des Eingangs am Dokument fest und schreibt das Ereignis ins Ereignisprotokoll
+     * des Haushalts. Ein schon protokolliertes Ereignis wird uebersprungen (erneute Zustellung).
      */
     @Transactional
-    public Ereignis<DokumentenzuordnungGemeldet> zuordnungFesthalten(String dokumentId, ZuordnungMeldenAnfrage a) {
-        Dokument d = AkteSuche.dokument(dokumentId);
-        AkteSuche.haushalt(a.pflegehaushaltId()).ifPresent(h -> d.pflegehaushalt = h);
-        switch (oderLeer(a.eingangErgebnis())) {
-            case "NACHWEIS_ABGELEGT" -> d.zuordnungsstatus = Zuordnungsstatus.ZUGEORDNET;
-            case "BESTEHENDER_VORGANG" -> d.zuordnungsstatus = Zuordnungsstatus.BESTEHENDER_VORGANG;
-            case "VERWORFEN" -> d.zuordnungsstatus = Zuordnungsstatus.VERWORFEN;
-            default -> d.zuordnungsstatus = Zuordnungsstatus.UEBERGEBEN;
+    public Ereignis<?> zuordnungFesthalten(Ereignis<?> ereignis) {
+        if (Ereignisprotokoll.istBekannt(ereignis.ereignisId())) {
+            return ereignis;
         }
-        d.abschlussgrund = leer(a.abschlussgrund()) ? null : a.abschlussgrund();
-
-        String haushaltId = d.pflegehaushalt == null ? null : d.pflegehaushalt.pflegehaushaltId;
-        String vorgangId = d.vorgang == null ? null : d.vorgang.vorgangId;
-        Ereignis<DokumentenzuordnungGemeldet> ereignis = Ereignis.neu(Ereignistyp.DOKUMENTENZUORDNUNG_GEMELDET,
-                Team1Konstanten.QUELLE, haushaltId, vorgangId, null,
-                new DokumentenzuordnungGemeldet(dokumentId, d.herkunft.wert(), a.eingangErgebnis(),
-                        d.zuordnungsstatus.name(), d.abschlussgrund, leer(a.bezugVorgangId()) ? null : a.bezugVorgangId(),
-                        vorgangId, leer(a.uebergebenAn()) ? null : a.uebergebenAn()));
-        if (haushaltId != null) {
+        String dokumentId = String.valueOf(ereignis.nutzdatenFeld("dokumentId"));
+        Dokument d = AkteSuche.dokument(dokumentId);
+        AkteSuche.haushalt(ereignis.pflegehaushaltId()).ifPresent(h -> d.pflegehaushalt = h);
+        d.zuordnungsstatus = zuordnungsstatus(String.valueOf(ereignis.nutzdatenFeld("eingangErgebnis")));
+        Object grund = ereignis.nutzdatenFeld("abschlussgrund");
+        d.abschlussgrund = grund == null || grund.toString().isBlank() ? null : grund.toString();
+        if (d.pflegehaushalt != null) {
             Ereignisprotokoll.ausEreignis(ereignis).persist();
         }
         return ereignis;
     }
 
-    /**
-     * Uebergibt eine zugeordnete Rechnung an T1_RechnungErstattung (Startnachricht NeueRechnungZugeordnet).
-     * Wird der Schritt wiederholt (Job-Retry), startet kein zweiter Vorgang.
-     *
-     * @return Prozessinstanz von T1_RechnungErstattung, leer bei Wiederholung
-     */
-    @Transactional
-    public String rechnungUebergeben(String dokumentId, Map<String, Object> variablen) {
-        Dokument d = AkteSuche.dokument(dokumentId);
-        if (d.zuordnungsstatus == Zuordnungsstatus.ZUGEORDNET && d.dokumentart == Dokumentart.RECHNUNG) {
-            LOG.infof("Rechnung %s wurde bereits uebergeben - kein zweiter Vorgang", dokumentId);
-            return "";
-        }
-        d.dokumentart = Dokumentart.RECHNUNG;
-        d.zuordnungsstatus = Zuordnungsstatus.ZUGEORDNET;
-        Object haushaltId = variablen.get("pflegehaushaltId");
-        AkteSuche.haushalt(haushaltId == null ? null : haushaltId.toString()).ifPresent(h -> d.pflegehaushalt = h);
+    /** Ergebnis des Eingangs (fuer die anderen Teams) aus dem Abschlussgrund des Modells. */
+    static String eingangErgebnis(String abschlussgrund) {
+        return switch (oderLeer(abschlussgrund)) {
+            case "NACHWEIS_ABGELEGT" -> "NACHWEIS_ABGELEGT";
+            case "DEM_BESTEHENDEN_VORGANG_ZUGEORDNET" -> "BESTEHENDER_VORGANG";
+            case "DUBLETTE_VERWORFEN" -> "VERWORFEN";
+            default -> "UEBERGEBEN";
+        };
+    }
 
-        Map<String, Object> werte = new HashMap<>();
-        variablen.forEach((name, wert) -> werte.put(name, wert instanceof Integer i ? Long.valueOf(i) : wert));
-        werte.put("dokumentId", dokumentId);
-        try {
-            return runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_NEUE_RECHNUNG)
-                    .setVariables(werte)
-                    .correlateWithResult()
-                    .getProcessInstance().getId();
-        } catch (MismatchingMessageCorrelationException e) {
-            throw new FachlicherFehler(409, "kein-erstattungsprozess", "Erstattungsprozess nicht verfuegbar",
-                    "Kein Prozess startet mit " + Team1Konstanten.NACHRICHT_NEUE_RECHNUNG + " (T1_RechnungErstattung deployt?).");
-        }
+    private static Zuordnungsstatus zuordnungsstatus(String eingangErgebnis) {
+        return switch (oderLeer(eingangErgebnis)) {
+            case "NACHWEIS_ABGELEGT" -> Zuordnungsstatus.ZUGEORDNET;
+            case "BESTEHENDER_VORGANG" -> Zuordnungsstatus.BESTEHENDER_VORGANG;
+            case "VERWORFEN" -> Zuordnungsstatus.VERWORFEN;
+            default -> Zuordnungsstatus.UEBERGEBEN;
+        };
+    }
+
+    private static String text(Map<String, Object> nachricht, String feld) {
+        Object wert = nachricht.get(feld);
+        return wert == null || wert.toString().isBlank() ? null : wert.toString();
     }
 
     /**
-     * Setzt eine wartende Anforderung des Vorgangs fort (Nachricht UnterlagenEingegangen). Nur eine Instanz
-     * darf passen ({@code correlateWithResult}); passt keine oder passen mehrere, meldet die Antwort das,
-     * und der Eingang entscheidet selbst (erneut versuchen oder an die Klaerungsstelle).
+     * Nachricht NeueRechnungZugeordnet aus dem Nachrichten-Endereignis "Rechnung zur Erstattung uebergeben":
+     * vermerkt die Rechnung in der Akte und startet T1_RechnungErstattung mit den Daten der Nachricht.
+     * Wird die Nachricht erneut zugestellt, startet kein zweiter Vorgang.
      */
-    public UnterlagenAntwort unterlagenNachreichen(String vorgangId, UnterlagenAnfrage a) {
+    @Transactional
+    public void rechnungUebergeben(Map<String, Object> nachricht) {
+        String dokumentId = text(nachricht, "dokumentId");
+        Dokument d = AkteSuche.dokument(dokumentId);
+        if (d.zuordnungsstatus == Zuordnungsstatus.ZUGEORDNET && d.dokumentart == Dokumentart.RECHNUNG) {
+            LOG.infof("Rechnung %s wurde bereits uebergeben - kein zweiter Vorgang", dokumentId);
+            return;
+        }
+        d.dokumentart = Dokumentart.RECHNUNG;
+        d.zuordnungsstatus = Zuordnungsstatus.ZUGEORDNET;
+        AkteSuche.haushalt(text(nachricht, "pflegehaushaltId")).ifPresent(h -> d.pflegehaushalt = h);
+        Map<String, Object> variablen = new HashMap<>();
+        nachricht.forEach((name, wert) -> variablen.put(name, wert instanceof Integer i ? Long.valueOf(i) : wert));
         try {
-            runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_UNTERLAGEN_EINGEGANGEN)
-                    .processInstanceVariableEquals("vorgangId", vorgangId)
-                    .setVariable("nachgereichteDokumentId", a.dokumentId())
-                    .setVariable("nachgereichteDokumentart", a.dokumentart())
-                    .setVariable("nachgereichteLeistungsart", a.leistungsart())
+            runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_NEUE_RECHNUNG)
+                    .setVariables(variablen)
                     .correlateWithResult();
-            return new UnterlagenAntwort(true, false);
         } catch (MismatchingMessageCorrelationException e) {
-            long laufend = runtimeService.createProcessInstanceQuery()
-                    .processDefinitionKey(Team1Konstanten.PROZESS_INFORMATION_ANFORDERN)
-                    .variableValueEquals("vorgangId", vorgangId)
-                    .count();
-            LOG.infof("Keine eindeutig wartende Anforderung fuer %s (%d laufend): %s", vorgangId, laufend, e.getMessage());
-            return new UnterlagenAntwort(false, laufend > 0);
+            throw new FachlicherFehler(409, "kein-erstattungsprozess", "Erstattungsprozess nicht verfuegbar",
+                    "Kein Prozess startet mit " + Team1Konstanten.NACHRICHT_NEUE_RECHNUNG + " (T1_RechnungErstattung deployt?).");
         }
     }
 }

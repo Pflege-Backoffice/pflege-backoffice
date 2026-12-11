@@ -30,11 +30,29 @@ public final class Team1Konstanten {
     public static final String QUEUE_EINGANG = "activemq:queue:team1.eingang";
     /** JMS: Nachrichten, die keinem Prozess zugeordnet werden konnten oder ungueltig sind. */
     public static final String QUEUE_EINGANG_FEHLER = "activemq:queue:team1.eingang.fehler";
-    /** JMS-Topic: Team 1 meldet allen, was aus einem Dokument geworden ist (OP-011). */
-    public static final String TOPIC_DOKUMENTENZUORDNUNG = "activemq:topic:team1.dokumentenzuordnung";
+    /** JMS: Fehler beim Weiterleiten der Nachrichten aus den Sendeaufgaben. */
+    public static final String QUEUE_AUSGANG_FEHLER = "activemq:queue:team1.ausgang.fehler";
 
-    /** External-Task-Topic der Dokumenterkennung (T1_DokumentdatenErkennen). */
-    public static final String TOPIC_DOKUMENTERKENNUNG = "dokumenterkennung";
+    /**
+     * Nachrichten, die die Sendeaufgaben der Modelle in die Queue {@code team1_<Nachricht>} legen. Camel
+     * verteilt sie nach der Routing-Tabelle T1_Nachrichtenrouting auf {@code team1_<Nachricht>_<Empfaenger>}.
+     */
+    public static final String AUSGANG_DOKUMENTENZUORDNUNG = "DokumentenzuordnungGemeldet";
+    public static final String AUSGANG_KUNDE_INFORMIEREN = "KundeInformieren";
+    public static final String AUSGANG_UNTERLAGEN_EINGEGANGEN = NACHRICHT_UNTERLAGEN_EINGEGANGEN;
+    public static final String AUSGANG_NEUE_RECHNUNG = NACHRICHT_NEUE_RECHNUNG;
+
+    /** Routing-Tabelle fuer die Nachrichten aus den Sendeaufgaben. */
+    public static final String DMN_NACHRICHTENROUTING = "T1_Nachrichtenrouting";
+
+    // KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: Erkennung ueber Queue und Camel (E-T1-020)
+    /** Zwischenereignis T1_DokumentdatenErkennen. */
+    public static final String NACHRICHT_ERKENNUNG_ABGESCHLOSSEN = "ErkennungAbgeschlossen";
+    /** JMS: Auftraege an den KI-Dienst. */
+    public static final String QUEUE_ERKENNUNGSAUFTRAG = "activemq:queue:team1.erkennungsauftrag";
+    /** JMS: Ergebnisse des KI-Dienstes. */
+    public static final String QUEUE_ERKENNUNGSERGEBNIS = "activemq:queue:team1.erkennungsergebnis";
+    // KI-GENERIERT ENDE (Claude Code, Anthropic)
 
     public static final String KLAERUNGSSTELLE = "Klaerungsstelle Pflege-Backoffice";
 
