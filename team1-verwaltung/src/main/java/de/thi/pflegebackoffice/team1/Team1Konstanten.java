@@ -2,6 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1;
@@ -39,7 +40,6 @@ public final class Team1Konstanten {
      */
     public static final String AUSGANG_DOKUMENTENZUORDNUNG = "DokumentenzuordnungGemeldet";
     public static final String AUSGANG_KUNDE_INFORMIEREN = "KundeInformieren";
-    public static final String AUSGANG_UNTERLAGEN_EINGEGANGEN = NACHRICHT_UNTERLAGEN_EINGEGANGEN;
     public static final String AUSGANG_NEUE_RECHNUNG = NACHRICHT_NEUE_RECHNUNG;
 
     /** Routing-Tabelle fuer die Nachrichten aus den Sendeaufgaben. */

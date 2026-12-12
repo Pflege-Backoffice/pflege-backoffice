@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – aus eingang/ nach akte/ verschoben
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.service;
@@ -63,7 +64,7 @@ public class AnforderungService {
                     haushaltId, vorgang.map(v -> v.vorgangId).orElse(null), anforderungId, nutzdaten)).persist();
         }
         return new AnforderungAntwort(anforderungId, Vorgangszustand.WARTET_AUF_KUNDE.name(), zweck,
-                a.anforderungFrist());
+                a.anforderungFrist(), endFrist(a.anforderungFrist(), a.maxInfoErinnerungen()));
     }
 
     @Transactional
@@ -85,6 +86,12 @@ public class AnforderungService {
                     + (leer(a.grund()) ? "Frist und Erinnerungen ohne Eingang abgelaufen" : "Kunde: " + a.grund());
         });
         return Vorgangszustand.KLAERUNG_ERFORDERLICH.name();
+    }
+
+    /** Endgueltige Frist: Frist x (Erinnerungen + 1), z. B. P3D und 2 Erinnerungen -> PT216H (9 Tage). */
+    static String endFrist(String frist, Integer maxInfoErinnerungen) {
+        int erinnerungen = maxInfoErinnerungen == null ? 0 : maxInfoErinnerungen;
+        return Duration.parse(frist).multipliedBy(erinnerungen + 1L).toString();
     }
 
     /** ISO-Dauer wie P3D -> Zeitpunkt; ungueltig oder leer -> keine Frist. */

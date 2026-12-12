@@ -3,6 +3,7 @@
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.eingang.service;
@@ -11,10 +12,10 @@ import de.thi.pflegebackoffice.shared.fachmodell.Herkunft;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import de.thi.pflegebackoffice.team1.akte.model.Ereignisprotokoll;
+import de.thi.pflegebackoffice.team1.eingang.dto.FortsetzenAnfrage;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import org.cibseven.bpm.engine.MismatchingMessageCorrelationException;
 import org.cibseven.bpm.engine.RuntimeService;
 import org.cibseven.bpm.engine.runtime.MessageCorrelationBuilder;
 import org.jboss.logging.Logger;
@@ -104,39 +105,17 @@ public class EingangKorrelation {
     }
 
     /**
-     * Nachricht UnterlagenEingegangen aus der Sendeaufgabe "Wartende Anforderung fortsetzen": setzt die
-     * Anforderung des Vorgangs fort, die gerade am Nachrichten-Zwischenereignis wartet (genau eine,
-     * {@code correlateWithResult}). Laeuft fuer den Vorgang eine Anforderung, die gerade nicht wartet
-     * (z. B. waehrend der Erinnerung), wirft die Methode {@link AnforderungWartetNicht}; Camel stellt die
-     * Nachricht dann spaeter erneut zu. Laeuft keine, gibt es nichts fortzusetzen.
+     * "Wartende Anforderung fortsetzen": Nachricht UnterlagenEingegangen an die Anforderung des Vorgangs.
+     * Die Anforderung wartet waehrend ihrer ganzen Laufzeit (Empfangsaufgabe, Erinnerung parallel; E-T1-019),
+     * eine erneute Zustellung ist deshalb nicht noetig. Wartet keine, liefert die Methode false.
      */
-    public void unterlagenEingegangen(Map<String, Object> nachricht) {
-        String vorgangId = String.valueOf(nachricht.get("vorgangId"));
-        try {
-            runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_UNTERLAGEN_EINGEGANGEN)
-                    .processInstanceVariableEquals("vorgangId", vorgangId)
-                    .setVariable("nachgereichteDokumentId", nachricht.get("dokumentId"))
-                    .setVariable("nachgereichteDokumentart", nachricht.get("dokumentart"))
-                    .setVariable("nachgereichteLeistungsart", nachricht.get("leistungsart"))
-                    .correlateWithResult();
-        } catch (MismatchingMessageCorrelationException e) {
-            long laufend = runtimeService.createProcessInstanceQuery()
-                    .processDefinitionKey(Team1Konstanten.PROZESS_INFORMATION_ANFORDERN)
-                    .variableValueEquals("vorgangId", vorgangId)
-                    .count();
-            if (laufend > 0) {
-                throw new AnforderungWartetNicht("Anforderung fuer " + vorgangId + " wartet gerade nicht");
-            }
-            LOG.infof("Fuer %s wartet keine Anforderung - Dokument %s liegt nur in der Akte",
-                    vorgangId, nachricht.get("dokumentId"));
-        }
-    }
-
-    /** Eine Anforderung laeuft, wartet aber gerade nicht auf Unterlagen: spaeter erneut zustellen. */
-    public static class AnforderungWartetNicht extends RuntimeException {
-        public AnforderungWartetNicht(String nachricht) {
-            super(nachricht);
-        }
+    public boolean anforderungFortsetzen(String vorgangId, FortsetzenAnfrage a) {
+        return !runtimeService.createMessageCorrelation(Team1Konstanten.NACHRICHT_UNTERLAGEN_EINGEGANGEN)
+                .processInstanceVariableEquals("vorgangId", vorgangId)
+                .setVariable("nachgereichteDokumentId", a.dokumentId())
+                .setVariable("nachgereichteDokumentart", a.dokumentart())
+                .setVariable("nachgereichteLeistungsart", a.leistungsart())
+                .correlateAllWithResult().isEmpty();
     }
 
     /** Akzeptiert den Konstantennamen (TEAM2) und den BPMN-Wert (Team2). */

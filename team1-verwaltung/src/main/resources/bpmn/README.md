@@ -28,7 +28,8 @@ Die Modelle unterscheiden die Integrationsfälle aus Vorlesung 07. Übergänge i
 orange eingefärbt.
 
 **Serviceaufgaben (Fall 1)** rufen die eigene Team-1-API per `http-connector`: den Akte-Service
-(`team1/akte/controller/AkteController`) und die Eskalation (`team1/prozess/controller/AufgabenController`). Den JSON-Rumpf bauen sie
+(`team1/akte/controller/AkteController`), das Fortsetzen einer wartenden Anforderung
+(`team1/eingang/controller/EingangController`) und die Eskalation (`team1/prozess/controller/AufgabenController`). Den JSON-Rumpf bauen sie
 aus der Eingabe-Map `anfrage` (`${JSON(anfrage).toString()}`), die Antwort lesen sie mit
 `${S(response).prop('…')}`. Basisadresse: `${team1Api.basisUrl}` (`pflege.team1.api-basis-url`).
 Jeder Aufruf setzt `request-config` → `throw-http-error`: Ein Fehlerstatus lässt den Job scheitern,
@@ -40,9 +41,12 @@ die Engine wiederholt ihn (`failedJobRetryTimeCycle`) und legt danach einen Vorf
 | Kandidaten und Dubletten suchen (Zuordnen) | `POST …/akte/dokumente/{dokumentId}/zuordnung-suchen` |
 | Dokument dem Vorgang hinzufügen | `PUT …/akte/dokumente/{dokumentId}/vorgang` |
 | Nachweis ablegen | `PUT …/akte/dokumente/{dokumentId}/nachweis` |
+| Geschlossenen Vorgang zum Nachweis suchen | `POST …/akte/dokumente/{dokumentId}/geschlossener-vorgang` |
+| Wartende Anforderung fortsetzen (Sendeaufgabe mit Antwort `fortgesetzt`) | `POST …/eingang/vorgaenge/{vorgangId}/fortsetzen` |
+| Hinweis im Vorgang setzen | `PUT …/akte/vorgaenge/{vorgangId}/hinweis` |
 | Eingang an Klärungsstelle (Eingangsfrist) | `PUT …/akte/dokumente/{dokumentId}/uebergabe` |
 | An Prüfstelle eskalieren | `POST …/aufgaben/eskalation` |
-| Anforderung erzeugen / erfüllt / nicht beschaffbar | `POST …/akte/anforderungen`, `PUT …/akte/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
+| Anforderung erzeugen (liefert auch die endgültige Frist) / erfüllt / nicht beschaffbar | `POST …/akte/anforderungen`, `PUT …/akte/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
 
 **Sendeaufgaben und das Nachrichten-Endereignis (Fall 2, keine Rückantwort)** legen ihre Nachricht
 direkt in eine JMS-Queue: `POST ${team1Broker.url}/team1_<Nachricht>?type=queue`, die REST-Schnittstelle
@@ -50,7 +54,6 @@ von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
 
 | Element (Modell) | Queue |
 |---|---|
-| Wartende Anforderung fortsetzen (Eingang) | `team1_UnterlagenEingegangen` |
 | Dokumentenzuordnung melden (Eingang, 2×) | `team1_DokumentenzuordnungGemeldet` |
 | Kunden informieren / erinnern (Eingang 2×, Anfordern 2×) | `team1_KundeInformieren` |
 | Endereignis „Rechnung zur Erstattung übergeben“ | `team1_NeueRechnungZugeordnet` |
@@ -63,9 +66,6 @@ Camel (`team1/camel/AusgangRouten`) liest diese Queues, fragt die Routing-Tabell
 - `…_akte`: hält das Ergebnis des Eingangs am Dokument und im Ereignisprotokoll fest (Datenbank).
   Inhaltsbasiert: Ist das Dokument an die Klärungsstelle übergeben (`eingangErgebnis = UEBERGEBEN`),
   geht es zusätzlich als XML-Datei nach `pflege.team1.klaerungsstelle.verzeichnis`.
-- `team1_UnterlagenEingegangen_team1`: korreliert an die wartende Anforderung. Wartet sie gerade nicht
-  (z. B. beim Erinnern), stellt Camel die Nachricht erneut zu (`pflege.team1.ausgang.wiederholungen`),
-  danach `team1.ausgang.fehler`.
 - `team1_NeueRechnungZugeordnet_team1`: vermerkt die Rechnung in der Akte und startet `T1_RechnungErstattung`.
 
 Die Queues `…_team2` und `…_team3` lesen Team 2 und 3.

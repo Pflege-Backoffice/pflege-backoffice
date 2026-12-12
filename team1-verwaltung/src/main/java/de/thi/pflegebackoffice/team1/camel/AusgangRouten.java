@@ -2,6 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.camel;
@@ -49,8 +50,7 @@ public class AusgangRouten extends RouteBuilder {
 
         // Routing nach Tabelle, fuer jede Nachricht aus einer Sendeaufgabe
         for (String nachricht : List.of(Team1Konstanten.AUSGANG_DOKUMENTENZUORDNUNG,
-                Team1Konstanten.AUSGANG_KUNDE_INFORMIEREN, Team1Konstanten.AUSGANG_UNTERLAGEN_EINGEGANGEN,
-                Team1Konstanten.AUSGANG_NEUE_RECHNUNG)) {
+                Team1Konstanten.AUSGANG_KUNDE_INFORMIEREN, Team1Konstanten.AUSGANG_NEUE_RECHNUNG)) {
             var route = from(QUEUE + "team1_" + nachricht).routeId("team1-ausgang-" + nachricht)
                     .setHeader("nachricht", constant(nachricht))
                     .unmarshal(new JacksonDataFormat(UmschlagFormate.JSON_MAPPER, Map.class))

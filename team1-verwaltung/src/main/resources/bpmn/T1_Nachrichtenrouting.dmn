@@ -31,11 +31,6 @@
         <inputEntry id="R_Kunde_Team2_I"><text>"KundeInformieren"</text></inputEntry>
         <outputEntry id="R_Kunde_Team2_O"><text>"team1_KundeInformieren_team2"</text></outputEntry>
       </rule>
-      <rule id="R_Unterlagen_Team1">
-        <description>Wartende Anforderung eines Team-1-Vorgangs fortsetzen</description>
-        <inputEntry id="R_Unterlagen_Team1_I"><text>"UnterlagenEingegangen"</text></inputEntry>
-        <outputEntry id="R_Unterlagen_Team1_O"><text>"team1_UnterlagenEingegangen_team1"</text></outputEntry>
-      </rule>
       <rule id="R_Rechnung_Team1">
         <description>Vorgang Rechnung erstatten starten</description>
         <inputEntry id="R_Rechnung_Team1_I"><text>"NeueRechnungZugeordnet"</text></inputEntry>

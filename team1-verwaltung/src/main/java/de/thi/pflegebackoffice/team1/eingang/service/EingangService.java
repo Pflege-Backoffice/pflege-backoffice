@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Akte-Logik nach akte/AkteService verschoben
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.eingang.service;
@@ -60,7 +61,7 @@ public class EingangService {
     /** Ergebnis des Eingangs (fuer die anderen Teams) aus dem Abschlussgrund des Modells. */
     static String eingangErgebnis(String abschlussgrund) {
         return switch (abschlussgrund == null ? "" : abschlussgrund) {
-            case "NACHWEIS_ABGELEGT" -> "NACHWEIS_ABGELEGT";
+            case "NACHWEIS_ABGELEGT", "NACHWEIS_ZU_GESCHLOSSENEM_VORGANG" -> "NACHWEIS_ABGELEGT";
             case "DEM_BESTEHENDEN_VORGANG_ZUGEORDNET" -> "BESTEHENDER_VORGANG";
             case "DUBLETTE_VERWORFEN" -> "VERWORFEN";
             default -> "UEBERGEBEN";

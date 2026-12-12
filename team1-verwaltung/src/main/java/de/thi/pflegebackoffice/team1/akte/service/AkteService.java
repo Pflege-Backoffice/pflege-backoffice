@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Akte-Logik aus eingang/EingangService herausgeloest
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.service;
@@ -21,6 +22,9 @@ import de.thi.pflegebackoffice.shared.fehler.FachlicherFehler;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import de.thi.pflegebackoffice.team1.akte.dto.ErfassenAnfrage;
+import de.thi.pflegebackoffice.team1.akte.dto.GeschlossenerVorgangAnfrage;
+import de.thi.pflegebackoffice.team1.akte.dto.GeschlossenerVorgangAntwort;
+import de.thi.pflegebackoffice.team1.akte.dto.HinweisAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.ErfassenAntwort;
 import de.thi.pflegebackoffice.team1.akte.dto.NachweisAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.SuchenAnfrage;
@@ -31,6 +35,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.util.Optional;
+import java.util.Set;
 
 import static de.thi.pflegebackoffice.team1.akte.service.AkteSuche.leer;
 import static de.thi.pflegebackoffice.team1.akte.service.AkteSuche.oderLeer;
@@ -201,6 +206,42 @@ public class AkteService {
             case "VERWORFEN" -> Zuordnungsstatus.VERWORFEN;
             default -> Zuordnungsstatus.UEBERGEBEN;
         };
+    }
+
+    /** Gruende, aus denen ein Vorgang wegen des fehlenden Nachweises geschlossen wurde. */
+    static final Set<String> NACHWEIS_GRUENDE = Set.of("NACHWEIS_NICHT_BESCHAFFBAR", "NACHWEIS_NICHT_PASSEND");
+
+    /** Nicht angefordertes Dokument zum laufenden Vorgang: Hinweis fuer die Sachbearbeitung anhaengen. */
+    @Transactional
+    public boolean hinweisSetzen(String vorgangId, HinweisAnfrage a) {
+        Optional<Vorgang> vorgang = AkteSuche.offenerTeam1Vorgang(vorgangId);
+        vorgang.ifPresent(v -> {
+            String text = "Neues Dokument " + a.dokumentId() + " (" + oderLeer(a.dokumentart())
+                    + ") eingegangen, nicht angefordert - pruefen, ob der Vorgang betroffen ist";
+            v.hinweis = leer(v.hinweis) ? text : v.hinweis + " | " + text;
+        });
+        return vorgang.isPresent();
+    }
+
+    /** Zuletzt geschlossener Vorgang zum selben Bezug und Haushalt, geschlossen wegen des fehlenden Nachweises. */
+    @Transactional
+    public GeschlossenerVorgangAntwort geschlossenenVorgangSuchen(String dokumentId, GeschlossenerVorgangAnfrage a) {
+        if (leer(a.bezugVorgangId()) || leer(a.pflegehaushaltId())) {
+            return new GeschlossenerVorgangAntwort(false, "", "", "");
+        }
+        return Vorgang.<Vorgang>find("bezugVorgangId = ?1 and geschlossenAm is not null order by geschlossenAm desc",
+                        a.bezugVorgangId())
+                .firstResultOptional()
+                .filter(v -> NACHWEIS_GRUENDE.contains(v.abschlussgrund))
+                .filter(v -> v.pflegehaushalt.pflegehaushaltId.equals(a.pflegehaushaltId()))
+                .map(v -> new GeschlossenerVorgangAntwort(true, v.vorgangId, v.abschlussgrund,
+                        "Der Vorgang " + v.vorgangId + " zum selben Bezug (" + a.bezugVorgangId()
+                                + ") ist bereits geschlossen ("
+                                + ("NACHWEIS_NICHT_PASSEND".equals(v.abschlussgrund)
+                                        ? "nachgereichte Unterlagen nicht passend" : "Nachweis nicht beschaffbar")
+                                + "). Jetzt ist der Nachweis " + dokumentId + " eingegangen und in der Akte abgelegt."
+                                + " Bitte pruefen, ob die Rechnung wieder aufgenommen oder neu eingereicht wird."))
+                .orElse(new GeschlossenerVorgangAntwort(false, "", "", ""));
     }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

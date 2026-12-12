@@ -68,11 +68,6 @@
         <inputEntry id="R16_I1"><text>"NACHWEIS_NICHT_PASSEND"</text></inputEntry>
         <outputEntry id="R16_O1"><text>"Die nachgereichten Unterlagen enthielten nicht den benoetigten Nachweis."</text></outputEntry>
       </rule>
-      <rule id="R_ANFORDERUNG_NICHT_FORTGESETZT">
-        <description>Review A4: Dokument einem laufenden Vorgang zugeordnet, dessen offene Anforderung auch nach mehreren Versuchen nicht erreicht wurde</description>
-        <inputEntry id="R_ANFORDERUNG_NICHT_FORTGESETZT_I1"><text>"ANFORDERUNG_NICHT_FORTGESETZT"</text></inputEntry>
-        <outputEntry id="R_ANFORDERUNG_NICHT_FORTGESETZT_O1"><text>"Ihr Dokument liegt in Ihrer Akte; ob es die offene Anforderung erfuellt, wird persoenlich geprueft."</text></outputEntry>
-      </rule>
       <rule id="R_DOKUMENTART_UNKLAR">
         <description>Review A7: weder Rechnung noch Nachweis erkannt</description>
         <inputEntry id="R_DOKUMENTART_UNKLAR_I1"><text>"DOKUMENTART_UNKLAR"</text></inputEntry>
@@ -101,7 +96,12 @@
       <rule id="R_NACHWEIS_ABGELEGT">
         <description>Nachweis ohne laufende Rechnung: nur abgelegt und zugeordnet (Projektannahme, Integrationspaket 8.2 Schritt 5)</description>
         <inputEntry id="R_NACHWEIS_ABGELEGT_I1"><text>"NACHWEIS_ABGELEGT"</text></inputEntry>
-        <outputEntry id="R_NACHWEIS_ABGELEGT_O1"><text>"Ihr Nachweis wurde in Ihrer Akte abgelegt und zugeordnet. Eine eigene Einreichung ist dafuer nicht noetig; er wird der zugehoerigen Rechnung beigefuegt."</text></outputEntry>
+        <outputEntry id="R_NACHWEIS_ABGELEGT_O1"><text>"Ihr Nachweis wurde in Ihrer Akte abgelegt und zugeordnet. Er wird erst zusammen mit der zugehoerigen Rechnung eingereicht; eine Erstattung erhalten Sie ueber diese Rechnung."</text></outputEntry>
+      </rule>
+      <rule id="R_NACHWEIS_GESCHLOSSEN">
+        <description>Nachweis kommt erst nach Abschluss des Vorgangs (Antwort des Dozenten auf das Review): abgelegt, Sachbearbeitung prueft</description>
+        <inputEntry id="R_NACHWEIS_GESCHLOSSEN_I1"><text>"NACHWEIS_ZU_GESCHLOSSENEM_VORGANG"</text></inputEntry>
+        <outputEntry id="R_NACHWEIS_GESCHLOSSEN_O1"><text>"Ihr Nachweis wurde in Ihrer Akte abgelegt. Der zugehoerige Vorgang war bereits abgeschlossen; unsere Sachbearbeitung prueft, ob Ihre Rechnung jetzt doch eingereicht werden kann."</text></outputEntry>
       </rule>
       <rule id="R21">
         <description>Kein oder unbekannter Grund (z. B. erfolgreicher Abschluss): kein Zusatzsatz</description>

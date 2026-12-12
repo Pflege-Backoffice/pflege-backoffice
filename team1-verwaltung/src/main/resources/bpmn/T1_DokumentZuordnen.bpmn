@@ -11,7 +11,7 @@
         <bpmn:flowNodeRef>GwTyp</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndOk</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndBestehend</bpmn:flowNodeRef>
-      </bpmn:lane>
+      <bpmn:flowNodeRef>GwMergeOk</bpmn:flowNodeRef><bpmn:flowNodeRef>GwMergeBestehend</bpmn:flowNodeRef></bpmn:lane>
       <bpmn:lane id="L_Backoffice" name="Sachbearbeitung">
         <bpmn:flowNodeRef>Klaeren</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>BFristK</bpmn:flowNodeRef>
@@ -40,13 +40,15 @@
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungsStatus&#39;, &#39;ZUGEORDNET&#39;)}" event="start" />
       </bpmn:extensionElements>
-    </bpmn:endEvent>
+    <bpmn:incoming>F_GwMergeOk</bpmn:incoming>
+      </bpmn:endEvent>
     <bpmn:endEvent id="EndBestehend" name="Bestehendem Vorgang zugeordnet">
       <bpmn:documentation>Das Dokument gehoert zu einem bereits laufenden Vorgang (bestehenderVorgangId). Der Dokumenteingang uebergibt es per Nachricht an dessen Instanz.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;zuordnungsStatus&#39;, &#39;BESTEHENDER_VORGANG&#39;)}" event="start" />
       </bpmn:extensionElements>
-    </bpmn:endEvent>
+    <bpmn:incoming>F_GwMergeBestehend</bpmn:incoming>
+      </bpmn:endEvent>
     <bpmn:userTask id="Klaeren" name="Zuordnung klaeren" camunda:assignee="demo" camunda:candidateGroups="backoffice">
       <bpmn:documentation>Rolle: Pflege-Backoffice (Teamauftrag 1 Ausnahmen: gezielte Kundenauswahl oder menschliche Aufgabe - gewaehlt ist die menschliche Aufgabe, damit der Kunde nicht belastet wird). Anlass: keine eindeutige Zuordnung (Unsicherheit wird angezeigt). Eingaben: Dokumentdaten und Ergebnis der Akte-Suche mit Unsicherheit (zuordnungsHinweis, schreibgeschuetzt angezeigt). Ohne Pflegehaushaltskennung gibt es keine Zuordnung (kein erfundener Standardwert). Ergebnis: zugeordnet | bestehend (gehoert zu einem laufenden Vorgang, Vorgangskennung Pflicht; Review A3) | nicht_zuordenbar. Fehlt bei bestehend die Vorgangskennung, kommt die Aufgabe erneut - nur eine ausdrueckliche Entscheidung beendet die Klaerung. Frist: team1Vorgaben.zuordnungFrist, danach einmalige Eskalation an die Pruefstelle, die Aufgabe bleibt offen (Review A6); Auffangnetz ist die Eingangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
@@ -76,7 +78,7 @@
     <bpmn:exclusiveGateway id="GwGeklaert" name="Ergebnis der Klaerung?" default="F_geklaert_offen" />
     <bpmn:exclusiveGateway id="GwKlaerenMerge" />
     <bpmn:sequenceFlow id="F_GwKlaerenMerge_Klaeren" sourceRef="GwKlaerenMerge" targetRef="Klaeren" />
-    <bpmn:sequenceFlow id="F_geklaert_bestehend" name="laufender Vorgang" sourceRef="GwGeklaert" targetRef="EndBestehend">
+    <bpmn:sequenceFlow id="F_geklaert_bestehend" name="laufender Vorgang" sourceRef="GwGeklaert" targetRef="GwMergeBestehend">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'bestehend' &amp;&amp; not empty bestehenderVorgangId}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_geklaert_offen" name="Angabe fehlt" sourceRef="GwGeklaert" targetRef="GwKlaerenMerge" />
@@ -93,10 +95,10 @@
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_1_Start_Suchen" sourceRef="Start" targetRef="Suchen" />
     <bpmn:sequenceFlow id="Flow_2_Suchen_GwTyp" sourceRef="Suchen" targetRef="GwTyp" />
-    <bpmn:sequenceFlow id="F_z_eindeutig" name="eindeutig" sourceRef="GwTyp" targetRef="EndOk">
+    <bpmn:sequenceFlow id="F_z_eindeutig" name="eindeutig" sourceRef="GwTyp" targetRef="GwMergeOk">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'eindeutig' &amp;&amp; not empty pflegehaushaltId}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_3b_GwTyp_EndBestehend" name="bestehender Vorgang" sourceRef="GwTyp" targetRef="EndBestehend">
+    <bpmn:sequenceFlow id="Flow_3b_GwTyp_EndBestehend" name="bestehender Vorgang" sourceRef="GwTyp" targetRef="GwMergeBestehend">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'bestehend' &amp;&amp; not empty bestehenderVorgangId}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_4_GwTyp_Klaeren" name="unklar / kein Treffer / Angabe fehlt" sourceRef="GwTyp" targetRef="GwKlaerenMerge" />
@@ -106,14 +108,14 @@
     <bpmn:sequenceFlow id="Flow_6_Klaeren_GwGeklaert" sourceRef="Klaeren" targetRef="GwGeklaert" />
     <bpmn:sequenceFlow id="F_fristK" sourceRef="BFristK" targetRef="EskalierenK" />
     <bpmn:sequenceFlow id="F_eskaliertK" sourceRef="EskalierenK" targetRef="EndEskaliertK" />
-    <bpmn:sequenceFlow id="Flow_8_GwGeklaert_EndOk" name="zugeordnet" sourceRef="GwGeklaert" targetRef="EndOk">
+    <bpmn:sequenceFlow id="Flow_8_GwGeklaert_EndOk" name="zugeordnet" sourceRef="GwGeklaert" targetRef="GwMergeOk">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'zugeordnet' &amp;&amp; not empty pflegehaushaltId}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_geklaert_nein" name="nicht zuordenbar" sourceRef="GwGeklaert" targetRef="EndNicht">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'nicht_zuordenbar'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_10_Dublette_GwDub" sourceRef="Dublette" targetRef="GwDub" />
-    <bpmn:sequenceFlow id="Flow_12_GwDub_EndBestehend" name="zusammen­fuehren" sourceRef="GwDub" targetRef="EndBestehend">
+    <bpmn:sequenceFlow id="Flow_12_GwDub_EndBestehend" name="zusammen­fuehren" sourceRef="GwDub" targetRef="GwMergeBestehend">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dubletteAktion == 'zusammenfuehren'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_dub_verwerfen" name="verwerfen" sourceRef="GwDub" targetRef="EndVerworfen" />
@@ -165,7 +167,16 @@
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:endEvent id="EndEskaliertD" name="Dublettenpruefung eskaliert" />
-  </bpmn:process>
+  <bpmn:exclusiveGateway id="GwMergeOk"><bpmn:incoming>F_z_eindeutig</bpmn:incoming>
+      <bpmn:incoming>Flow_8_GwGeklaert_EndOk</bpmn:incoming>
+      </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="GwMergeBestehend"><bpmn:incoming>F_geklaert_bestehend</bpmn:incoming>
+      <bpmn:incoming>Flow_12_GwDub_EndBestehend</bpmn:incoming>
+      <bpmn:incoming>Flow_3b_GwTyp_EndBestehend</bpmn:incoming>
+      </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="F_GwMergeOk" sourceRef="GwMergeOk" targetRef="EndOk" />
+    <bpmn:sequenceFlow id="F_GwMergeBestehend" sourceRef="GwMergeBestehend" targetRef="EndBestehend" />
+    </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_T1_DokumentZuordnen">
     <bpmndi:BPMNPlane id="Plane_T1_DokumentZuordnen" bpmnElement="Collab_T1_DokumentZuordnen">
       <bpmndi:BPMNShape id="S_P_Zuordnen" bpmnElement="P_Zuordnen" isHorizontal="true">
@@ -276,7 +287,7 @@
         <di:waypoint x="1000" y="480" />
         <di:waypoint x="1210" y="480" />
         <di:waypoint x="1210" y="165" />
-        <di:waypoint x="1372" y="165" />
+        <di:waypoint x="1265" y="165" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="939" y="429" width="57" height="29" />
         </bpmndi:BPMNLabel>
@@ -300,7 +311,7 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_F_z_eindeutig" bpmnElement="F_z_eindeutig">
         <di:waypoint x="495" y="240" />
-        <di:waypoint x="1062" y="240" />
+        <di:waypoint x="975" y="240" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="506" y="222" width="57" height="14" />
         </bpmndi:BPMNLabel>
@@ -308,8 +319,8 @@
       <bpmndi:BPMNEdge id="E_Flow_3b_GwTyp_EndBestehend" bpmnElement="Flow_3b_GwTyp_EndBestehend">
         <di:waypoint x="470" y="215" />
         <di:waypoint x="470" y="80" />
-        <di:waypoint x="1390" y="80" />
-        <di:waypoint x="1390" y="147" />
+        <di:waypoint x="1290" y="80" />
+        <di:waypoint x="1290" y="140" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="475" y="180" width="69" height="29" />
         </bpmndi:BPMNLabel>
@@ -345,9 +356,7 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_Flow_8_GwGeklaert_EndOk" bpmnElement="Flow_8_GwGeklaert_EndOk">
         <di:waypoint x="1000" y="375" />
-        <di:waypoint x="1000" y="320" />
-        <di:waypoint x="1080" y="320" />
-        <di:waypoint x="1080" y="258" />
+        <di:waypoint x="1000" y="265" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="998" y="343" width="63" height="14" />
         </bpmndi:BPMNLabel>
@@ -365,8 +374,8 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_Flow_12_GwDub_EndBestehend" bpmnElement="Flow_12_GwDub_EndBestehend">
         <di:waypoint x="825" y="640" />
-        <di:waypoint x="1390" y="640" />
-        <di:waypoint x="1390" y="183" />
+        <di:waypoint x="1290" y="640" />
+        <di:waypoint x="1290" y="190" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="1014" y="606" width="91" height="27" />
         </bpmndi:BPMNLabel>
@@ -387,6 +396,20 @@
         <di:waypoint x="950" y="830" />
         <di:waypoint x="1002" y="830" />
       </bpmndi:BPMNEdge>
-    </bpmndi:BPMNPlane>
+    <bpmndi:BPMNShape id="S_GwMergeOk" bpmnElement="GwMergeOk" isMarkerVisible="true">
+        <dc:Bounds x="975" y="215" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwMergeBestehend" bpmnElement="GwMergeBestehend" isMarkerVisible="true">
+        <dc:Bounds x="1265" y="140" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_F_GwMergeOk" bpmnElement="F_GwMergeOk">
+        <di:waypoint x="1025" y="240" />
+        <di:waypoint x="1062" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_GwMergeBestehend" bpmnElement="F_GwMergeBestehend">
+        <di:waypoint x="1315" y="165" />
+        <di:waypoint x="1372" y="165" />
+      </bpmndi:BPMNEdge>
+      </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

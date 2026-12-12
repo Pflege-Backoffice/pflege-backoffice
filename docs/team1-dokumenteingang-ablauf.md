@@ -94,8 +94,11 @@ sequenceDiagram
         Note over EN: startet T1_RechnungErstattung (noch nicht deployt)
     else bestehender Vorgang
         EN->>API: PUT /akte/dokumente/{id}/vorgang
-        EN-)BR: Sendeaufgabe: team1_UnterlagenEingegangen
-        Note over BR,EN: Camel setzt die wartende Anforderung fort (siehe Diagramm 2)
+        EN->>API: POST /eingang/vorgaenge/{vorgangId}/fortsetzen
+        Note over API,EN: setzt die wartende Anforderung fort (siehe Diagramm 2)
+        opt keine Anforderung wartet (fortgesetzt = false)
+            EN->>API: PUT /akte/vorgaenge/{vorgangId}/hinweis
+        end
     end
 
     Note over EN: abschlussgrund am benannten Zwischenereignis<br/>DMN T1_AbschlussgrundKundentext liefert den Kundentext
@@ -138,7 +141,7 @@ sequenceDiagram
     EN->>API: POST /akte/anforderungen
     API->>AK: Anforderung anlegen, Vorgang WARTET_AUF_KUNDE,<br/>Ereignis UNTERLAGEN_FEHLEN
     EN-)BR: Sendeaufgabe: team1_KundeInformieren (anlass ANFORDERUNG) → Team 2
-    Note over EN: wartet: Nachricht oder Timer nachweisFrist
+    Note over EN: Empfangsaufgabe wartet; Erinnerung parallel (nicht unterbrechend, alle nachweisFrist)
 
     alt neue Kopie (gleiche Dokumentnummer)
         KP->>RS: POST /dokumente (DOKUMENT_EINGEGANGEN)
@@ -148,9 +151,8 @@ sequenceDiagram
         Note over EN: zurück zum Eingang: Erkennung erneut
     else Dokument zu einem bestehenden Vorgang (eigener Eingang)
         Note over EN: zweiter T1_Dokumenteingang ordnet zu: bestehender Vorgang
-        EN-)BR: Sendeaufgabe: team1_UnterlagenEingegangen
-        BR-)CM: über T1_Nachrichtenrouting: team1_UnterlagenEingegangen_team1
-        CM->>EN: Nachricht UnterlagenEingegangen, correlateWithResult
+        EN->>API: POST /eingang/vorgaenge/{vorgangId}/fortsetzen
+        API->>EN: Nachricht UnterlagenEingegangen (correlateAll)
         EN->>API: PUT /akte/anforderungen/{id}/erfuellt
     else Kunde meldet: nicht vorhanden
         KP->>RS: POST /unterlagen-nicht-vorhanden (UNTERLAGEN_NICHT_VORHANDEN)
@@ -158,14 +160,13 @@ sequenceDiagram
         CM->>EN: Nachricht UnterlagenNichtVorhanden, correlateWithResult
         EN->>API: PUT /akte/anforderungen/{id}/nicht-beschaffbar
         Note over EN: Eingang übergibt an die Klärungsstelle
-    else Frist abgelaufen
-        EN-)BR: Timer: Sendeaufgabe team1_KundeInformieren (anlass ERINNERUNG), weiter warten
-        Note over EN: nach maxInfoErinnerungen: nicht beschaffbar
+    else endgültige Frist abgelaufen (nachweisFrist × (maxInfoErinnerungen + 1))
+        Note over EN: vorher je Frist: Sendeaufgabe team1_KundeInformieren (anlass ERINNERUNG), Warten läuft weiter
         EN->>API: PUT /akte/anforderungen/{id}/nicht-beschaffbar
     end
 ```
 
-Findet `correlateWithResult` keine wartende Anforderung, prüft Camel, ob für den Vorgang gerade eine läuft. Läuft keine, liegt das Dokument nur in der Akte. Läuft eine (sie wartet z. B. gerade nicht, weil die Erinnerung verschickt wird), stellt Camel die Nachricht später erneut zu (`pflege.team1.ausgang.wiederholungen`, `…wiederholung-ms`), danach landet sie in `team1.ausgang.fehler`. Der Eingang selbst ist dann schon beendet; das Modell braucht keine Warteschleife.
+Die Anforderung wartet während ihrer ganzen Laufzeit (Empfangsaufgabe, Erinnerung als nicht unterbrechendes Randereignis; Review A4, E-T1-019), deshalb geht eine nachgereichte Unterlage nicht verloren. Wartet für den Vorgang keine Anforderung, antwortet „fortsetzen“ mit `fortgesetzt = false`; der Eingang setzt dann einen Hinweis im Vorgang, damit die Sachbearbeitung davon erfährt. Ein Nachweis, dessen Vorgang schon wegen des fehlenden Nachweises geschlossen wurde, geht nach dem Ablegen an die Aufgabe „Nachweis zu geschlossenem Vorgang prüfen“ (Sachbearbeitung).
 
 Nachrichten aus den Sendeaufgaben, die Camel nicht weiterleiten kann, landen in `team1.ausgang.fehler`. Fehlerhafte Nachrichten auf `team1.eingang` legt Camel unverändert in `team1.eingang.fehler` ab, zum Beispiel ein Dokument, dessen Eingang schon abgeschlossen ist. Weil die REST-Endpunkte nur annehmen (202), sieht die Oberfläche solche Fehler nicht direkt; sie verfolgt den Stand über die `dokumentId`.
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

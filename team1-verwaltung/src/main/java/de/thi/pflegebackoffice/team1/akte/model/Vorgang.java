@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude, Anthropic)
  * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.model;
@@ -103,6 +104,10 @@ public class Vorgang extends AkteEntitaet {
     // EIGENER CODE START (@Johannes-01)
     public String abschlussgrund;
     // EIGENER CODE ENDE (@Johannes-01)
+
+    /** Hinweise an die Sachbearbeitung, z. B. nicht angefordertes Dokument (mehrere mit " | " getrennt) */
+    @Column(length = 2000)
+    public String hinweis;
 
     /** optimistisches Sperren: Prozess und Sachbearbeitung koennen parallel schreiben */
     @Version

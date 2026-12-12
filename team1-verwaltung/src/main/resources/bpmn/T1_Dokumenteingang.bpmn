@@ -63,8 +63,8 @@
         <bpmn:flowNodeRef>EndNachweis_Link</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndArtUnklar</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndArtUnklar_Link</bpmn:flowNodeRef>
-      </bpmn:lane>
-    </bpmn:laneSet>
+      <bpmn:flowNodeRef>GwFortgesetzt</bpmn:flowNodeRef><bpmn:flowNodeRef>GwFortgesetztMerge</bpmn:flowNodeRef><bpmn:flowNodeRef>HinweisSetzen</bpmn:flowNodeRef><bpmn:flowNodeRef>NwVorgangSuchen</bpmn:flowNodeRef><bpmn:flowNodeRef>GwGeschlossen</bpmn:flowNodeRef></bpmn:lane>
+    <bpmn:lane id="L_Sachbearbeitung" name="Sachbearbeitung"><bpmn:flowNodeRef>NwPruefen</bpmn:flowNodeRef><bpmn:flowNodeRef>EndNachweisGeschlossen</bpmn:flowNodeRef><bpmn:flowNodeRef>EndNachweisGeschlossen_Link</bpmn:flowNodeRef></bpmn:lane></bpmn:laneSet>
     <bpmn:startEvent id="StartUpload" name="Dokument eingegangen">
       <bpmn:documentation>Gemeinsames Ereignis Nr. 1 "Dokument eingegangen" (Handbuch 7.3, Integrationspaket 6.4), Nachricht DokumentEingegangen. Teamauftrag 1, Abschnitt 3: Die pflegende Person uebergibt ein Dokument - (a) Upload im Kundenportal (herkunft = Upload) oder (b) Erfassung im Posteingang des Backoffice nach Post oder E-Mail (herkunft = Erfassung). Nutzdaten: dokumentId (Dokumentnummer, vom Absender vergeben), pflegehaushaltId (falls bekannt), herkunft; optional Fristen und Zaehler fuer den spaeteren Vorgang. Feedback aus der Praesentation am 09.11.2026: Nachrichten-Startereignis (PR #6). Umsetzung (E-008): Kundenportal und Posteingang rufen POST /api/v1/team1/dokumente auf, das legt das Ereignis in die JMS-Queue team1.eingang; andere Systeme schicken direkt in die Queue. Apache Camel startet den Eingang. Wartet der Eingang derselben Dokumentnummer gerade auf eine neue Kopie, ist das Dokument diese Kopie und setzt die Anforderung fort (E-T1-018), statt einen zweiten Eingang zu starten.</bpmn:documentation>
       <bpmn:messageEventDefinition id="StartUpload_med" messageRef="Msg_DokumentEingegangen" />
@@ -133,11 +133,12 @@
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:sendTask id="Fortsetzen" name="Wartende Anforderung fortsetzen" camunda:asyncBefore="true">
-      <bpmn:documentation>Sendet UnterlagenEingegangen an den Vorgang bestehenderVorgangId (Muster aus Vorlesung 08b). Wartet dort gerade eine Anforderung (fehlender Nachweis, Rueckfrage-Unterlagen), wird sie fortgesetzt; das Dokument wurde hier bereits erkannt, geprueft, zugeordnet und in der Akte angehaengt. Mit der Nachricht gehen Dokumentart und Leistungsart mit, damit der Vorgang pruefen kann, ob das Angeforderte gekommen ist (Review A5). Umsetzung (E-008, Fall 2 der Vorlesung 07: keine Rueckantwort): Die Sendeaufgabe legt die Nachricht in die Queue team1_UnterlagenEingegangen; Camel verteilt sie nach T1_Nachrichtenrouting und korreliert mit correlateWithResult. Wartet die Anforderung gerade nicht (z. B. waehrend der Erinnerung), stellt Camel die Nachricht spaeter erneut zu; das Modell braucht dafuer keine Warteschleife.</bpmn:documentation>
-      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="nachricht"><camunda:map><camunda:entry key="vorgangId">${bestehenderVorgangId}</camunda:entry><camunda:entry key="dokumentId">${dokumentId}</camunda:entry><camunda:entry key="dokumentart">${execution.getVariable('dokumentart')}</camunda:entry><camunda:entry key="leistungsart">${execution.getVariable('leistungsart')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Broker.url}/team1_UnterlagenEingegangen?type=queue</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry><camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+      <bpmn:documentation>Sendet UnterlagenEingegangen an den Vorgang (Korrelation ueber vorgangId = bestehenderVorgangId, Muster aus Vorlesung 08b). Wartet dort gerade eine Anforderung (fehlender Nachweis, Rueckfrage-Unterlagen - auch innerhalb einer Phase), wird sie fortgesetzt; das Dokument wurde hier bereits erkannt, geprueft und zugeordnet. Mit der Nachricht gehen Dokumentart und Leistungsart mit (nachgereichteDokumentart, nachgereichteLeistungsart), damit der Vorgang pruefen kann, ob das Angeforderte gekommen ist (Review A5). correlateAllWithResult: Wartet nichts, gibt es keinen Fehler; anforderungFortgesetzt haelt fest, ob eine Anforderung getroffen wurde. Review A4 (E-T1-019): Eine laufende Anforderung wartet ohne Unterbrechung (Empfangsaufgabe, Erinnerung als nicht unterbrechendes Randereignis in T1_InformationAnfordern); ein erneutes Senden ist deshalb nicht noetig. Der Eingang selbst hat keine vorgangId und wird nicht getroffen.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="dokumentId">${dokumentId}</camunda:entry><camunda:entry key="dokumentart">${execution.getVariable('dokumentart')}</camunda:entry><camunda:entry key="leistungsart">${execution.getVariable('leistungsart')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/eingang/vorgaenge/${bestehenderVorgangId}/fortsetzen</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="anforderungFortgesetzt">${S(response).prop('fortgesetzt').boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
       </bpmn:extensionElements>
-    </bpmn:sendTask>
+      <bpmn:outgoing>F_Fortsetzen_GwFortgesetzt</bpmn:outgoing>
+      </bpmn:sendTask>
     <bpmn:intermediateThrowEvent id="EndDublette" name="Dublette verworfen">
       <bpmn:extensionElements>
         <camunda:inputOutput>
@@ -265,7 +266,7 @@
     <bpmn:exclusiveGateway id="GwErgebnis" name="Abschlussgrund?" default="F_erg_uebergeben" />
     <bpmn:sequenceFlow id="F_erg_uebergeben" name="uebergeben" sourceRef="GwErgebnis" targetRef="EndAbschluss" />
     <bpmn:sequenceFlow id="F_erg_nachweis" name="Nachweis abgelegt" sourceRef="GwErgebnis" targetRef="EndAbschlussNachweis">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${abschlussgrund == 'NACHWEIS_ABGELEGT'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${abschlussgrund == 'NACHWEIS_ABGELEGT' || abschlussgrund == 'NACHWEIS_ZU_GESCHLOSSENEM_VORGANG'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_erg_bestehend" name="Vorgang fortgesetzt" sourceRef="GwErgebnis" targetRef="EndAbschlussBestehend">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${abschlussgrund == 'DEM_BESTEHENDEN_VORGANG_ZUGEORDNET'}</bpmn:conditionExpression>
@@ -319,7 +320,7 @@
     <bpmn:intermediateThrowEvent id="EndBestehend_Link" name="Eingang abschliessen">
       <bpmn:linkEventDefinition id="EndBestehend_Link_led" name="Eingang abschliessen" />
     </bpmn:intermediateThrowEvent>
-    <bpmn:sequenceFlow id="F_Fortsetzen_EndBestehend" sourceRef="Fortsetzen" targetRef="EndBestehend" />
+    <bpmn:sequenceFlow id="F_Fortsetzen_EndBestehend" sourceRef="GwFortgesetztMerge" targetRef="EndBestehend" />
     <bpmn:sequenceFlow id="F_EndBestehend_Link" sourceRef="EndBestehend" targetRef="EndBestehend_Link" />
     <bpmn:exclusiveGateway id="GwArt" name="Rechnung oder Nachweis?" default="F_art_unklar">
       <bpmn:documentation>Projektannahme, Quelle Integrationspaket 8.2 Schritt 5 (Liefernachweis wird an Team 1 uebergeben -&gt; Dokument eingegangen und zugeordnet) und Teamauftrag 1 Abschnitt 9 (nur die Rechnung geht an die Kasse): Ein Nachweis, zu dem noch keine Rechnung laeuft, wird nur abgelegt - es entsteht kein Vorgang. Gehoert er zu einem laufenden Vorgang, wurde er bereits als bestehender Vorgang weitergeleitet. Review A7: Rechnung und Nachweis brauchen eine ausdrueckliche Dokumentart; jeder andere oder fehlende Wert wird nicht als Rechnung behandelt, sondern mit DOKUMENTART_UNKLAR an die Klaerungsstelle uebergeben (kein Vorgang auf Verdacht).</bpmn:documentation>
@@ -335,6 +336,7 @@
       <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="bezugVorgangId">${execution.getVariable('bezugVorgangId')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/akte/dokumente/${dokumentId}/nachweis</camunda:inputParameter><camunda:inputParameter name="method">PUT</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="nachweisAbgelegt">${S(response).prop('erledigt').boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
       </bpmn:extensionElements>
+      <bpmn:outgoing>F_Ablegen_NwVorgangSuchen</bpmn:outgoing>
       <bpmn:dataOutputAssociation id="DOA_Akte_Nachweis">
         <bpmn:targetRef>DS_Akte</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
@@ -367,12 +369,69 @@
     <bpmn:sequenceFlow id="F_art_nachweis" name="Nachweis" sourceRef="GwArt" targetRef="NachweisAblegen">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dokumentart == 'nachweis'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="F_Nachweis_End" sourceRef="NachweisAblegen" targetRef="EndNachweis">
+    <bpmn:sequenceFlow id="F_Nachweis_End" sourceRef="GwGeschlossen" targetRef="EndNachweis" name="nein">
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_EndNachweis_Link" sourceRef="EndNachweis" targetRef="EndNachweis_Link" />
     <bpmn:sequenceFlow id="F_EndArtUnklar_Link" sourceRef="EndArtUnklar" targetRef="EndArtUnklar_Link" />
     <bpmn:dataStoreReference id="DS_Akte" name="Vorgangsakte" />
-  </bpmn:process>
+  <bpmn:exclusiveGateway id="GwFortgesetzt" name="Anforderung fortgesetzt?" default="F_fortgesetzt_nein" />
+    <bpmn:exclusiveGateway id="GwFortgesetztMerge"><bpmn:outgoing>F_Fortsetzen_EndBestehend</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="HinweisSetzen" name="Hinweis im Vorgang setzen" camunda:asyncBefore="true">
+      <bpmn:documentation>Antwort des Dozenten auf das Review: Kommt ein Dokument zu einem laufenden Vorgang, ohne dass dort gerade eine Anforderung wartet (z. B. korrigierte Rechnung waehrend der Freigabe), haengt es nur in der Akte. Damit die Sachbearbeitung des Vorgangs davon erfaehrt, setzt der Eingang im laufenden Vorgang (T1_RechnungErstattung, gesucht ueber vorgangId = bestehenderVorgangId) die Variable vorgangHinweis; sie erscheint in der Vorgangsuebersicht. Mehrere Hinweise werden angehaengt. Der Vorgang selbst laeuft unveraendert weiter; was zu tun ist, entscheidet die Sachbearbeitung. Laeuft kein Vorgang mit dieser Kennung (mehr), wird kein Hinweis gesetzt (vorgangHinweisGesetzt = false); das Dokument liegt trotzdem in der Akte. E-T1-023.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="dokumentId">${dokumentId}</camunda:entry><camunda:entry key="dokumentart">${execution.getVariable('dokumentart')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/akte/vorgaenge/${bestehenderVorgangId}/hinweis</camunda:inputParameter><camunda:inputParameter name="method">PUT</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="vorgangHinweisGesetzt">${S(response).prop('gesetzt').boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="F_Fortsetzen_GwFortgesetzt" sourceRef="Fortsetzen" targetRef="GwFortgesetzt" />
+    <bpmn:sequenceFlow id="F_fortgesetzt_ja" name="ja" sourceRef="GwFortgesetzt" targetRef="GwFortgesetztMerge">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${anforderungFortgesetzt == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_fortgesetzt_nein" name="nein" sourceRef="GwFortgesetzt" targetRef="HinweisSetzen" />
+    <bpmn:sequenceFlow id="F_Hinweis_Merge" sourceRef="HinweisSetzen" targetRef="GwFortgesetztMerge" />
+    <bpmn:serviceTask id="NwVorgangSuchen" name="Geschlossenen Vorgang zum Nachweis suchen" camunda:asyncBefore="true">
+      <bpmn:documentation>Antwort des Dozenten auf das Review (Sonderfall zu E-T1-001): Kommt ein Nachweis erst, nachdem der zugehoerige Vorgang wegen des fehlenden Nachweises geschlossen wurde, wuerde er sonst nur abgelegt und niemand merkt, dass die Rechnung jetzt eingereicht werden koennte. Gesucht wird der zuletzt geschlossene Vorgang Rechnung erstatten zum selben Prozessbezug (bezugVorgangId); er zaehlt, wenn er zum selben Pflegehaushalt gehoert und mit NACHWEIS_NICHT_BESCHAFFBAR oder NACHWEIS_NICHT_PASSEND geschlossen wurde (die Abfrage filtert nur nach dem Bezug, die beiden anderen Merkmale werden am Treffer geprueft - mehrere Variablenfilter in einer Historienabfrage sind in der Engine-Datenbank sehr langsam). Ohne Prozessbezug gibt es keine automatische Suche (keine geratene Zuordnung). Ergebnis: geschlossenerVorgangId, geschlossenerVorgangGrund, nachweisZuGeschlossenemVorgang. Simulation: die Akte wird ueber die Prozesshistorie der Engine nachgebildet (spaeter Akte-Service), wie bei Passenden Nachweis in der Akte suchen.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="bezugVorgangId">${execution.getVariable('bezugVorgangId')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/akte/dokumente/${dokumentId}/geschlossener-vorgang</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="nachweisZuGeschlossenemVorgang">${S(response).prop('gefunden').boolValue()}</camunda:outputParameter><camunda:outputParameter name="geschlossenerVorgangId">${S(response).prop('vorgangId').stringValue()}</camunda:outputParameter><camunda:outputParameter name="geschlossenerVorgangGrund">${S(response).prop('abschlussgrund').stringValue()}</camunda:outputParameter><camunda:outputParameter name="geschlossenerVorgangHinweis">${S(response).prop('hinweis').stringValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      <bpmn:property id="Prop_NwVorgangSuchen" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DIA_Akte_NwVorgangSuchen">
+        <bpmn:sourceRef>DS_Akte</bpmn:sourceRef>
+        <bpmn:targetRef>Prop_NwVorgangSuchen</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="GwGeschlossen" name="Vorgang wegen fehlendem Nachweis geschlossen?" default="F_Nachweis_End"><bpmn:outgoing>F_Nachweis_End</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+    <bpmn:intermediateThrowEvent id="EndNachweisGeschlossen" name="Nachweis abgelegt, Sachbearbeitung eingebunden"><bpmn:extensionElements><camunda:inputOutput><camunda:outputParameter name="abschlussgrund">NACHWEIS_ZU_GESCHLOSSENEM_VORGANG</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:intermediateThrowEvent>
+    <bpmn:intermediateThrowEvent id="EndNachweisGeschlossen_Link" name="Eingang abschliessen">
+      <bpmn:linkEventDefinition id="EndNachweisGeschlossen_Link_led" name="Eingang abschliessen" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:userTask id="NwPruefen" name="Nachweis zu geschlossenem Vorgang pruefen" camunda:candidateGroups="backoffice">
+      <bpmn:documentation>Rolle: Sachbearbeitung (Pflege-Backoffice). Anlass: Ein Nachweis ist eingegangen, dessen Vorgang bereits wegen des fehlenden Nachweises geschlossen wurde (Antwort des Dozenten auf das Review). Eingaben: Hinweis mit Vorgangskennung, Abschlussgrund und Dokumentkennung (schreibgeschuetzt). Die Sachbearbeitung entscheidet ausserhalb dieses Eingangs, ob die Rechnung wieder aufgenommen oder neu eingereicht wird (ein geschlossener Vorgang kann in der Engine nicht wieder geoeffnet werden), und haelt im Vermerk fest, was veranlasst wurde. Der Nachweis bleibt in der Akte abgelegt. Frist: keine eigene; Auffangnetz ist die Eingangsfrist.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="geschlossenerVorgangHinweis" label="Hinweis zum geschlossenen Vorgang" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="nachweisVermerk" label="Vermerk: was wurde veranlasst (Wiederaufnahme, neue Einreichung oder nichts)" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
+        </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="F_Ablegen_NwVorgangSuchen" sourceRef="NachweisAblegen" targetRef="NwVorgangSuchen" />
+    <bpmn:sequenceFlow id="F_NwVorgangSuchen_Gw" sourceRef="NwVorgangSuchen" targetRef="GwGeschlossen" />
+    <bpmn:sequenceFlow id="F_geschlossen_ja" name="ja" sourceRef="GwGeschlossen" targetRef="NwPruefen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${nachweisZuGeschlossenemVorgang}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_NwPruefen_End" sourceRef="NwPruefen" targetRef="EndNachweisGeschlossen">
+      </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_EndNachweisGeschlossen_Link" sourceRef="EndNachweisGeschlossen" targetRef="EndNachweisGeschlossen_Link" />
+    </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_T1_Dokumenteingang">
     <bpmndi:BPMNPlane id="Plane_T1_Dokumenteingang" bpmnElement="Collab_T1_Dokumenteingang">
       <bpmndi:BPMNShape id="S_P_Teams" bpmnElement="P_Teams" isHorizontal="true">
@@ -382,10 +441,13 @@
         <dc:Bounds x="1100" y="170" width="1200" height="60" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_P_Eingang" bpmnElement="P_Eingang" isHorizontal="true">
-        <dc:Bounds x="160" y="300" width="3500" height="700" />
+        <dc:Bounds x="160" y="300" width="3500" height="850" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_L_System" bpmnElement="L_System" isHorizontal="true">
         <dc:Bounds x="190" y="300" width="3470" height="700" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Sachbearbeitung" bpmnElement="L_Sachbearbeitung" isHorizontal="true">
+        <dc:Bounds x="190" y="1000" width="3470" height="150" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_StartUpload" bpmnElement="StartUpload" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
         <dc:Bounds x="212" y="572" width="36" height="36" />
@@ -562,15 +624,15 @@
         <dc:Bounds x="2040" y="550" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_EndNachweis" bpmnElement="EndNachweis">
-        <dc:Bounds x="2192" y="572" width="36" height="36" />
+        <dc:Bounds x="2472" y="572" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2173" y="612" width="75" height="40" />
+          <dc:Bounds x="2452" y="613.0" width="75" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_EndNachweis_Link" bpmnElement="EndNachweis_Link">
-        <dc:Bounds x="2282" y="572" width="36" height="36" />
+        <dc:Bounds x="2562" y="572" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2263" y="612" width="75" height="27" />
+          <dc:Bounds x="2542" y="613.0" width="75" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_EndArtUnklar" bpmnElement="EndArtUnklar">
@@ -798,9 +860,9 @@
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_F_Fortsetzen_EndBestehend" bpmnElement="F_Fortsetzen_EndBestehend">
-        <di:waypoint x="1500" y="380" />
+        <di:waypoint x="1685" y="380" />
         <di:waypoint x="1722" y="380" />
-      </bpmndi:BPMNEdge>
+        </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_F_EndBestehend_Link" bpmnElement="F_EndBestehend_Link">
         <di:waypoint x="1758" y="380" />
         <di:waypoint x="1812" y="380" />
@@ -827,25 +889,25 @@
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_F_Nachweis_End" bpmnElement="F_Nachweis_End">
-        <di:waypoint x="2140" y="590" />
-        <di:waypoint x="2192" y="590" />
-      </bpmndi:BPMNEdge>
+        <di:waypoint x="2415" y="590" />
+        <di:waypoint x="2472" y="590" />
+        </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_F_EndNachweis_Link" bpmnElement="F_EndNachweis_Link">
-        <di:waypoint x="2228" y="590" />
-        <di:waypoint x="2282" y="590" />
-      </bpmndi:BPMNEdge>
+        <di:waypoint x="2508" y="590" />
+        <di:waypoint x="2562" y="590" />
+        </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_F_EndArtUnklar_Link" bpmnElement="F_EndArtUnklar_Link">
         <di:waypoint x="1978" y="720" />
         <di:waypoint x="2032" y="720" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="S_P_Kunde" bpmnElement="P_Kunde" isHorizontal="true">
-        <dc:Bounds x="160" y="1070" width="3500" height="60" />
+        <dc:Bounds x="160" y="1220" width="3500" height="60" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="E_MF_Upload" bpmnElement="MF_Upload">
-        <di:waypoint x="230" y="1070" />
+        <di:waypoint x="230" y="1220" />
         <di:waypoint x="230" y="608" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="235" y="1002" width="88" height="44" />
+          <dc:Bounds x="235" y="1152" width="88" height="44" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Uebergabe" bpmnElement="MF_Uebergabe">
@@ -871,14 +933,14 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Mitteilung" bpmnElement="MF_Mitteilung">
         <di:waypoint x="2460" y="860" />
-        <di:waypoint x="2460" y="1070" />
+        <di:waypoint x="2460" y="1220" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="2465" y="885" width="82" height="44" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Frist_Mitteilung" bpmnElement="MF_Frist_Mitteilung">
         <di:waypoint x="3320" y="455" />
-        <di:waypoint x="3320" y="1070" />
+        <di:waypoint x="3320" y="1220" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="3325" y="520" width="82" height="44" />
         </bpmndi:BPMNLabel>
@@ -892,16 +954,16 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_ErneutAnforderung" bpmnElement="MF_ErneutAnforderung">
         <di:waypoint x="890" y="760" />
-        <di:waypoint x="890" y="1070" />
+        <di:waypoint x="890" y="1220" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="806" y="780" width="88" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_ErneutEingang" bpmnElement="MF_ErneutEingang">
-        <di:waypoint x="930" y="1070" />
+        <di:waypoint x="930" y="1220" />
         <di:waypoint x="930" y="760" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="935" y="1017" width="69" height="44" />
+          <dc:Bounds x="935" y="1167" width="69" height="44" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Zuordnung" bpmnElement="MF_Zuordnung">
@@ -915,6 +977,88 @@
         <di:waypoint x="2090" y="550" />
         <di:waypoint x="2090" y="515" />
       </bpmndi:BPMNEdge>
-    </bpmndi:BPMNPlane>
+    <bpmndi:BPMNShape id="S_GwFortgesetzt" bpmnElement="GwFortgesetzt" isMarkerVisible="true">
+        <dc:Bounds x="1525" y="355" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1500" y="300" width="120" height="29" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwFortgesetztMerge" bpmnElement="GwFortgesetztMerge" isMarkerVisible="true">
+        <dc:Bounds x="1635" y="355" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_HinweisSetzen" bpmnElement="HinweisSetzen">
+        <dc:Bounds x="1540" y="440" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_F_Fortsetzen_GwFortgesetzt" bpmnElement="F_Fortsetzen_GwFortgesetzt">
+        <di:waypoint x="1500" y="380" />
+        <di:waypoint x="1525" y="380" />
+        </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_fortgesetzt_ja" bpmnElement="F_fortgesetzt_ja">
+        <di:waypoint x="1575" y="380" />
+        <di:waypoint x="1635" y="380" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1580" y="362" width="14" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_fortgesetzt_nein" bpmnElement="F_fortgesetzt_nein">
+        <di:waypoint x="1550" y="405" />
+        <di:waypoint x="1550" y="440" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1555" y="410" width="25" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_Hinweis_Merge" bpmnElement="F_Hinweis_Merge">
+        <di:waypoint x="1640" y="480" />
+        <di:waypoint x="1660" y="480" />
+        <di:waypoint x="1660" y="405" />
+        </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="S_NwVorgangSuchen" bpmnElement="NwVorgangSuchen">
+        <dc:Bounds x="2180" y="550" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwGeschlossen" bpmnElement="GwGeschlossen" isMarkerVisible="true">
+        <dc:Bounds x="2365" y="565" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2330" y="520" width="120" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndNachweisGeschlossen" bpmnElement="EndNachweisGeschlossen">
+        <dc:Bounds x="2262" y="1057" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2242" y="1098.0" width="120" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndNachweisGeschlossen_Link" bpmnElement="EndNachweisGeschlossen_Link">
+        <dc:Bounds x="2352" y="1057" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2332" y="1098.0" width="75" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_NwPruefen" bpmnElement="NwPruefen">
+        <dc:Bounds x="2110" y="1035" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_F_Ablegen_NwVorgangSuchen" bpmnElement="F_Ablegen_NwVorgangSuchen">
+        <di:waypoint x="2140" y="590" />
+        <di:waypoint x="2180" y="590" />
+        </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_NwVorgangSuchen_Gw" bpmnElement="F_NwVorgangSuchen_Gw">
+        <di:waypoint x="2280" y="590" />
+        <di:waypoint x="2365" y="590" />
+        </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_geschlossen_ja" bpmnElement="F_geschlossen_ja">
+        <di:waypoint x="2390" y="615" />
+        <di:waypoint x="2390" y="660" />
+        <di:waypoint x="2160" y="660" />
+        <di:waypoint x="2160" y="1035" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2395" y="620" width="14" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_NwPruefen_End" bpmnElement="F_NwPruefen_End">
+        <di:waypoint x="2210" y="1075" />
+        <di:waypoint x="2262" y="1075" />
+        </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_EndNachweisGeschlossen_Link" bpmnElement="F_EndNachweisGeschlossen_Link">
+        <di:waypoint x="2298" y="1075" />
+        <di:waypoint x="2352" y="1075" />
+        </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_DIA_Akte_NwVorgangSuchen" bpmnElement="DIA_Akte_NwVorgangSuchen">
+        <di:waypoint x="2115" y="500" />
+        <di:waypoint x="2215" y="550" />
+        </bpmndi:BPMNEdge>
+      </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

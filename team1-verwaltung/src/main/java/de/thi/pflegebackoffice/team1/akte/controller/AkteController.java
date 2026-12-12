@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – aus eingang/EingangRessource; Pfade unter /akte, Eskalation in prozess/AufgabenController
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.controller;
@@ -16,6 +17,10 @@ import de.thi.pflegebackoffice.team1.akte.dto.AnforderungAntwort;
 import de.thi.pflegebackoffice.team1.akte.dto.ErfassenAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.ErfassenAntwort;
 import de.thi.pflegebackoffice.team1.akte.dto.Erledigt;
+import de.thi.pflegebackoffice.team1.akte.dto.GeschlossenerVorgangAnfrage;
+import de.thi.pflegebackoffice.team1.akte.dto.GeschlossenerVorgangAntwort;
+import de.thi.pflegebackoffice.team1.akte.dto.HinweisAnfrage;
+import de.thi.pflegebackoffice.team1.akte.dto.HinweisAntwort;
 import de.thi.pflegebackoffice.team1.akte.dto.NachweisAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.SuchenAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.SuchenAntwort;
@@ -87,6 +92,21 @@ public class AkteController {
     @Operation(summary = "Eingang an die Klaerungsstelle uebergeben")
     public UebergabeAntwort uebergeben(@PathParam("dokumentId") String dokumentId, UebergabeAnfrage anfrage) {
         return new UebergabeAntwort(akte.uebergeben(dokumentId, anfrage.abschlussgrund()));
+    }
+
+    @POST
+    @Path("/dokumente/{dokumentId}/geschlossener-vorgang")
+    @Operation(summary = "Vorgang suchen, der wegen des fehlenden Nachweises schon geschlossen wurde")
+    public GeschlossenerVorgangAntwort geschlossenerVorgang(@PathParam("dokumentId") String dokumentId,
+                                                           GeschlossenerVorgangAnfrage anfrage) {
+        return akte.geschlossenenVorgangSuchen(dokumentId, anfrage);
+    }
+
+    @PUT
+    @Path("/vorgaenge/{vorgangId}/hinweis")
+    @Operation(summary = "Hinweis fuer die Sachbearbeitung im laufenden Vorgang setzen")
+    public HinweisAntwort hinweis(@PathParam("vorgangId") String vorgangId, HinweisAnfrage anfrage) {
+        return new HinweisAntwort(akte.hinweisSetzen(vorgangId, anfrage));
     }
 
     @POST

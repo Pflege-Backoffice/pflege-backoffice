@@ -2,6 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Tests fuer die Fachlichkeit aus den DPE-Modellen
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.app;
@@ -265,6 +266,69 @@ class Team1DokumenteingangTest {
     }
 
     @Test
+    void dokumentOhneWartendeAnforderungSetztHinweisImVorgang() {
+        String haushalt = haushaltAnlegen("Hilde Hinweis");
+        String vorgangId = vorgangAnlegen(haushalt, Vorgangszustand.IN_BEARBEITUNG, null, null);
+        String dokumentId = "DK-" + zufall();
+        String eingang = uebergabeStarten(dokumentId, haushalt, vorgangId);
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("rechnung", true, 4200L, "Hilde Hinweis"));
+
+        warteAufEnde(eingang, "EndAbschlussBestehend");
+        assertEquals(1L, historyService.createHistoricActivityInstanceQuery()
+                .processInstanceId(eingang).activityId("HinweisSetzen").finished().count());
+        String hinweis = vorgang(vorgangId).hinweis;
+        assertNotNull(hinweis);
+        assertTrue(hinweis.contains(dokumentId), hinweis);
+    }
+
+    @Test
+    void nachweisZuGeschlossenemVorgangGehtAnDieSachbearbeitung() {
+        String haushalt = haushaltAnlegen("Gerda Geschlossen");
+        String bezug = "VG-T2-" + zufall();
+        String vorgangId = vorgangAnlegen(haushalt, Vorgangszustand.ERFOLGLOS_ABGESCHLOSSEN, bezug,
+                "NACHWEIS_NICHT_BESCHAFFBAR");
+        String dokumentId = "DK-" + zufall();
+        String eingang = uebergabeStarten(dokumentId, haushalt, bezug);
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("nachweis", true, 0L, "Gerda Geschlossen"));
+
+        Task pruefen = warte("Aufgabe NwPruefen", () -> taskService.createTaskQuery()
+                .processInstanceId(eingang).taskDefinitionKey("NwPruefen").singleResult());
+        String hinweis = (String) runtimeService.getVariable(eingang, "geschlossenerVorgangHinweis");
+        assertTrue(hinweis.contains(vorgangId) && hinweis.contains(dokumentId), hinweis);
+        taskService.complete(pruefen.getId(), Map.of("nachweisVermerk", "Rechnung wird neu eingereicht"));
+
+        warteAufEnde(eingang, "EndAbschlussNachweis");
+        assertEquals("NACHWEIS_ZU_GESCHLOSSENEM_VORGANG", dokument(dokumentId).abschlussgrund);
+    }
+
+    @Test
+    void anforderungWartetAuchWaehrendDerErinnerung() {
+        String haushalt = haushaltAnlegen("Erna Erinnerung");
+        String vorgangId = vorgangAnlegen(haushalt, Vorgangszustand.IN_BEARBEITUNG, null, null);
+        Map<String, Object> variablen = new HashMap<>();
+        variablen.put("vorgangId", vorgangId);
+        variablen.put("pflegehaushaltId", haushalt);
+        variablen.put("dokumentId", "DK-" + zufall());
+        variablen.put("fehlendeInfo", "Leistungsnachweis");
+        variablen.put("anforderungZweck", "Ohne Nachweis keine Erstattung.");
+        variablen.put("nachweisFrist", "PT3S");
+        variablen.put("maxInfoErinnerungen", 3L);
+        String anforderung = runtimeService.startProcessInstanceByKey("T1_InformationAnfordern", variablen).getId();
+        assertEquals("PT12S", warte("endgueltige Frist",
+                () -> (String) runtimeService.getVariable(anforderung, "anforderungEndFrist")));
+
+        // Review A4: Nach der Erinnerung wartet die Empfangsaufgabe weiter, die Unterlage geht nicht verloren
+        warte("Erinnerung versandt", () -> historyService.createHistoricActivityInstanceQuery()
+                .processInstanceId(anforderung).activityId("Erinnern").finished().count() >= 1 ? true : null);
+        assertEquals(1L, runtimeService.createEventSubscriptionQuery().processInstanceId(anforderung)
+                .eventName("UnterlagenEingegangen").count());
+        given().contentType(ContentType.JSON).body("{\"dokumentId\":\"DK-1\",\"dokumentart\":\"nachweis\"}")
+                .when().post("/api/v1/team1/eingang/vorgaenge/" + vorgangId + "/fortsetzen")
+                .then().statusCode(200).body("fortgesetzt", org.hamcrest.Matchers.is(true));
+        warteAufEnde(anforderung, "EndOk");
+    }
+
+    @Test
     void posteingangAlsXmlDateiStartetDenEingang() throws Exception {
         String haushalt = haushaltAnlegen("Petra Post");
         String dokumentId = "DK-" + zufall();
@@ -295,6 +359,36 @@ class Team1DokumenteingangTest {
                 MAX_WARTEZEIT.toMillis(), String.class);
         assertNotNull(body, "keine Nachricht fuer " + dokumentId + " in " + queue);
         return body;
+    }
+
+    /** Rechnung oder Nachweis von Team 2 mit Bezugsvorgang, ueber die Queue wie im Betrieb. */
+    private String uebergabeStarten(String dokumentId, String haushalt, String bezugVorgangId) {
+        producer.sendBody("activemq:queue:team1.eingang", """
+                {"ereignisId":"ER-%s","ereignistyp":"RECHNUNG_ODER_NACHWEIS_UEBERGEBEN","zeitpunkt":"%s",
+                 "quelle":"team2","pflegehaushaltId":"%s","schemaVersion":"1.0",
+                 "nutzdaten":{"dokumentId":"%s","herkunft":"TEAM2","bezugVorgangId":"%s","dateiname":"beleg.pdf"}}
+                """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId, bezugVorgangId));
+        return warte("Eingang " + dokumentId, () -> {
+            ProcessInstance pi = runtimeService.createProcessInstanceQuery()
+                    .processDefinitionKey("T1_Dokumenteingang").processInstanceBusinessKey(dokumentId).singleResult();
+            return pi == null ? null : pi.getId();
+        });
+    }
+
+    private static String vorgangAnlegen(String haushalt, Vorgangszustand zustand, String bezugVorgangId,
+                                         String abschlussgrund) {
+        String vorgangId = "VG-T1-" + zufall();
+        QuarkusTransaction.requiringNew().run(() -> {
+            Vorgang v = new Vorgang();
+            v.vorgangId = vorgangId;
+            v.pflegehaushalt = Pflegehaushalt.findeMitKennung(haushalt).orElseThrow();
+            v.prozessbereich = Prozessbereich.TEAM1_ERSTATTUNG;
+            v.bezugVorgangId = bezugVorgangId;
+            v.abschlussgrund = abschlussgrund;
+            v.zustandSetzen(zustand);
+            v.persist();
+        });
+        return vorgangId;
     }
 
     private static String zufall() {
