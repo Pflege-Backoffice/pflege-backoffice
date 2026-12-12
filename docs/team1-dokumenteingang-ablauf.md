@@ -15,12 +15,12 @@ Beteiligte:
 |---|---|
 | Kundenportal | Oberfläche des Kunden (Upload, Meldung „Unterlagen nicht vorhanden“) bzw. Posteingang im Backoffice |
 | Backend-System | anderes System oder Team 2/3, schickt direkt in die Queue |
-| Eingang REST | `DokumentRessource` für Oberflächen: `POST /api/v1/team1/dokumente` und `/unterlagen-nicht-vorhanden`; legt das Ereignis in die Queue |
-| Camel | `Team1Routen` / `Team1Korrelation`, Queue `team1.eingang` |
+| Eingang REST | `eingang/controller/DokumentController` für Oberflächen: `POST /api/v1/team1/dokumente` und `/unterlagen-nicht-vorhanden`; legt das Ereignis in die Queue |
+| Camel | `eingang/camel/EingangRouten` / `eingang/service/EingangKorrelation`, Queue `team1.eingang` |
 | Engine | CIB seven mit `T1_Dokumenteingang` und seinen Teilprozessen |
-| Team-1-API | `EingangRessource` / `AnforderungDienst`, `/api/v1/team1/...`, von Serviceaufgaben per `http-connector` aufgerufen (Fall 1) |
+| Team-1-API | `akte/controller/AkteController` (Akte-Service: `AkteService`, `AnforderungService`) und `prozess/controller/AufgabenController`, `/api/v1/team1/...`, von Serviceaufgaben per `http-connector` aufgerufen (Fall 1) |
 | Broker | ActiveMQ: Sendeaufgaben legen ihre Nachricht per REST (`/api/message`) in `team1_<Nachricht>` (Fall 2) |
-| Routing | `Team1AusgangRouten`: Routing-Tabelle `T1_Nachrichtenrouting` → Queues `team1_<Nachricht>_<Empfänger>` |
+| Routing | `camel/AusgangRouten`: Routing-Tabelle `T1_Nachrichtenrouting` → Queues `team1_<Nachricht>_<Empfänger>` |
 | Akte | MySQL: Dokument, Vorgang, Anforderung, Ereignisprotokoll |
 | Erkennung | KI-Dienst hinter Queue und Camel (`ErkennungRouten`, `KiErkennung` mit Ollama; E-T1-020) |
 | Sachbearbeitung | Benutzeraufgaben in der Tasklist |
@@ -56,7 +56,7 @@ sequenceDiagram
     CM->>EN: Startnachricht, correlateWithResult
     Note over EN: T1_Dokumenteingang startet (Business Key = dokumentId)<br/>Timer Eingangsfrist läuft (team1Vorgaben, Standard P30D)
 
-    EN->>API: POST /eingaenge (Eingang erfassen)
+    EN->>API: POST /akte/dokumente (Eingang erfassen)
     API->>AK: Dokument anlegen (EINGEGANGEN)
 
     rect rgba(128,128,128,0.08)
@@ -73,7 +73,7 @@ sequenceDiagram
 
     rect rgba(128,128,128,0.08)
     Note over EN,SB: Teilprozess T1_DokumentZuordnen
-    EN->>API: POST /eingaenge/{id}/zuordnung-suchen
+    EN->>API: POST /akte/dokumente/{id}/zuordnung-suchen
     API->>AK: Haushalt, offene Vorgänge, Dubletten suchen
     API-->>EN: zuordnung = eindeutig / bestehend / dublette / klären
     opt nicht eindeutig
@@ -83,7 +83,7 @@ sequenceDiagram
     end
 
     alt Nachweis
-        EN->>API: PUT /eingaenge/{id}/nachweis
+        EN->>API: PUT /akte/dokumente/{id}/nachweis
         API->>AK: Dokument ZUGEORDNET, im Haushalt abgelegt
     else Rechnung
         EN-)BR: Endereignis: team1_NeueRechnungZugeordnet
@@ -93,7 +93,7 @@ sequenceDiagram
         RT->>EN: Startnachricht NeueRechnungZugeordnet, correlateWithResult
         Note over EN: startet T1_RechnungErstattung (noch nicht deployt)
     else bestehender Vorgang
-        EN->>API: PUT /eingaenge/{id}/vorgang
+        EN->>API: PUT /akte/dokumente/{id}/vorgang
         EN-)BR: Sendeaufgabe: team1_UnterlagenEingegangen
         Note over BR,EN: Camel setzt die wartende Anforderung fort (siehe Diagramm 2)
     end
@@ -115,7 +115,7 @@ Nicht gezeigt, aber modelliert:
 
 - **Klärungsstelle:** Dokumentart unklar, nicht zuordenbar oder nicht lesbar beenden den Eingang mit einer Übergabe an die Klärungsstelle. Danach folgen Kundentext, Kunden informieren und Meldung wie oben; die Klärungsstelle bekommt das Ereignis als XML-Datei.
 - **Posteingang als Datei:** Ein Scan als XML-Datei im Posteingangsordner wird von Camel in JSON gewandelt und in `team1.eingang` gelegt (wie ein Upload).
-- **Eingangsfrist:** Läuft sie ab, ruft der Ereignis-Teilprozess `PUT /eingaenge/{id}/uebergabe` auf und sendet danach wie oben an Team 2 und die Meldung.
+- **Eingangsfrist:** Läuft sie ab, ruft der Ereignis-Teilprozess `PUT /akte/dokumente/{id}/uebergabe` auf und sendet danach wie oben an Team 2 und die Meldung.
 - **Fristen in den Benutzeraufgaben:** Laufen sie ab, eskaliert die Engine per `POST /aufgaben/eskalation`.
 - **Erkennung nicht verfügbar:** Ist der Dienst aus, gestört oder der Circuit Breaker offen, antwortet Camel sofort mit `NICHT_VERFUEGBAR`; antwortet niemand, greift die Zeitüberschreitung. Beides führt direkt zur manuellen Erfassung.
 
@@ -135,7 +135,7 @@ sequenceDiagram
     participant BR as Broker
 
     Note over EN: T1_InformationAnfordern (aus dem Eingang)
-    EN->>API: POST /anforderungen
+    EN->>API: POST /akte/anforderungen
     API->>AK: Anforderung anlegen, Vorgang WARTET_AUF_KUNDE,<br/>Ereignis UNTERLAGEN_FEHLEN
     EN-)BR: Sendeaufgabe: team1_KundeInformieren (anlass ANFORDERUNG) → Team 2
     Note over EN: wartet: Nachricht oder Timer nachweisFrist
@@ -144,24 +144,24 @@ sequenceDiagram
         KP->>RS: POST /dokumente (DOKUMENT_EINGEGANGEN)
         RS-)CM: team1.eingang
         CM->>EN: Eingang dieser Nummer wartet auf Kopie:<br/>Nachricht UnterlagenEingegangen, correlateWithResult
-        EN->>API: PUT /anforderungen/{id}/erfuellt
+        EN->>API: PUT /akte/anforderungen/{id}/erfuellt
         Note over EN: zurück zum Eingang: Erkennung erneut
     else Dokument zu einem bestehenden Vorgang (eigener Eingang)
         Note over EN: zweiter T1_Dokumenteingang ordnet zu: bestehender Vorgang
         EN-)BR: Sendeaufgabe: team1_UnterlagenEingegangen
         BR-)CM: über T1_Nachrichtenrouting: team1_UnterlagenEingegangen_team1
         CM->>EN: Nachricht UnterlagenEingegangen, correlateWithResult
-        EN->>API: PUT /anforderungen/{id}/erfuellt
+        EN->>API: PUT /akte/anforderungen/{id}/erfuellt
     else Kunde meldet: nicht vorhanden
         KP->>RS: POST /unterlagen-nicht-vorhanden (UNTERLAGEN_NICHT_VORHANDEN)
         RS-)CM: team1.eingang
         CM->>EN: Nachricht UnterlagenNichtVorhanden, correlateWithResult
-        EN->>API: PUT /anforderungen/{id}/nicht-beschaffbar
+        EN->>API: PUT /akte/anforderungen/{id}/nicht-beschaffbar
         Note over EN: Eingang übergibt an die Klärungsstelle
     else Frist abgelaufen
         EN-)BR: Timer: Sendeaufgabe team1_KundeInformieren (anlass ERINNERUNG), weiter warten
         Note over EN: nach maxInfoErinnerungen: nicht beschaffbar
-        EN->>API: PUT /anforderungen/{id}/nicht-beschaffbar
+        EN->>API: PUT /akte/anforderungen/{id}/nicht-beschaffbar
     end
 ```
 

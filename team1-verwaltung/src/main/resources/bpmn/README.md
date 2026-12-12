@@ -27,7 +27,8 @@ Die Vorgangsmodelle (z. B. `T1_RechnungErstattung`) fehlen noch. Bis dahin lande
 Die Modelle unterscheiden die Integrationsfälle aus Vorlesung 07. Übergänge in die Integration sind
 orange eingefärbt.
 
-**Serviceaufgaben (Fall 1)** rufen die eigene Team-1-API per `http-connector`. Den JSON-Rumpf bauen sie
+**Serviceaufgaben (Fall 1)** rufen die eigene Team-1-API per `http-connector`: den Akte-Service
+(`team1/akte/controller/AkteController`) und die Eskalation (`team1/prozess/controller/AufgabenController`). Den JSON-Rumpf bauen sie
 aus der Eingabe-Map `anfrage` (`${JSON(anfrage).toString()}`), die Antwort lesen sie mit
 `${S(response).prop('…')}`. Basisadresse: `${team1Api.basisUrl}` (`pflege.team1.api-basis-url`).
 Jeder Aufruf setzt `request-config` → `throw-http-error`: Ein Fehlerstatus lässt den Job scheitern,
@@ -35,13 +36,13 @@ die Engine wiederholt ihn (`failedJobRetryTimeCycle`) und legt danach einen Vorf
 
 | Aufgabe (Modell) | Aufruf |
 |---|---|
-| Eingang erfassen | `POST /api/v1/team1/eingaenge` |
-| Kandidaten und Dubletten suchen (Zuordnen) | `POST …/eingaenge/{dokumentId}/zuordnung-suchen` |
-| Dokument dem Vorgang hinzufügen | `PUT …/eingaenge/{dokumentId}/vorgang` |
-| Nachweis ablegen | `PUT …/eingaenge/{dokumentId}/nachweis` |
-| Eingang an Klärungsstelle (Eingangsfrist) | `PUT …/eingaenge/{dokumentId}/uebergabe` |
+| Eingang erfassen | `POST /api/v1/team1/akte/dokumente` |
+| Kandidaten und Dubletten suchen (Zuordnen) | `POST …/akte/dokumente/{dokumentId}/zuordnung-suchen` |
+| Dokument dem Vorgang hinzufügen | `PUT …/akte/dokumente/{dokumentId}/vorgang` |
+| Nachweis ablegen | `PUT …/akte/dokumente/{dokumentId}/nachweis` |
+| Eingang an Klärungsstelle (Eingangsfrist) | `PUT …/akte/dokumente/{dokumentId}/uebergabe` |
 | An Prüfstelle eskalieren | `POST …/aufgaben/eskalation` |
-| Anforderung erzeugen / erfüllt / nicht beschaffbar | `POST …/anforderungen`, `PUT …/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
+| Anforderung erzeugen / erfüllt / nicht beschaffbar | `POST …/akte/anforderungen`, `PUT …/akte/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
 
 **Sendeaufgaben und das Nachrichten-Endereignis (Fall 2, keine Rückantwort)** legen ihre Nachricht
 direkt in eine JMS-Queue: `POST ${team1Broker.url}/team1_<Nachricht>?type=queue`, die REST-Schnittstelle
@@ -55,9 +56,9 @@ von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
 | Endereignis „Rechnung zur Erstattung übergeben“ | `team1_NeueRechnungZugeordnet` |
 | Erkennung beauftragen (Erkennen) | `team1.erkennungsauftrag` (Fall 3, Antwort über `team1.erkennungsergebnis`, siehe unten) |
 
-Camel (`team1/camel/Team1AusgangRouten`) liest diese Queues, fragt die Routing-Tabelle
+Camel (`team1/camel/AusgangRouten`) liest diese Queues, fragt die Routing-Tabelle
 `T1_Nachrichtenrouting` nach den Empfängern und schreibt in je eine Queue
-`team1_<Nachricht>_<Empfänger>` (Recipient List). Team-1-Empfänger:
+`team1_<Nachricht>_<Empfänger>` (Recipient List). Team-1-Empfänger (`team1/eingang/camel/ZustellungRouten`):
 
 - `…_akte`: hält das Ergebnis des Eingangs am Dokument und im Ereignisprotokoll fest (Datenbank).
   Inhaltsbasiert: Ist das Dokument an die Klärungsstelle übergeben (`eingangErgebnis = UEBERGEBEN`),
@@ -77,7 +78,7 @@ Listener mehr als Prozessvariable. Die Modelle lesen sie aus der Bean `team1Vorg
 Schleifen (`bereitstellungAnzahl`, `erkennungVersuche`, `infoErinnerungen`) als Listener. Jedes Ende
 setzt sein Ergebnis am benannten Ereignis (`abschlussgrund`, `zuordnungsStatus`).
 
-## Nachrichten von außen (Camel, `team1/camel/Team1Routen`)
+## Nachrichten von außen (Camel, `team1/eingang/camel/EingangRouten`)
 
 Queue `team1.eingang` (Ereignis als JSON), Fehler nach `team1.eingang.fehler`. Andere Systeme und
 Teams schicken direkt in die Queue. Oberflächen (Kundenportal, Posteingang) rufen REST auf; die
@@ -96,7 +97,7 @@ Posteingang: Das Backoffice legt einen Scan als XML-Datei (Ereignis `DOKUMENT_EI
 `pflege.team1.posteingang.verzeichnis`; Camel wandelt sie in JSON und legt sie in `team1.eingang`.
 
 <!-- KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: Erkennung über Queue und Camel (E-T1-020) -->
-## Dokumenterkennung (Camel, `team1/erkennung/ErkennungRouten`)
+## Dokumenterkennung (Camel, `team1/erkennung/camel/ErkennungRouten`)
 
 Fachprozess und Integration sind getrennt (Folie 07, Fall 3; KI Option 1):
 

@@ -1,0 +1,18 @@
+/*
+ * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
+ * Verantwortlich: @Johannes-01
+ * Hauptautor: KI-generiert (Claude Code, Anthropic)
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – aus eingang/ nach akte/ verschoben (Fachlichkeit Akte)
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ */
+// KI-GENERIERT START (Claude Code, Anthropic)
+package de.thi.pflegebackoffice.team1.akte.dto;
+
+/**
+ * @param anforderungZweck Zweck fuer die Kundin oder den Kunden (Standardtext, wenn keiner angegeben war)
+ * @param anforderungFrist Frist der Anforderung (ISO-8601-Dauer)
+ */
+public record AnforderungAntwort(String anforderungId, String zustand, String anforderungZweck,
+                                 String anforderungFrist) {
+}
+// KI-GENERIERT ENDE (Claude Code, Anthropic)

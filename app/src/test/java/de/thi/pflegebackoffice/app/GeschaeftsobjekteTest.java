@@ -16,27 +16,27 @@ import de.thi.pflegebackoffice.shared.fachmodell.Vorgangszustand;
 import de.thi.pflegebackoffice.shared.fachmodell.Zuordnungsstatus;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignistyp;
-import de.thi.pflegebackoffice.team1.akte.Dokument;
-import de.thi.pflegebackoffice.team1.akte.Ereignisprotokoll;
-import de.thi.pflegebackoffice.team1.akte.Ergebnis;
-import de.thi.pflegebackoffice.team1.akte.KennungsDienst;
-import de.thi.pflegebackoffice.team1.akte.Pflegehaushalt;
-import de.thi.pflegebackoffice.team1.akte.Prozessinstanz;
-import de.thi.pflegebackoffice.team1.akte.Vorgang;
-import de.thi.pflegebackoffice.team1.erstattung.Abgleichstatus;
-import de.thi.pflegebackoffice.team1.erstattung.Antworttyp;
-import de.thi.pflegebackoffice.team1.erstattung.Einreichung;
-import de.thi.pflegebackoffice.team1.erstattung.Ergebnisabgleich;
-import de.thi.pflegebackoffice.team1.erstattung.Ergebnisart;
-import de.thi.pflegebackoffice.team1.erstattung.Freigabeergebnis;
-import de.thi.pflegebackoffice.team1.erstattung.Leistungsart;
-import de.thi.pflegebackoffice.team1.erstattung.Nachweisbedarf;
-import de.thi.pflegebackoffice.team1.erstattung.Nachweisquelle;
-import de.thi.pflegebackoffice.team1.erstattung.Nachweisstatus;
-import de.thi.pflegebackoffice.team1.erstattung.Rueckmeldung;
-import de.thi.pflegebackoffice.team1.erstattung.Rueckmeldungsfolge;
-import de.thi.pflegebackoffice.team1.erstattung.Uebermittlungsweg;
-import de.thi.pflegebackoffice.team1.erstattung.Versandstatus;
+import de.thi.pflegebackoffice.team1.akte.model.Dokument;
+import de.thi.pflegebackoffice.team1.akte.model.Ereignisprotokoll;
+import de.thi.pflegebackoffice.team1.akte.model.Ergebnis;
+import de.thi.pflegebackoffice.team1.akte.service.KennungsService;
+import de.thi.pflegebackoffice.team1.akte.model.Pflegehaushalt;
+import de.thi.pflegebackoffice.team1.akte.model.Prozessinstanz;
+import de.thi.pflegebackoffice.team1.akte.model.Vorgang;
+import de.thi.pflegebackoffice.team1.erstattung.model.Abgleichstatus;
+import de.thi.pflegebackoffice.team1.erstattung.model.Antworttyp;
+import de.thi.pflegebackoffice.team1.erstattung.model.Einreichung;
+import de.thi.pflegebackoffice.team1.erstattung.model.Ergebnisabgleich;
+import de.thi.pflegebackoffice.team1.erstattung.model.Ergebnisart;
+import de.thi.pflegebackoffice.team1.erstattung.model.Freigabeergebnis;
+import de.thi.pflegebackoffice.team1.erstattung.model.Leistungsart;
+import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisbedarf;
+import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisquelle;
+import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisstatus;
+import de.thi.pflegebackoffice.team1.erstattung.model.Rueckmeldung;
+import de.thi.pflegebackoffice.team1.erstattung.model.Rueckmeldungsfolge;
+import de.thi.pflegebackoffice.team1.erstattung.model.Uebermittlungsweg;
+import de.thi.pflegebackoffice.team1.erstattung.model.Versandstatus;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -68,7 +68,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GeschaeftsobjekteTest {
 
     @Inject
-    KennungsDienst kennungen;
+    KennungsService kennungen;
 
     @Test
     void leitgeschichte_wirdGespeichertUndWiederGelesen() {

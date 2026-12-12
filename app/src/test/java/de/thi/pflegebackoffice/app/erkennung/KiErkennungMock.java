@@ -6,9 +6,9 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.app.erkennung;
 
-import de.thi.pflegebackoffice.team1.erkennung.Erkennungsauftrag;
-import de.thi.pflegebackoffice.team1.erkennung.Erkennungsergebnis;
-import de.thi.pflegebackoffice.team1.erkennung.KiErkennung;
+import de.thi.pflegebackoffice.team1.erkennung.dto.Erkennungsauftrag;
+import de.thi.pflegebackoffice.team1.erkennung.dto.Erkennungsergebnis;
+import de.thi.pflegebackoffice.team1.erkennung.service.KiErkennung;
 import io.quarkus.test.Mock;
 import jakarta.enterprise.context.ApplicationScoped;
 

@@ -263,6 +263,10 @@ pflege-backoffice/
 │   ├── prozess/            BPMN-Delegates, Deployment, Fachdienst
 │   └── resources/bpmn/     hello-process.bpmn
 ├── team1-verwaltung/       Team 1: Akte, Dokumenteingang (BPMN, REST, Camel)
+│   ├── <fachthema>/        akte, eingang, erkennung, erstattung, prozess; darin je nach Bedarf:
+│   │                       controller/ (REST), service/, model/ (Entities, Enums), dto/,
+│   │                       camel/ (Routen), config/
+│   └── camel/              Gemeinsames: Verteiler der Sendeaufgaben, Broker-Adresse
 ├── team2-material/         Team 2 (noch leer)
 ├── team3-abwesenheit/      Team 3 (noch leer)
 ├── app/                    Die EINE Quarkus-Anwendung: application.properties, E2E-Tests

@@ -58,6 +58,7 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD}
       WAIT_FOR: mysql:3306
       AI_AGENT_ENABLED: "false"
+      TZ: Europe/Berlin                    # gleiche Zeitzone wie Quarkus, sonst Historie um 1 h verschoben
     depends_on:
       mysql:
         condition: service_healthy
