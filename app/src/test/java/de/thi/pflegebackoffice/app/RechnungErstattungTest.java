@@ -24,7 +24,6 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
-import org.apache.camel.ConsumerTemplate;
 import org.cibseven.bpm.engine.HistoryService;
 import org.cibseven.bpm.engine.RuntimeService;
 import org.cibseven.bpm.engine.TaskService;
@@ -41,7 +40,6 @@ import static io.restassured.RestAssured.given;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** T1_RechnungErstattung von der Rechnung bis zum Abschluss; Team 2 und 3 ueber den Simulations-Endpunkt. */
 @QuarkusTest
@@ -56,9 +54,6 @@ class RechnungErstattungTest {
     @Inject
     TaskService taskService;
 
-    @Inject
-    ConsumerTemplate consumer;
-
     @Test
     void erstattungLaeuftBisZumErfolgreichenAbschluss() {
         String h = haushalt();
@@ -70,17 +65,10 @@ class RechnungErstattungTest {
         aufgabeErledigen(vorgangId, "Ziel", Map.of("leistungsart", "pflegehilfsmittel", "betragCent", 12000L,
                 "erwartetesErgebnis", "erstattung", "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
 
-        // Schritte 7-8: Team 2 holt die Freigabe ein
-        String anforderung = nachrichtFuer("team1_KundenentscheidungAnfordern_team2", vorgangId);
-        assertTrue(anforderung.contains("Pflegekasse Muster") && anforderung.contains("120,00 EUR"), anforderung);
-        wartetAuf("FreigabeEingegangen", vorgangId);
-        simulieren("FREIGABE_ERTEILT_ODER_VERWEIGERT", h, vorgangId, Map.of("freigabe", "freigegeben"));
+        // Schritte 7-8: Happy Path, der Kunde gibt immer frei
 
-        // Schritte 9-10: Team 3 uebermittelt und meldet die Antwort
-        String auftrag = nachrichtFuer("team1_Kommunikationsauftrag_team3", vorgangId);
-        assertTrue(auftrag.contains("\"auftrag\":\"einreichung\""), auftrag);
-        wartetAuf("VersandstatusEingegangen", vorgangId);
-        simulieren("NACHRICHT_VERSANDT", h, vorgangId, Map.of("versandStatus", "VERSANDT", "nachrichtId", "NA-1"));
+        // Schritt 9: Happy Path, simulierte Uebermittlung wird direkt protokolliert
+        // Schritt 10: Team 3 meldet die Antwort
         wartetAuf("AntwortEingegangen", vorgangId);
         simulieren("ANTWORT_EINGEGANGEN", h, vorgangId, Map.of("antwortTyp", "BESTAETIGUNG", "text", "Erstattung bewilligt"));
 
@@ -99,28 +87,6 @@ class RechnungErstattungTest {
             assertEquals(1, e.anlagen.size());
             assertEquals(1, Rueckmeldung.fuerEinreichung(e).size());
             assertEquals(Abgleichstatus.ENTSPRICHT, Ergebnisabgleich.fuerVorgang(v).orElseThrow().abgleichStatus);
-        });
-    }
-
-    @Test
-    void abgelehnteFreigabeBrichtDenVorgangAb() {
-        String h = haushalt();
-        String pi = starten(h, rechnung(h));
-        String vorgangId = (String) await("Vorgang eroeffnet").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
-                .until(() -> runtimeService.getVariable(pi, "vorgangId"), v -> v != null);
-        aufgabeErledigen(vorgangId, "Ziel", Map.of("leistungsart", "pflegehilfsmittel", "erwartetesErgebnis", "erstattung",
-                "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
-
-        wartetAuf("FreigabeEingegangen", vorgangId);
-        simulieren("FREIGABE_ERTEILT_ODER_VERWEIGERT", h, vorgangId, Map.of("freigabe", "abgelehnt", "kommentar", "nicht jetzt"));
-
-        await("Vorgang geschlossen").atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
-                .until(() -> historyService.createHistoricProcessInstanceQuery().processInstanceId(pi).finished().count() == 1);
-        QuarkusTransaction.requiringNew().run(() -> {
-            Vorgang v = Vorgang.findeMitKennung(vorgangId).orElseThrow();
-            assertEquals(Vorgangszustand.ABGEBROCHEN, v.zustand);
-            assertEquals("FREIGABE_VERWEIGERT", v.abschlussgrund);
-            assertEquals(Freigabeergebnis.ABGELEHNT, Einreichung.fuerVorgang(v).get(0).freigabe);
         });
     }
 
@@ -151,13 +117,6 @@ class RechnungErstattungTest {
                         "vorgangId", vorgangId, "schemaVersion", "1.0", "nutzdaten", nutzdaten))
                 .when().post("/api/v1/team1/simulation/ereignisse")
                 .then().statusCode(202);
-    }
-
-    private String nachrichtFuer(String queue, String vorgangId) {
-        String body = consumer.receiveBody("activemq:queue:" + queue + "?selector=vorgangId='" + vorgangId + "'",
-                Duration.ofSeconds(30).toMillis(), String.class);
-        assertNotNull(body, "keine Nachricht fuer " + vorgangId + " in " + queue);
-        return body;
     }
 
     private static String rechnung(String haushalt) {

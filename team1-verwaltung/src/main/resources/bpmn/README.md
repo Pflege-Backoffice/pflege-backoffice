@@ -19,8 +19,8 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_RechnungErstattung` | Vorgang zur Rechnung: eröffnen, Phasen bearbeiten, schließen |
 | `T1_NachweisePruefen` | Ziel und Gegenstelle festlegen, Nachweisbedarf (DMN), Nachweis in der Akte prüfen, fehlenden anfordern |
 | `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung, Änderungswunsch umsetzen |
-| `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern, auf Antwort oder Frist warten, Freigabe festhalten |
-| `T1_GegenstelleKontaktieren` | Kommunikationsauftrag an Team 3, Versandstatus abwarten und protokollieren |
+| `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern, auf Antwort oder Frist warten, Freigabe festhalten. **Derzeit nicht aufgerufen (Happy Path):** `T1_EinreichungFreigeben` hält direkt `freigegeben` fest |
+| `T1_GegenstelleKontaktieren` | Kommunikationsauftrag an Team 3, Versandstatus abwarten und protokollieren **Für die Einreichung derzeit nicht aufgerufen (Happy Path):** `T1_RechnungErstattung` protokolliert die simulierte Übermittlung direkt; nur die Rücknahme nutzt es noch |
 | `T1_RueckmeldungAuswerten` | Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
 | `T1_AufAntwortWarten` | Auf Antwort oder „keine Antwort“ von Team 3 warten, Rückmeldung festhalten |
 | `T1_ErgebnisAbgleichen` | Ergebnis festhalten (nach Frist: Prüfstelle), abgleichen (DMN), Abweichung erklären |

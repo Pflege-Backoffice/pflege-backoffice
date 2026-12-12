@@ -9,7 +9,6 @@
     <bpmn:participant id="P_Team2" name="Team 2 (Kundenportal)" />
     <bpmn:participant id="P_Team3" name="Team 3: Gegenstellen-Kommunikation" />
     <bpmn:participant id="P_Kasse" name="Gegenstelle (z. B. Pflegekasse)" />
-    <bpmn:messageFlow id="MF_Einreichung" name="Einreichung uebermitteln" sourceRef="Kontaktieren" targetRef="P_Team3" />
     <bpmn:messageFlow id="MF_T3_Einreichung" name="Einreichung" sourceRef="P_Team3" targetRef="P_Kasse" />
     <bpmn:messageFlow id="MF_Ruecknahme" name="Ruecknahme uebermitteln" sourceRef="ES_KundeBrichtAb_Ruecknahme" targetRef="P_Team3" />
     <bpmn:messageFlow id="MF_T3_Ruecknahme" name="Ruecknahme" sourceRef="P_Team3" targetRef="P_Kasse" />
@@ -82,12 +81,42 @@
         </bpmn:extensionElements>
       </bpmn:callActivity>
   <bpmn:exclusiveGateway id="GwPhaseC" name="Ergebnis der Freigabe?" default="F_PhaseC_Ende" />
-  <bpmn:callActivity id="Kontaktieren" name="Einreichung uebermitteln (Team 3)" calledElement="T1_GegenstelleKontaktieren">
-        <bpmn:extensionElements>
-          <camunda:in variables="all" />
-          <camunda:in sourceExpression="${&#39;einreichung&#39;}" target="auftrag" /><camunda:out source="versandStatus" target="versandStatus" />
-          <camunda:out sourceExpression="${versandStatus == &#39;VERSANDT&#39; || execution.getVariable(&#39;nachrichtVersandt&#39;) == true}" target="nachrichtVersandt" /></bpmn:extensionElements>
-      </bpmn:callActivity>
+  <bpmn:serviceTask id="Kontaktieren" name="Simulierte Uebermittlung protokollieren (Happy Path)" camunda:asyncBefore="true">
+      <bpmn:documentation>HAPPY PATH (vorlaeufig): Statt T1_GegenstelleKontaktieren (Kommunikationsauftrag an Team 3, Warten auf NACHRICHT_VERSANDT) gilt die Einreichung sofort als simuliert versandt. Teamauftrag 1, Schritt 9: Versand oder simulierte Uebermittlung ist protokolliert; eine echte Uebermittlung an Kassen ist ohnehin ausgeschlossen (Teamauftrag 1, 3.2). REST per HTTP-Connector (Fall 1): PUT /vorgaenge/{vorgangId}/einreichung/versand. Zum Zurueckbauen wieder die Aufrufaktivitaet T1_GegenstelleKontaktieren mit auftrag='einreichung' einsetzen.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="anfrage">
+            <camunda:map>
+              <camunda:entry key="versandStatus">VERSANDT</camunda:entry>
+              <camunda:entry key="nachrichtId">${'SIM-'.concat(vorgangId)}</camunda:entry>
+              <camunda:entry key="ruecknahme">${false}</camunda:entry>
+            </camunda:map>
+          </camunda:inputParameter>
+          <camunda:outputParameter name="versandStatus">VERSANDT</camunda:outputParameter>
+          <camunda:outputParameter name="nachrichtVersandt">${true}</camunda:outputParameter>
+        </camunda:inputOutput>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${team1Api.basisUrl}/vorgaenge/${vorgangId}/einreichung/versand</camunda:inputParameter>
+            <camunda:inputParameter name="method">PUT</camunda:inputParameter>
+            <camunda:inputParameter name="request-config">
+              <camunda:map>
+                <camunda:entry key="throw-http-error">TRUE</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
   <bpmn:exclusiveGateway id="GwVersand" name="Ergebnis der Uebermittlung?" default="F_versand_nein" />
   <bpmn:callActivity id="Phase_RueckmeldungAuswerten" name="Rueckmeldung bearbeiten" calledElement="T1_RueckmeldungAuswerten">
         <bpmn:extensionElements>
@@ -550,10 +579,6 @@
         <di:waypoint x="230" y="100" />
         <di:waypoint x="230" y="682" />
       <bpmndi:BPMNLabel><dc:Bounds x="235" y="162" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="E_MF_Einreichung" bpmnElement="MF_Einreichung">
-        <di:waypoint x="1460" y="740" />
-        <di:waypoint x="1460" y="1130" />
-      <bpmndi:BPMNLabel><dc:Bounds x="1465" y="783" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_T3_Einreichung" bpmnElement="MF_T3_Einreichung">
         <di:waypoint x="1460" y="1190" />
         <di:waypoint x="1460" y="1260" />
