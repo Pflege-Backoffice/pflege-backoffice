@@ -66,7 +66,7 @@ class RechnungErstattungTest {
         String vorgangId = vorgangEroeffnet(pi);
 
         // Schritt 4: Ziel und Gegenstelle; Pflegehilfsmittel brauchen keinen Nachweis
-        aufgabeErledigen(vorgangId, "Ziel", Map.of("leistungsart", "pflegehilfsmittel", "betragCent", 12000L,
+        aufgabeErledigen(vorgangId, "Ziel", "backoffice", Map.of("leistungsart", "pflegehilfsmittel", "betragCent", 12000L,
                 "erwartetesErgebnis", "erstattung", "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
 
         // Schritte 7-8: Happy Path, der Kunde gibt immer frei
@@ -79,7 +79,7 @@ class RechnungErstattungTest {
         simulieren("ANTWORT_EINGEGANGEN", h, vorgangId, Map.of("antwortTyp", "BESTAETIGUNG", "text", "Erstattung bewilligt"));
 
         // Schritt 12: Ergebnis festhalten und abgleichen
-        aufgabeErledigen(vorgangId, "Festhalten", Map.of("tatsaechlichesErgebnis", "erstattung", "betragErstattetCent", 12000L));
+        aufgabeErledigen(vorgangId, "Festhalten", "backoffice", Map.of("tatsaechlichesErgebnis", "erstattung", "betragErstattetCent", 12000L));
 
         await("Vorgang geschlossen").atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
                 .until(() -> historyService.createHistoricProcessInstanceQuery().processInstanceId(pi).finished().count() == 1);
@@ -101,7 +101,7 @@ class RechnungErstattungTest {
         String h = haushalt();
         String pi = starten(h, rechnung(h));
         String vorgangId = vorgangEroeffnet(pi);
-        aufgabeErledigen(vorgangId, "Ziel", Map.of("leistungsart", "pflegehilfsmittel", "erwartetesErgebnis", "erstattung",
+        aufgabeErledigen(vorgangId, "Ziel", "backoffice", Map.of("leistungsart", "pflegehilfsmittel", "erwartetesErgebnis", "erstattung",
                 "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
         nachrichtFuer("team1_Kommunikationsauftrag_team3", vorgangId);
         wartetAuf("AntwortEingegangen", vorgangId);
@@ -141,10 +141,11 @@ class RechnungErstattungTest {
                 .correlateStartMessage().getId();
     }
 
-    private void aufgabeErledigen(String vorgangId, String aufgabe, Map<String, Object> variablen) {
-        Task t = await("Aufgabe " + aufgabe).atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
-                .until(() -> taskService.createTaskQuery().taskDefinitionKey(aufgabe).processVariableValueEquals("vorgangId", vorgangId)
-                        .singleResult(), x -> x != null);
+    // findet die Aufgabe nur in der Gruppe, die sie bearbeiten soll (wie die Tasklist)
+    private void aufgabeErledigen(String vorgangId, String aufgabe, String gruppe, Map<String, Object> variablen) {
+        Task t = await("Aufgabe " + aufgabe + " fuer " + gruppe).atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
+                .until(() -> taskService.createTaskQuery().taskDefinitionKey(aufgabe).taskCandidateGroup(gruppe)
+                        .processVariableValueEquals("vorgangId", vorgangId).singleResult(), x -> x != null);
         taskService.complete(t.getId(), variablen);
     }
 
