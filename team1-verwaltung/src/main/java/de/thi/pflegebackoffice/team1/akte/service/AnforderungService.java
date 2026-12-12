@@ -56,7 +56,6 @@ public class AnforderungService {
             v.frist = frist(a.anforderungFrist());
             fehlendeNachweise(v).forEach(n -> {
                 n.status = Nachweisstatus.ANGEFORDERT;
-                n.angefordertAm = Instant.now();
                 n.frist = v.frist;
             });
         });

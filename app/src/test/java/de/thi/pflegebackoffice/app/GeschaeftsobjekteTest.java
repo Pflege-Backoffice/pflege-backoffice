@@ -2,6 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude, Anthropic)
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – entfernte Nachweisbedarf-Felder nicht mehr gesetzt
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.app;
@@ -29,7 +30,6 @@ import de.thi.pflegebackoffice.team1.erstattung.model.Einreichung;
 import de.thi.pflegebackoffice.team1.erstattung.model.Ergebnisabgleich;
 import de.thi.pflegebackoffice.team1.erstattung.model.Ergebnisart;
 import de.thi.pflegebackoffice.team1.erstattung.model.Freigabeergebnis;
-import de.thi.pflegebackoffice.team1.erstattung.model.Leistungsart;
 import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisbedarf;
 import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisquelle;
 import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisstatus;
@@ -87,7 +87,6 @@ class GeschaeftsobjekteTest {
             List<Nachweisbedarf> bedarfe = Nachweisbedarf.fuerVorgang(v);
             assertEquals(1, bedarfe.size());
             assertEquals(Nachweisstatus.VORHANDEN, bedarfe.get(0).status);
-            assertEquals(Leistungsart.VERHINDERUNGSPFLEGE, bedarfe.get(0).leistungsart);
             assertEquals(Dokumentart.NACHWEIS, bedarfe.get(0).nachweisDokument.dokumentart);
 
             List<Einreichung> runden = Einreichung.fuerVorgang(v);
@@ -143,9 +142,7 @@ class GeschaeftsobjekteTest {
         bedarf.vorgang = v;
         bedarf.bezeichnung = "Liefernachweis";
         bedarf.zweck = "Nachweis der erbrachten Ersatzpflege";
-        bedarf.leistungsart = Leistungsart.VERHINDERUNGSPFLEGE;
         bedarf.status = Nachweisstatus.ANGEFORDERT;
-        bedarf.angefordertAm = Instant.now();
         bedarf.frist = Instant.now().plus(Duration.ofDays(14));
         bedarf.persist();
 
@@ -156,7 +153,6 @@ class GeschaeftsobjekteTest {
         bedarf.status = Nachweisstatus.VORHANDEN;
         bedarf.quelle = Nachweisquelle.NACHGEREICHT;
         bedarf.nachweisDokument = nachweis;
-        bedarf.erfuelltAm = Instant.now();
 
         Einreichung runde2 = einreichung(v, 2, Set.of(rechnung, nachweis));
         rueckmeldung(runde2, Antworttyp.BESTAETIGUNG, Rueckmeldungsfolge.ERGEBNIS);

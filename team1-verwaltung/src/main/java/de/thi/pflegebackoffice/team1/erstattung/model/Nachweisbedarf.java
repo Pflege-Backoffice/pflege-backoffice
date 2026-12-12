@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude, Anthropic)
  * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – ungenutzte Felder leistungsart, angefordertAm, erfuelltAm, erinnerungen entfernt
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.erstattung.model;
@@ -48,16 +49,6 @@ public class Nachweisbedarf extends AkteEntitaet {
     public String zweck;
     // EIGENER CODE ENDE (@Johannes-01)
 
-    /**
-     * Nur ein Nachweis zu dieser Leistungsart zaehlt, z. B. belegt ein Liefernachweis fuer
-     * Pflegehilfsmittel keine Verhinderungspflege.
-     */
-    @Enumerated(EnumType.STRING)
-    @Column(length = 30)
-    // EIGENER CODE START (@Johannes-01)
-    public Leistungsart leistungsart;
-    // EIGENER CODE ENDE (@Johannes-01)
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     // EIGENER CODE START (@Johannes-01)
@@ -86,13 +77,6 @@ public class Nachweisbedarf extends AkteEntitaet {
     public Dokument nachweisDokument;
 
     public Instant frist;
-    public Instant angefordertAm;
-    public Instant erfuelltAm;
-    // EIGENER CODE ENDE (@Johannes-01)
-
-    @Column(nullable = false)
-    // EIGENER CODE START (@Johannes-01)
-    public int erinnerungen;
     // EIGENER CODE ENDE (@Johannes-01)
 
     public static List<Nachweisbedarf> fuerVorgang(Vorgang vorgang) {

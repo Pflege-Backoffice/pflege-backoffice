@@ -20,7 +20,6 @@ import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisquelle;
 import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisstatus;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
-import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -43,7 +42,6 @@ public class NachweisService {
             neu.vorgang = v;
             neu.bezeichnung = a.bezeichnung();
             neu.zweck = a.zweck();
-            neu.leistungsart = leistungsart;
             neu.persist();
             return neu;
         });
@@ -77,7 +75,6 @@ public class NachweisService {
         bedarf.status = Nachweisstatus.VORHANDEN;
         bedarf.quelle = quelle;
         bedarf.nachweisDokument = nachweis;
-        bedarf.erfuelltAm = Instant.now();
     }
 
     private static Dokument rechnung(Vorgang v) {
