@@ -5,6 +5,7 @@
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Akte-Logik aus eingang/EingangService herausgeloest
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Akte-Suche neu: Haushalt vor Dublette, Prozessbezug, Enum
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.service;
@@ -30,10 +31,12 @@ import de.thi.pflegebackoffice.team1.akte.dto.NachweisAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.SuchenAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.SuchenAntwort;
 import de.thi.pflegebackoffice.team1.akte.dto.VorgangAnhaengenAnfrage;
+import de.thi.pflegebackoffice.team1.akte.dto.Zuordnungsergebnis;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -76,13 +79,64 @@ public class AkteService {
         return new ErfassenAntwort(dokumentId, "IN_BEARBEITUNG");
     }
 
-    /**
-     * Speichert die geprueften Dokumentdaten und sucht in der Akte: Dublette? Pflegehaushalt? Wartet ein
-     * Team-1-Vorgang dieses Haushalts auf genau diese Unterlage? Ergebnis fuer das Gateway "Zuordnung?".
-     */
+    /** "Kandidaten und Dubletten in der Akte suchen" - die erste passende Regel gewinnt. */
     @Transactional
     public SuchenAntwort suchen(String dokumentId, SuchenAnfrage a) {
         Dokument d = AkteSuche.dokument(dokumentId);
+        datenUebernehmen(d, a);
+
+        // 1. Haushalt? -> ueber Kennung, sonst eindeutigen Namen
+        Optional<Pflegehaushalt> gefunden = AkteSuche.haushalt(a.pflegehaushaltId())
+                .or(() -> AkteSuche.haushaltUeberBezugsperson(a.bezugsperson()));
+        if (gefunden.isEmpty()) {
+            return unklar("", "Kein eindeutiger Pflegehaushalt in der Akte fuer Dokument %s (Absender: %s, Bezugsperson: %s). Bitte in der Akte suchen und eintragen."
+                    .formatted(dokumentId, oderLeer(a.absender()), oderLeer(a.bezugsperson())));
+        }
+        Pflegehaushalt haushalt = gefunden.get();
+        String haushaltId = haushalt.pflegehaushaltId;
+
+        // 2. Dublette? -> gleiches Dokument im selben Haushalt
+        Optional<Dokument> dublette = AkteSuche.dublette(d, haushalt);
+        if (dublette.isPresent()) {
+            Dokument vorhanden = dublette.get();
+            String vorgangId = vorhanden.vorgang == null ? "" : vorhanden.vorgang.vorgangId;
+            String hinweis = "Neues Dokument %s (Absender: %s, Datum: %s, Betrag in Cent: %d) gleicht Dokument %s%s."
+                    .formatted(dokumentId, d.daten.absender, d.daten.dokumentdatum, d.daten.betragCent,
+                            vorhanden.dokumentId, vorgangId.isEmpty()
+                                    ? " (noch keinem Vorgang zugeordnet - Vorgang unten eintragen)"
+                                    : " in Vorgang " + vorgangId)
+                    + " Vor dem Zusammenfuehren beide Dokumente vergleichen.";
+            return new SuchenAntwort(Zuordnungsergebnis.DUBLETTE, haushaltId, vorgangId, "", hinweis);
+        }
+
+        // 3. Genannter Vorgang? -> muss zum Haushalt gehoeren
+        Optional<Vorgang> genannt = AkteSuche.offenerTeam1Vorgang(a.bestehenderVorgangId())
+                .or(() -> AkteSuche.offenerTeam1Vorgang(a.bezugVorgangId()));
+        if (genannt.isPresent()) {
+            Vorgang v = genannt.get();
+            return v.pflegehaushalt.pflegehaushaltId.equals(haushaltId) ? bestehend(haushaltId, v)
+                    : unklar(haushaltId, "Vorgang %s gehoert nicht zum Pflegehaushalt %s. Bitte pruefen."
+                            .formatted(v.vorgangId, haushaltId));
+        }
+
+        // 4. Nachweis: wartet genau ein Vorgang darauf?
+        if (d.dokumentart == Dokumentart.NACHWEIS) {
+            List<Vorgang> wartend = AkteSuche.wartendeVorgaenge(haushalt, a.bezugVorgangId());
+            if (wartend.size() == 1) {
+                return bestehend(haushaltId, wartend.get(0));
+            }
+            if (wartend.size() > 1) {
+                return unklar(haushaltId, "Mehrere Vorgaenge warten auf Unterlagen: %s. Bitte den passenden eintragen."
+                        .formatted(String.join(", ", wartend.stream().map(v -> v.vorgangId).toList())));
+            }
+        }
+
+        // 5. sonst eindeutig
+        return new SuchenAntwort(Zuordnungsergebnis.EINDEUTIG, haushaltId, "", "", "");
+    }
+
+    /** Geprueften Daten ans Dokument; spaetere Dublettenpruefungen vergleichen mit ihnen. */
+    private static void datenUebernehmen(Dokument d, SuchenAnfrage a) {
         d.lesbar = a.lesbar();
         d.erkennungStatus = a.erkennungStatus();
         d.dokumentart = AkteSuche.dokumentart(a.dokumentart());
@@ -96,38 +150,14 @@ public class AkteService {
         d.daten.bezugsperson = a.bezugsperson();
         d.daten.leistungsart = a.leistungsart();
         d.daten.nachweisBeigefuegt = a.nachweisBeigefuegt();
+    }
 
-        Optional<Pflegehaushalt> haushalt = AkteSuche.haushalt(a.pflegehaushaltId())
-                .or(() -> AkteSuche.haushaltUeberBezugsperson(a.bezugsperson()));
-        haushalt.ifPresent(h -> d.pflegehaushalt = h);
-        String haushaltId = haushalt.map(h -> h.pflegehaushaltId).orElse("");
+    private static SuchenAntwort bestehend(String haushaltId, Vorgang v) {
+        return new SuchenAntwort(Zuordnungsergebnis.BESTEHEND, haushaltId, v.vorgangId, "", "");
+    }
 
-        Optional<Dokument> dublette = AkteSuche.dublette(d);
-        if (dublette.isPresent()) {
-            Dokument vorhanden = dublette.get();
-            d.dubletteVon = vorhanden;
-            String vorgangId = vorhanden.vorgang == null ? "" : vorhanden.vorgang.vorgangId;
-            String hinweis = "Neues Dokument %s (Absender: %s, Datum: %s, Betrag in Cent: %d) gleicht Dokument %s%s."
-                    .formatted(dokumentId, d.daten.absender, d.daten.dokumentdatum, d.daten.betragCent,
-                            vorhanden.dokumentId, vorgangId.isEmpty()
-                                    ? " (noch keinem Vorgang zugeordnet - Vorgang unten eintragen)"
-                                    : " in Vorgang " + vorgangId)
-                    + " Vor dem Zusammenfuehren beide Dokumente vergleichen.";
-            return new SuchenAntwort("dublette", haushaltId, vorgangId, "", hinweis);
-        }
-        if (haushalt.isEmpty()) {
-            String hinweis = "Kein eindeutiger Pflegehaushalt in der Akte fuer Dokument %s (Absender: %s, Bezugsperson: %s). Bitte in der Akte suchen und eintragen."
-                    .formatted(dokumentId, oderLeer(a.absender()), oderLeer(a.bezugsperson()));
-            return new SuchenAntwort("unklar", "", "", hinweis, "");
-        }
-        Optional<Vorgang> bestehend = AkteSuche.offenerTeam1Vorgang(a.bestehenderVorgangId())
-                .or(() -> AkteSuche.offenerTeam1Vorgang(a.bezugVorgangId()))
-                .or(() -> d.dokumentart == Dokumentart.NACHWEIS
-                        ? AkteSuche.wartenderVorgang(haushalt.get()) : Optional.empty());
-        if (bestehend.isPresent()) {
-            return new SuchenAntwort("bestehend", haushaltId, bestehend.get().vorgangId, "", "");
-        }
-        return new SuchenAntwort("eindeutig", haushaltId, "", "", "");
+    private static SuchenAntwort unklar(String haushaltId, String hinweis) {
+        return new SuchenAntwort(Zuordnungsergebnis.UNKLAR, haushaltId, "", hinweis, "");
     }
 
     /** Haengt das Dokument an einen laufenden Vorgang. */
@@ -141,13 +171,15 @@ public class AkteService {
         d.zuordnungsstatus = Zuordnungsstatus.BESTEHENDER_VORGANG;
     }
 
-    /** Legt einen Nachweis beim Haushalt ab, wenn moeglich am Vorgang, auf den er sich bezieht. */
+    /** "Nachweis in der Akte ablegen" - die Datei liegt schon im Dokumente-Ordner. */
     @Transactional
     public void nachweisAblegen(String dokumentId, NachweisAnfrage a) {
         Dokument d = AkteSuche.dokument(dokumentId);
-        d.dokumentart = Dokumentart.NACHWEIS;
+
+        // 1. an den Haushalt haengen
         AkteSuche.haushalt(a.pflegehaushaltId()).ifPresent(h -> d.pflegehaushalt = h);
-        AkteSuche.offenerTeam1Vorgang(a.bezugVorgangId()).ifPresent(v -> d.vorgang = v);
+
+        // 2. als zugeordnet markieren
         d.zuordnungsstatus = Zuordnungsstatus.ZUGEORDNET;
     }
 
@@ -223,25 +255,31 @@ public class AkteService {
         return vorgang.isPresent();
     }
 
-    /** Zuletzt geschlossener Vorgang zum selben Bezug und Haushalt, geschlossen wegen des fehlenden Nachweises. */
+    /** "Geschlossenen Vorgang zum Nachweis suchen" - kam der Nachweis zu spaet fuer einen Vorgang? */
     @Transactional
     public GeschlossenerVorgangAntwort geschlossenenVorgangSuchen(String dokumentId, GeschlossenerVorgangAnfrage a) {
+        GeschlossenerVorgangAntwort keiner = new GeschlossenerVorgangAntwort(false, "", "", "");
+
+        // 1. ohne Bezug oder Haushalt gibt es nichts zu suchen
         if (leer(a.bezugVorgangId()) || leer(a.pflegehaushaltId())) {
-            return new GeschlossenerVorgangAntwort(false, "", "", "");
+            return keiner;
         }
-        return Vorgang.<Vorgang>find("bezugVorgangId = ?1 and geschlossenAm is not null order by geschlossenAm desc",
-                        a.bezugVorgangId())
-                .firstResultOptional()
-                .filter(v -> NACHWEIS_GRUENDE.contains(v.abschlussgrund))
-                .filter(v -> v.pflegehaushalt.pflegehaushaltId.equals(a.pflegehaushaltId()))
-                .map(v -> new GeschlossenerVorgangAntwort(true, v.vorgangId, v.abschlussgrund,
-                        "Der Vorgang " + v.vorgangId + " zum selben Bezug (" + a.bezugVorgangId()
-                                + ") ist bereits geschlossen ("
-                                + ("NACHWEIS_NICHT_PASSEND".equals(v.abschlussgrund)
-                                        ? "nachgereichte Unterlagen nicht passend" : "Nachweis nicht beschaffbar")
-                                + "). Jetzt ist der Nachweis " + dokumentId + " eingegangen und in der Akte abgelegt."
-                                + " Bitte pruefen, ob die Rechnung wieder aufgenommen oder neu eingereicht wird."))
-                .orElse(new GeschlossenerVorgangAntwort(false, "", "", ""));
+
+        // 2. alle Vorgaenge zum selben Bezug im Haushalt, die wegen des fehlenden Nachweises geschlossen wurden
+        List<Vorgang> geschlossen = Vorgang.<Vorgang>list(
+                "bezugVorgangId = ?1 and pflegehaushalt.pflegehaushaltId = ?2 and geschlossenAm is not null"
+                        + " and abschlussgrund in ?3 order by geschlossenAm desc",
+                a.bezugVorgangId(), a.pflegehaushaltId(), NACHWEIS_GRUENDE);
+        if (geschlossen.isEmpty()) {
+            return keiner;
+        }
+        Vorgang v = geschlossen.get(0);
+
+        // 3. Hinweis fuer die Sachbearbeitung, bei mehreren alle nennen
+        String vorgaenge = String.join(", ", geschlossen.stream().map(x -> x.vorgangId).toList());
+        String hinweis = "Zum Bezug %s wurde(n) bereits wegen des fehlenden Nachweises geschlossen: %s. Jetzt ist der Nachweis %s eingegangen und in der Akte abgelegt. Bitte pruefen, ob eine Rechnung wieder aufgenommen oder neu eingereicht wird."
+                .formatted(a.bezugVorgangId(), vorgaenge, dokumentId);
+        return new GeschlossenerVorgangAntwort(true, v.vorgangId, v.abschlussgrund, hinweis);
     }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

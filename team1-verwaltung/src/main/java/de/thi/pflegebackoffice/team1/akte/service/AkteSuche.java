@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – aus eingang/ nach akte/ verschoben
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Akte-Suche neu: Haushalt vor Dublette, Prozessbezug, Enum
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.service;
@@ -64,23 +65,28 @@ final class AkteSuche {
         return Vorgang.findeMitKennung(vorgangId).filter(v -> !v.zustand.istEndzustand());
     }
 
-    /** Der einzige Team-1-Vorgang des Haushalts, der gerade auf Unterlagen des Kunden wartet. */
-    static Optional<Vorgang> wartenderVorgang(Pflegehaushalt haushalt) {
-        List<Vorgang> wartend = Vorgang.<Vorgang>list("pflegehaushalt = ?1 and zustand = ?2",
-                        haushalt, Vorgangszustand.WARTET_AUF_KUNDE)
-                .stream().filter(v -> v.vorgangId.startsWith("VG-T1-")).toList();
-        return wartend.size() == 1 ? Optional.of(wartend.get(0)) : Optional.empty();
+    /**
+     * Team-1-Vorgaenge des Haushalts, die gerade auf Unterlagen des Kunden warten. Bringt das Dokument einen
+     * Prozessbezug mit (z. B. Bestellung VG-T2-...), zaehlen nur Vorgaenge mit demselben Bezug.
+     */
+    static List<Vorgang> wartendeVorgaenge(Pflegehaushalt haushalt, String bezugVorgangId) {
+        return Vorgang.<Vorgang>list("pflegehaushalt = ?1 and zustand = ?2", haushalt, Vorgangszustand.WARTET_AUF_KUNDE)
+                .stream()
+                .filter(v -> v.vorgangId.startsWith("VG-T1-"))
+                .filter(v -> leer(bezugVorgangId) || bezugVorgangId.equals(v.bezugVorgangId))
+                .toList();
     }
 
-    /** Gleicher Absender, gleiches Datum, gleicher Betrag - und nicht schon verworfen. */
-    static Optional<Dokument> dublette(Dokument d) {
+    /** Anderes Dokument im selben Haushalt mit gleichem Absender, Datum und Betrag - und nicht schon verworfen. */
+    static Optional<Dokument> dublette(Dokument d, Pflegehaushalt haushalt) {
         if (leer(d.daten.absender) || d.daten.dokumentdatum == null
                 || d.daten.betragCent == null || d.daten.betragCent <= 0) {
-            return Optional.empty();
+            return Optional.empty();   // ohne Betrag (z. B. Nachweis) keine Dublettenpruefung
         }
-        return Dokument.<Dokument>find("id <> ?1 and lower(daten.absender) = lower(?2) and daten.dokumentdatum = ?3"
-                                + " and daten.betragCent = ?4 and zuordnungsstatus <> ?5 order by eingangAm",
-                        d.id, d.daten.absender.trim(), d.daten.dokumentdatum, d.daten.betragCent,
+        return Dokument.<Dokument>find("id <> ?1 and pflegehaushalt = ?2 and lower(daten.absender) = lower(?3)"
+                                + " and daten.dokumentdatum = ?4 and daten.betragCent = ?5 and zuordnungsstatus <> ?6"
+                                + " order by eingangAm",
+                        d.id, haushalt, d.daten.absender.trim(), d.daten.dokumentdatum, d.daten.betragCent,
                         Zuordnungsstatus.VERWORFEN)
                 .firstResultOptional();
     }
