@@ -9,15 +9,15 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.service;
 
-import de.thi.pflegebackoffice.team1.akte.model.Dokument;
-import de.thi.pflegebackoffice.team1.akte.model.Person;
-import de.thi.pflegebackoffice.team1.akte.model.Pflegehaushalt;
-import de.thi.pflegebackoffice.team1.akte.model.Vorgang;
 import de.thi.pflegebackoffice.shared.fachmodell.Dokumentart;
 import de.thi.pflegebackoffice.shared.fachmodell.Herkunft;
 import de.thi.pflegebackoffice.shared.fachmodell.Vorgangszustand;
 import de.thi.pflegebackoffice.shared.fachmodell.Zuordnungsstatus;
 import de.thi.pflegebackoffice.shared.fehler.FachlicherFehler;
+import de.thi.pflegebackoffice.team1.akte.model.Dokument;
+import de.thi.pflegebackoffice.team1.akte.model.Person;
+import de.thi.pflegebackoffice.team1.akte.model.Pflegehaushalt;
+import de.thi.pflegebackoffice.team1.akte.model.Vorgang;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -25,12 +25,12 @@ import java.util.List;
 import java.util.Optional;
 
 /** Kleine Lese- und Umrechnungshilfen auf der Akte. */
-final class AkteSuche {
+public final class AkteSuche {
 
     private AkteSuche() {
     }
 
-    static boolean leer(String s) {
+    public static boolean leer(String s) {
         return s == null || s.isBlank();
     }
 
@@ -58,7 +58,7 @@ final class AkteSuche {
     }
 
     /** Ein Team-1-Vorgang, der noch laeuft. */
-    static Optional<Vorgang> offenerTeam1Vorgang(String vorgangId) {
+    public static Optional<Vorgang> offenerTeam1Vorgang(String vorgangId) {
         if (leer(vorgangId) || !vorgangId.startsWith("VG-T1-")) {
             return Optional.empty();
         }

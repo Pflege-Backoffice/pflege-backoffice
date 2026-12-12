@@ -18,7 +18,7 @@ Beteiligte:
 | Eingang REST | `eingang/controller/DokumentController` für Oberflächen: `POST /api/v1/team1/dokumente` und `/unterlagen-nicht-vorhanden`; legt das Ereignis in die Queue |
 | Camel | `eingang/camel/EingangRouten` / `eingang/service/EingangKorrelation`, Queue `team1.eingang` |
 | Engine | CIB seven mit `T1_Dokumenteingang` und seinen Teilprozessen |
-| Team-1-API | `akte/controller/AkteController` (Akte-Service: `AkteService`, `AnforderungService`) und `prozess/controller/AufgabenController`, `/api/v1/team1/...`, von Serviceaufgaben per `http-connector` aufgerufen (Fall 1) |
+| Team-1-API | `akte/controller/AkteController` (`AkteService`), `anforderung/controller/AnforderungController` (`AnforderungService`) und `prozess/controller/AufgabenController`, `/api/v1/team1/...`, von Serviceaufgaben per `http-connector` aufgerufen (Fall 1) |
 | Broker | ActiveMQ: Sendeaufgaben legen ihre Nachricht per REST (`/api/message`) in `team1_<Nachricht>` (Fall 2) |
 | Routing | `camel/AusgangRouten`: Routing-Tabelle `T1_Nachrichtenrouting` → Queues `team1_<Nachricht>_<Empfänger>` |
 | Akte | MySQL: Dokument, Vorgang, Anforderung, Ereignisprotokoll |

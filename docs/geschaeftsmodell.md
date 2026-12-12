@@ -479,6 +479,6 @@ Hello-Prozess löschen wir vermutlich später ganz.
 | Ereignisrahmen, Ereignistypen | `shared` · `de.thi.pflegebackoffice.shared.nachricht` (`Ereignis`, `Ereignistyp`) |
 | Gemeinsame Enums, Nutzdaten, Kennungsformate | `shared` · `de.thi.pflegebackoffice.shared.fachmodell` |
 | Gemeinsame Akte | `team1-verwaltung` · `de.thi.pflegebackoffice.team1.akte` |
-| Team-1-Erstattung | `team1-verwaltung` · `de.thi.pflegebackoffice.team1.erstattung` |
+| Team-1-Erstattung | `team1-verwaltung` · `de.thi.pflegebackoffice.team1.` `vorgang`, `nachweis`, `anforderung`, `einreichung`, `abgleich` |
 | Test der Leitgeschichte | `app/src/test/.../GeschaeftsobjekteTest.java` |
 <!-- KI-GENERIERT ENDE (Claude, Anthropic) -->

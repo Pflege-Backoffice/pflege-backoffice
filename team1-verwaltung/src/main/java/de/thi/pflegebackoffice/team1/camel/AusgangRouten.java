@@ -11,7 +11,7 @@ package de.thi.pflegebackoffice.team1.camel;
 import de.thi.pflegebackoffice.shared.nachricht.UmschlagFormate;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import de.thi.pflegebackoffice.team1.eingang.service.EingangService;
-import de.thi.pflegebackoffice.team1.erstattung.service.VorgangService;
+import de.thi.pflegebackoffice.team1.vorgang.service.VorgangService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.List;

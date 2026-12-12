@@ -1,7 +1,7 @@
 /*
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @Jackson085
- * Hauptautor: KI-generiert (Claude Code, Anthropic)
+ * Hauptautor: @Jackson085 mit Co-Autor Claude Code (Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
  */
 // KI-GENERIERT START (Claude Code, Anthropic)

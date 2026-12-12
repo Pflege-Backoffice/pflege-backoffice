@@ -9,11 +9,6 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.controller;
 
-import de.thi.pflegebackoffice.team1.akte.service.AkteService;
-import de.thi.pflegebackoffice.team1.akte.service.AnforderungService;
-import de.thi.pflegebackoffice.team1.akte.dto.AnforderungAbschlussAnfrage;
-import de.thi.pflegebackoffice.team1.akte.dto.AnforderungAnfrage;
-import de.thi.pflegebackoffice.team1.akte.dto.AnforderungAntwort;
 import de.thi.pflegebackoffice.team1.akte.dto.ErfassenAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.ErfassenAntwort;
 import de.thi.pflegebackoffice.team1.akte.dto.Erledigt;
@@ -27,7 +22,7 @@ import de.thi.pflegebackoffice.team1.akte.dto.SuchenAntwort;
 import de.thi.pflegebackoffice.team1.akte.dto.UebergabeAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.UebergabeAntwort;
 import de.thi.pflegebackoffice.team1.akte.dto.VorgangAnhaengenAnfrage;
-import de.thi.pflegebackoffice.team1.akte.dto.ZustandAntwort;
+import de.thi.pflegebackoffice.team1.akte.service.AkteService;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
@@ -41,7 +36,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 
 /**
- * Akte-Service von Team 1: Dokumente und Anforderungen als REST-Endpunkte. Aufgerufen werden sie aus den
+ * Akte-Service von Team 1: Dokumente als REST-Endpunkte. Aufgerufen werden sie aus den
  * BPMN-Modellen per HTTP-Connector (Serviceaufgaben, E-008), nicht von Benutzern. Jeder Endpunkt antwortet
  * mit JSON; die Modelle lesen die Felder mit {@code S(response).prop(...)}.
  */
@@ -53,9 +48,6 @@ public class AkteController {
 
     @Inject
     AkteService akte;
-
-    @Inject
-    AnforderungService anforderung;
 
     @POST
     @Path("/dokumente")
@@ -107,28 +99,6 @@ public class AkteController {
     @Operation(summary = "Hinweis fuer die Sachbearbeitung im laufenden Vorgang setzen")
     public HinweisAntwort hinweis(@PathParam("vorgangId") String vorgangId, HinweisAnfrage anfrage) {
         return new HinweisAntwort(akte.hinweisSetzen(vorgangId, anfrage));
-    }
-
-    @POST
-    @Path("/anforderungen")
-    @Operation(summary = "Anforderung an den Kunden vermerken")
-    public AnforderungAntwort anfordern(AnforderungAnfrage anfrage) {
-        return anforderung.anfordern(anfrage);
-    }
-
-    @PUT
-    @Path("/anforderungen/{anforderungId}/erfuellt")
-    @Operation(summary = "Anforderung als erfuellt vermerken")
-    public ZustandAntwort erfuellt(@PathParam("anforderungId") String anforderungId, AnforderungAbschlussAnfrage anfrage) {
-        return new ZustandAntwort(anforderung.erfuellt(anfrage));
-    }
-
-    @PUT
-    @Path("/anforderungen/{anforderungId}/nicht-beschaffbar")
-    @Operation(summary = "Nichtbeschaffbarkeit dokumentieren")
-    public ZustandAntwort nichtBeschaffbar(@PathParam("anforderungId") String anforderungId,
-                                           AnforderungAbschlussAnfrage anfrage) {
-        return new ZustandAntwort(anforderung.nichtBeschaffbar(anfrage));
     }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)
