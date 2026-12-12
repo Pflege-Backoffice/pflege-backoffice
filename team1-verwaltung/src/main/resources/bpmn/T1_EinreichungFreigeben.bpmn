@@ -64,7 +64,7 @@
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="GwFreigabe" name="Entscheidung des Kunden?" default="F_frei_nicht" />
-    <bpmn:userTask id="AenderungUmsetzen" name="Aenderungs­wunsch umsetzen" camunda:assignee="demo" camunda:candidateGroups="backoffice">
+    <bpmn:userTask id="AenderungUmsetzen" name="Aenderungs­wunsch umsetzen" camunda:candidateGroups="backoffice">
       <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Der Kunde hat die vorbereitete Einreichung nicht freigegeben, sondern eine Aenderung gewuenscht. Eingaben: Aenderungswunsch des Kunden (kommentar), bisherige Einreichung. Ergebnis: korrigierte Angaben und eine kurze Beschreibung der umgesetzten Aenderung; danach wird die Einreichung neu zusammengestellt und erneut zur Freigabe vorgelegt. Limit: maxAenderungen. Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>

@@ -49,7 +49,7 @@
       </bpmn:extensionElements>
     <bpmn:incoming>F_GwMergeBestehend</bpmn:incoming>
       </bpmn:endEvent>
-    <bpmn:userTask id="Klaeren" name="Zuordnung klaeren" camunda:assignee="demo" camunda:candidateGroups="backoffice">
+    <bpmn:userTask id="Klaeren" name="Zuordnung klaeren" camunda:candidateGroups="backoffice">
       <bpmn:documentation>Rolle: Pflege-Backoffice (Teamauftrag 1 Ausnahmen: gezielte Kundenauswahl oder menschliche Aufgabe - gewaehlt ist die menschliche Aufgabe, damit der Kunde nicht belastet wird). Anlass: keine eindeutige Zuordnung (Unsicherheit wird angezeigt). Eingaben: Dokumentdaten und Ergebnis der Akte-Suche mit Unsicherheit (zuordnungsHinweis, schreibgeschuetzt angezeigt). Ohne Pflegehaushaltskennung gibt es keine Zuordnung (kein erfundener Standardwert). Ergebnis: zugeordnet | bestehend (gehoert zu einem laufenden Vorgang, Vorgangskennung Pflicht; Review A3) | nicht_zuordenbar. Fehlt bei bestehend die Vorgangskennung, kommt die Aufgabe erneut - nur eine ausdrueckliche Entscheidung beendet die Klaerung. Frist: team1Vorgaben.zuordnungFrist, danach einmalige Eskalation an die Pruefstelle, die Aufgabe bleibt offen (Review A6); Auffangnetz ist die Eingangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
@@ -124,7 +124,7 @@
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.zuordnungFrist}</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:userTask id="Dublette" name="Dublette pruefen" camunda:assignee="demo" camunda:candidateGroups="backoffice">
+    <bpmn:userTask id="Dublette" name="Dublette pruefen" camunda:candidateGroups="backoffice">
       <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Dokument bereits vorhanden. Eingaben: neues Dokument und Hinweis auf das vorhandene (dublettenHinweis, schreibgeschuetzt angezeigt); die Kennung des vorhandenen Vorgangs ist Pflicht, damit nur kontrolliert zusammengefuehrt oder begruendet verworfen wird. Ergebnis: kontrolliert zusammenfuehren (Dokument wird dem bestehenden Vorgang angehaengt) oder verwerfen. Frist: team1Vorgaben.zuordnungFrist, danach einmalige Eskalation an die Pruefstelle, die Aufgabe bleibt offen (Review A6).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>

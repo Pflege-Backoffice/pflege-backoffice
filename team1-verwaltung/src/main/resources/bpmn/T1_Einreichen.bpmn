@@ -115,7 +115,7 @@
     </bpmn:serviceTask>
     <bpmn:sequenceFlow id="F_festhalten_antwort" sourceRef="Festhalten" targetRef="GwAntwort" />
     <bpmn:exclusiveGateway id="GwAntwort" name="Antworttyp?" default="F_klaerung" />
-    <bpmn:userTask id="Klaerung" name="Klaerung durch Pruefstelle" camunda:assignee="demo" camunda:candidateGroups="pruefstelle">
+    <bpmn:userTask id="Klaerung" name="Klaerung durch Pruefstelle" camunda:candidateGroups="pruefstelle">
       <bpmn:documentation>Rolle: Menschliche Pruefstelle. Anlass: Team 3 meldet keine Antwort der Gegenstelle (antwortTyp KEINE_ANTWORT), die Antwort ist nicht auswertbar (antwortTyp UNBEKANNT) oder das Rueckfrage-Limit ist erreicht. Eingaben (schreibgeschuetzt angezeigt): Anlass/Eskalationsstufe (klaerungAnlass), Gegenstelle, letzte Antwort, Zahl der Nachfassversuche (von Team 3) und Rueckfragen; dazu der Verlauf in der Akte. Ergebnis: ergebnis_liegt_vor (Pruefstelle hat das Ergebnis z. B. telefonisch geklaert, weiter zum Ergebnisabgleich) | uebergeben (Vorgang wird mit dokumentiertem Grund uebergeben). Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;klaerungAnlass&#39;, (antwortTyp == &#39;KEINE_ANTWORT&#39; ? &#39;Eskalation: laut Team 3 keine Antwort der Gegenstelle innerhalb der Antwortfrist (&#39;.concat(team1Vorgaben.antwortFrist).concat(&#39;)&#39;) : (antwortTyp == &#39;UNBEKANNT&#39; ? &#39;Eskalation: Antwort der Gegenstelle ist nicht auswertbar&#39; : &#39;Eskalation: Rueckfrage-Limit erreicht (&#39;.concat(rueckfrageAnzahl).concat(&#39; Rueckfragen)&#39;))))}" event="start" />
@@ -286,7 +286,7 @@
     <bpmn:sequenceFlow id="EndKeineAntwort_ZumLink" sourceRef="EndKeineAntwort" targetRef="EndKeineAntwort_PhaseEnde" />
     <bpmn:exclusiveGateway id="GwRueckMerge" />
     <bpmn:sequenceFlow id="F_rueckmerge" sourceRef="GwRueckMerge" targetRef="Rueckfrage" />
-    <bpmn:userTask id="NachreichungPruefen" name="Nachreichung pruefen" camunda:assignee="demo" camunda:candidateGroups="backoffice">
+    <bpmn:userTask id="NachreichungPruefen" name="Nachreichung pruefen" camunda:candidateGroups="backoffice">
       <bpmn:documentation>Rolle: Sachbearbeitung. Prueft, ob die nachgereichten Unterlagen die Rueckfrage bzw. Nachforderung der Gegenstelle beantworten (Review A5: nicht jedes Dokument erfuellt eine Anforderung; die Rueckfrage ist freier Text, deshalb prueft ein Mensch statt einer Regel). Eingaben (schreibgeschuetzt): Rueckfrage der Gegenstelle, erfasste Dokumentart, Zahl der Anforderungen; das Dokument selbst in der Akte. Ergebnis: passt (weiter zur Nachreichung) | passt_nicht (mit Hinweis erneut beim Kunden anfordern, hoechstens maxNachweisAnforderungen Mal je Rueckfrage, Projektannahme 2; danach Uebergabe). Frist: keine eigene, Auffangnetz Vorgangsfrist (wie Klaerung durch Pruefstelle).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.removeVariable(&#39;nachreichungPasst&#39;)}" event="start" />

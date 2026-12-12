@@ -51,7 +51,7 @@
       </bpmn:timerEventDefinition>
     </bpmn:intermediateCatchEvent>
     <bpmn:exclusiveGateway id="GwManuell" name="" />
-    <bpmn:userTask id="Erfassen" name="Dokumentdaten erfassen" camunda:assignee="demo" camunda:candidateGroups="backoffice">
+    <bpmn:userTask id="Erfassen" name="Dokumentdaten erfassen" camunda:candidateGroups="backoffice">
       <bpmn:documentation>Rolle: Pflege-Backoffice (Prueferin). Anlass: Dokument eingegangen - mit KI-Vorschlag (Normalfall) oder ohne, wenn die Erkennung nicht verfuegbar war, nicht rechtzeitig geantwortet hat oder das Dokument nicht maschinenlesbar war (erkennungHinweis sagt, welcher Fall vorliegt). Eingaben: Dokument und Hinweis der automatischen Erkennung mit Unsicherheit (schreibgeschuetzt angezeigt). Ergebnis: bestaetigte oder korrigierte Dokumentdaten (die Zuordnung zu Pflegehaushalt und Vorgang ermittelt danach die Akte-Suche in T1_DokumentZuordnen); lesbar = nein, wenn das Dokument auch fuer einen Menschen nicht verwertbar ist (dann fordert der Dokumenteingang automatisch eine neue Kopie an). Keine erfundenen Werte uebernehmen. Frist: team1Vorgaben.erfassungFrist (P2D, Projektannahme) - danach bleibt die Aufgabe offen, wird aber einmalig an die Pruefstelle eskaliert (keine zyklische Erinnerung); Auffangnetz bleibt die Eingangsfrist im Dokumenteingang. Ob Nachweise fehlen, entscheidet nicht die Sachbearbeitung per Checkbox, sondern die Entscheidungstabelle T1_Nachweisbedarf.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
