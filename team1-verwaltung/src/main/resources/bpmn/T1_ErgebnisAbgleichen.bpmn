@@ -21,9 +21,34 @@
     </bpmn:laneSet>
     <bpmn:startEvent id="Start" name="Rueckmeldung liegt vor" />
     <bpmn:userTask id="Festhalten" name="Ergebnis festhalten" camunda:candidateGroups="backoffice">
-      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Antwort der Gegenstelle liegt vor (oder die Pruefstelle hat ein Ergebnis direkt geklaert). Eingaben: Rueckmeldung; das Ergebnis ist aus dem Antworttyp vorbelegt (BESTAETIGUNG = erstattung, TEILRESULTAT = teilerstattung, ABLEHNUNG = ablehnung) und wird bestaetigt oder korrigiert. Ergebnis: festgestelltes Ergebnis und erstatteter Betrag. Frist: keine eigene, Auffangnetz ist die Vorgangsfrist im Hauptprozess.</bpmn:documentation>
+      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Antwort der Gegenstelle liegt vor (oder die Pruefstelle hat ein Ergebnis direkt geklaert). Eingaben (schreibgeschuetzt): Antwort der Gegenstelle (Typ und Text), erwartetes Ergebnis und Betrag, Rechnungsbetrag; das Ergebnis ist aus dem Antworttyp vorbelegt (BESTAETIGUNG = erstattung, TEILRESULTAT = teilerstattung, ABLEHNUNG = ablehnung) und wird bestaetigt oder korrigiert. Ergebnis: festgestelltes Ergebnis und erstatteter Betrag. Frist: keine eigene, Auffangnetz ist die Vorgangsfrist im Hauptprozess.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
+          <camunda:formField id="antwortTyp" label="Antwort der Gegenstelle (Typ)" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="rueckfrageText" label="Antwort der Gegenstelle (Text)" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="erwartetesErgebnis" label="Erwartetes Ergebnis" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="erwarteterBetragCent" label="Erwarteter Betrag in Cent (leer = Rechnungsbetrag)" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="betragCent" label="Rechnungsbetrag in Cent" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
           <camunda:formField id="tatsaechlichesErgebnis" label="Tatsaechlich festgestelltes Ergebnis" type="enum" defaultValue="${antwortTyp == &#39;BESTAETIGUNG&#39; ? &#39;erstattung&#39; : (antwortTyp == &#39;TEILRESULTAT&#39; ? &#39;teilerstattung&#39; : (antwortTyp == &#39;ABLEHNUNG&#39; ? &#39;ablehnung&#39; : null))}">
             <camunda:validation>
               <camunda:constraint name="required" />

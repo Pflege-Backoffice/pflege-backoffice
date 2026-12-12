@@ -168,6 +168,11 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
     `T1_RueckmeldungAuswerten` heißt jetzt `T1_Einreichen` (Übermitteln bis Rückmeldung auswerten).
   - `T1_ErgebnisAbgleichen`: Frist und Prüfstellen-Kopie an „Ergebnis festhalten“ entfernt
     (Teamauftrag 1 verlangt sie nicht, Auffangnetz ist die Vorgangsfrist).
+    „Ergebnis festhalten“ zeigt jetzt die Antwort der Gegenstelle (Typ, Text) und das Erwartete
+    (Teamauftrag 1, Abschnitt 5.1: benötigte Informationen).
+  - **Betrag in der Antwort:** `ANTWORT_EINGEGANGEN` enthält keinen Betrag (Rückmeldung laut
+    Teamauftrag 1, Abschnitt 6: Datum, Bezug, Folgeaktion). Die Sachbearbeitung trägt den erstatteten
+    Betrag selbst ein. Ein Feld `betragErstattetCent` nur nach Abstimmung mit Team 3 (Abschnitt 7.2).
   - **Offen:** Im Hauptprozess führt `ABWEICHUNG` zu `ERFOLGLOS_ABGESCHLOSSEN`, also auch eine erklärte
     Teilerstattung. Gegen die Endzustände im Handbuch prüfen.
   - **Offen:** Abschlussansicht mit erwartetem und tatsächlichem Ergebnis (Teamauftrag 1, Abschnitt 8)
