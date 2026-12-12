@@ -26,10 +26,8 @@ import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import org.apache.camel.ConsumerTemplate;
 import org.cibseven.bpm.engine.HistoryService;
-import org.cibseven.bpm.engine.ManagementService;
 import org.cibseven.bpm.engine.RuntimeService;
 import org.cibseven.bpm.engine.TaskService;
-import org.cibseven.bpm.engine.runtime.Job;
 import org.cibseven.bpm.engine.task.Task;
 import org.junit.jupiter.api.Test;
 
@@ -59,17 +57,13 @@ class RechnungErstattungTest {
     TaskService taskService;
 
     @Inject
-    ManagementService managementService;
-
-    @Inject
     ConsumerTemplate consumer;
 
     @Test
     void erstattungLaeuftBisZumErfolgreichenAbschluss() {
         String h = haushalt();
         String pi = starten(h, rechnung(h));
-        String vorgangId = (String) await("Vorgang eroeffnet").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
-                .until(() -> runtimeService.getVariable(pi, "vorgangId"), v -> v != null);
+        String vorgangId = vorgangEroeffnet(pi);
 
         // Schritt 4: Ziel und Gegenstelle; Pflegehilfsmittel brauchen keinen Nachweis
         aufgabeErledigen(vorgangId, "Ziel", Map.of("leistungsart", "pflegehilfsmittel", "betragCent", 12000L,
@@ -103,39 +97,10 @@ class RechnungErstattungTest {
     }
 
     @Test
-    void abgelaufeneAntwortfristGehtZurPruefstelle() {
-        String h = haushalt();
-        String pi = starten(h, rechnung(h));
-        String vorgangId = (String) await("Vorgang eroeffnet").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
-                .until(() -> runtimeService.getVariable(pi, "vorgangId"), v -> v != null);
-        aufgabeErledigen(vorgangId, "Ziel", Map.of("leistungsart", "pflegehilfsmittel", "erwartetesErgebnis", "erstattung",
-                "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
-        nachrichtFuer("team1_Kommunikationsauftrag_team3", vorgangId);
-
-        // Antwortfrist laeuft ab -> Timer-Randereignis an "Antwort von Team 3 abwarten"
-        Job timer = await("Antwortfrist").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
-                .until(() -> managementService.createJobQuery().timers().activityId("BndKeineAntwort")
-                        .processInstanceId(einreichenInstanz(vorgangId)).singleResult(), j -> j != null);
-        managementService.executeJob(timer.getId());
-        aufgabeErledigen(vorgangId, "Klaerung", Map.of("klaerungErgebnis", "uebergeben"));
-
-        await("Vorgang geschlossen").atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
-                .until(() -> historyService.createHistoricProcessInstanceQuery().processInstanceId(pi).finished().count() == 1);
-        QuarkusTransaction.requiringNew().run(() -> {
-            Vorgang v = Vorgang.findeMitKennung(vorgangId).orElseThrow();
-            assertEquals(Vorgangszustand.UEBERGEBEN, v.zustand);
-            assertEquals("KEINE_ANTWORT_DER_GEGENSTELLE", v.abschlussgrund);
-            Rueckmeldung r = Rueckmeldung.fuerEinreichung(Einreichung.fuerVorgang(v).get(0)).get(0);
-            assertEquals("KEINE_ANTWORT", r.antwortTyp.name());
-        });
-    }
-
-    @Test
     void abbruchNachDemVersandSchicktRuecknahmeAnTeam3() {
         String h = haushalt();
         String pi = starten(h, rechnung(h));
-        String vorgangId = (String) await("Vorgang eroeffnet").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
-                .until(() -> runtimeService.getVariable(pi, "vorgangId"), v -> v != null);
+        String vorgangId = vorgangEroeffnet(pi);
         aufgabeErledigen(vorgangId, "Ziel", Map.of("leistungsart", "pflegehilfsmittel", "erwartetesErgebnis", "erstattung",
                 "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
         nachrichtFuer("team1_Kommunikationsauftrag_team3", vorgangId);
@@ -153,6 +118,20 @@ class RechnungErstattungTest {
             assertEquals(Vorgangszustand.ABGEBROCHEN, v.zustand);
             assertEquals("KUNDE_BRICHT_AB", v.abschlussgrund);
         });
+    }
+
+    // Die Akte wird je Testlauf neu angelegt (drop-and-create), die Engine-Tabellen nicht:
+    // alte Laeufe mit derselben vorgangId und ihre Queue-Nachrichten entfernen, sonst trifft die Korrelation zwei Instanzen
+    private String vorgangEroeffnet(String pi) {
+        String vorgangId = (String) await("Vorgang eroeffnet").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
+                .until(() -> runtimeService.getVariable(pi, "vorgangId"), v -> v != null);
+        runtimeService.createProcessInstanceQuery().processDefinitionKey("T1_RechnungErstattung")
+                .variableValueEquals("vorgangId", vorgangId).list().stream().filter(alt -> !alt.getId().equals(pi))
+                .forEach(alt -> runtimeService.deleteProcessInstance(alt.getId(), "alter Testlauf", true, true, true));
+        while (consumer.receiveBodyNoWait("activemq:queue:team1_Kommunikationsauftrag_team3?selector=vorgangId='" + vorgangId + "'") != null) {
+            // alte Nachricht verwerfen
+        }
+        return vorgangId;
     }
 
     private String starten(String haushalt, String rechnung) {
@@ -182,12 +161,6 @@ class RechnungErstattungTest {
                         "vorgangId", vorgangId, "schemaVersion", "1.0", "nutzdaten", nutzdaten))
                 .when().post("/api/v1/team1/simulation/ereignisse")
                 .then().statusCode(202);
-    }
-
-    private String einreichenInstanz(String vorgangId) {
-        var pi = runtimeService.createProcessInstanceQuery().processDefinitionKey("T1_Einreichen")
-                .variableValueEquals("vorgangId", vorgangId).singleResult();
-        return pi == null ? "-" : pi.getId();
     }
 
     private String nachrichtFuer(String queue, String vorgangId) {

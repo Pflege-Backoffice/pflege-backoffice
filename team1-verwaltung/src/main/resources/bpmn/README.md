@@ -20,7 +20,7 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_NachweisePruefen` | Ziel und Gegenstelle festlegen, Nachweisbedarf (DMN), Nachweis in der Akte prüfen, fehlenden anfordern |
 | `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung, Änderungswunsch umsetzen |
 | `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern, auf Antwort oder Frist warten, Freigabe festhalten. **Derzeit nicht aufgerufen (Happy Path):** `T1_EinreichungFreigeben` hält direkt `freigegeben` fest |
-| `T1_Einreichen` | Einreichung an Team 3 übermitteln und protokollieren, auf Team 3s Antwort warten (Empfangsaufgabe, Timer-Randereignis „Antwortfrist abgelaufen“ → Prüfstelle), Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
+| `T1_Einreichen` | Einreichung an Team 3 übermitteln und protokollieren, auf Team 3s Antwort warten (Empfangsaufgabe), Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
 | `T1_ErgebnisAbgleichen` | Ergebnis festhalten, abgleichen (DMN), Abweichung erklären |
 | `T1_Nachweisbedarf.dmn` | Leistungsart → Nachweis nötig, Bezeichnung, Zweck (Projektannahmen) |
 | `T1_ErgebnisAbgleich.dmn` | Erwartetes und tatsächliches Ergebnis → Abgleichstatus |
@@ -143,10 +143,9 @@ Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Ac
       "nutzdaten": { "antwortTyp": "BESTAETIGUNG", "text": "Erstattung bewilligt" }
     }
     ```
-  - *Keine Antwort:* Frist und Nachfassen bei der Kasse übernimmt Team 3. Team 1 hat nur einen eigenen
-    Timer an der Empfangsaufgabe (`pflege.team1.vorgaben.antwort-frist`, Standard `P7D`). Läuft er ab,
-    wird `KEINE_ANTWORT` festgehalten und an die Prüfstelle eskaliert (Teamauftrag 1, 4.1 und
-    Abschnitt 5). Im Happy Path greift er nicht.
+  - *Keine Antwort:* Frist und Nachfassen bei der Kasse übernimmt Team 3 (`antwortFrist` und
+    `maxNachfassen` gehen im Kommunikationsauftrag mit). Team 1 hat an der Empfangsaufgabe bewusst
+    keinen eigenen Timer; Auffangnetz ist die Vorgangsfrist im Hauptprozess.
 
 Posteingang: Das Backoffice legt einen Scan als XML-Datei (Ereignis `DOKUMENT_EINGEGANGEN`) in
 `pflege.team1.posteingang.verzeichnis`; Camel wandelt sie in JSON und legt sie in `team1.eingang`.

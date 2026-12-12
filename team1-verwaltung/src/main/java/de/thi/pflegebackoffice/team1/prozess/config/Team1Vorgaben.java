@@ -61,7 +61,7 @@ public class Team1Vorgaben {
     @ConfigProperty(name = "pflege.team1.vorgaben.freigabe-frist", defaultValue = "P7D")
     String freigabeFrist;
 
-    /** T1_Einreichen: Antwortfrist im Kommunikationsauftrag an Team 3 und Timer an "Antwort von Team 3 abwarten". */
+    /** T1_Einreichen: Antwortfrist im Kommunikationsauftrag an Team 3. */
     @ConfigProperty(name = "pflege.team1.vorgaben.antwort-frist", defaultValue = "P7D")
     String antwortFrist;
 

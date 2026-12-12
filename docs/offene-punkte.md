@@ -159,7 +159,7 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
     Nachricht in der Queue liegt, ist sie für Team 1 erledigt. Das gilt für die Einreichung und für
     die Rücknahme an Team 3 (Kommunikationsauftrag, `auftrag` = `einreichung` | `ruecknahme`).
   - **`NACHRICHT_VERSANDT` (IP 6.4, Nr. 6) und `FRIST_ABGELAUFEN` (Nr. 8)** nimmt Team 1 nicht mehr an.
-    Team 1 protokolliert den Versand selbst und hat einen eigenen Timer (`antwortFrist`). Schickt
+    Team 1 protokolliert den Versand selbst; auf die Antwort wartet es ohne eigenen Timer. Schickt
     Team 3 diese Ereignisse, landen sie in `team1.eingang.fehler`.
   - **Antwort:** Team 1 wartet nur auf `ANTWORT_EINGEGANGEN`. Frist und Nachfassen bei der Gegenstelle
     sind Sache von Team 3 (Kommunikationsauftrag mit `antwortFrist` und `maxNachfassen`). Ein erneutes

@@ -43,10 +43,6 @@
         <inputEntry id="R10_I1"><text>"AENDERUNGSLIMIT_ERREICHT"</text></inputEntry>
         <outputEntry id="R10_O1"><text>"Die Einreichung konnte auch nach mehreren Aenderungen nicht abschliessend mit Ihnen abgestimmt werden."</text></outputEntry>
       </rule>
-      <rule id="R11">
-        <inputEntry id="R11_I1"><text>"UEBERMITTLUNG_FEHLGESCHLAGEN"</text></inputEntry>
-        <outputEntry id="R11_O1"><text>"Die Einreichung konnte nicht an die Gegenstelle uebermittelt werden."</text></outputEntry>
-      </rule>
       <rule id="R12">
         <inputEntry id="R12_I1"><text>"KEINE_ANTWORT_DER_GEGENSTELLE"</text></inputEntry>
         <outputEntry id="R12_O1"><text>"Die Gegenstelle hat trotz Nachfrage nicht geantwortet."</text></outputEntry>
