@@ -6,12 +6,12 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.erstattung.controller;
 
+import de.thi.pflegebackoffice.team1.akte.dto.Erledigt;
 import de.thi.pflegebackoffice.team1.erstattung.dto.EroeffnenAnfrage;
 import de.thi.pflegebackoffice.team1.erstattung.dto.EroeffnenAntwort;
 import de.thi.pflegebackoffice.team1.erstattung.dto.KlaerungsfallAnfrage;
 import de.thi.pflegebackoffice.team1.erstattung.dto.KlaerungsfallAntwort;
 import de.thi.pflegebackoffice.team1.erstattung.dto.SchliessenAnfrage;
-import de.thi.pflegebackoffice.team1.erstattung.dto.SchliessenAntwort;
 import de.thi.pflegebackoffice.team1.erstattung.service.VorgangService;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -43,8 +43,9 @@ public class VorgangController {
     @PUT
     @Path("/{vorgangId}/schliessen")
     @Operation(summary = "Vorgang in der Akte schliessen: Endzustand und Grund festhalten")
-    public SchliessenAntwort schliessen(@PathParam("vorgangId") String vorgangId, SchliessenAnfrage anfrage) {
-        return vorgang.schliessen(vorgangId, anfrage);
+    public Erledigt schliessen(@PathParam("vorgangId") String vorgangId, SchliessenAnfrage anfrage) {
+        vorgang.schliessen(vorgangId, anfrage);
+        return Erledigt.JA;
     }
 
     @PUT

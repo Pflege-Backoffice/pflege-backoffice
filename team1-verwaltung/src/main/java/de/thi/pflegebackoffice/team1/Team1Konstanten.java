@@ -16,7 +16,6 @@ public final class Team1Konstanten {
 
     public static final String PROZESS_DOKUMENTEINGANG = "T1_Dokumenteingang";
     public static final String PROZESS_INFORMATION_ANFORDERN = "T1_InformationAnfordern";
-    public static final String PROZESS_RECHNUNG_ERSTATTUNG = "T1_RechnungErstattung";
 
     /** Startnachricht T1_Dokumenteingang: Upload oder Erfassung im Posteingang. */
     public static final String NACHRICHT_DOKUMENT_EINGEGANGEN = "DokumentEingegangen";

@@ -48,16 +48,16 @@ class VorgangTest {
     void eroeffnenIstWiederholbar() {
         String h = haushalt();
         String rechnung = rechnung(h);
-        String vorgangId = eroeffnen(rechnung, h).extract().path("vorgangId");
+        String vorgangId = eroeffnen(rechnung).extract().path("vorgangId");
 
         // derselbe Schritt noch einmal (z. B. Job-Wiederholung): kein zweiter Vorgang
-        eroeffnen(rechnung, h).body("vorgangId", is(vorgangId));
+        eroeffnen(rechnung).body("vorgangId", is(vorgangId));
     }
 
     @Test
     void schliessenNurMitEndzustand() {
         String h = haushalt();
-        String vorgangId = eroeffnen(rechnung(h), h).extract().path("vorgangId");
+        String vorgangId = eroeffnen(rechnung(h)).extract().path("vorgangId");
         given().contentType(ContentType.JSON).body("{\"endzustand\":\"IN_BEARBEITUNG\"}")
                 .when().put("/api/v1/team1/vorgaenge/" + vorgangId + "/schliessen")
                 .then().statusCode(400);
@@ -66,7 +66,7 @@ class VorgangTest {
     @Test
     void vorgangSchliessenUebergibtAnDieKlaerungsstelle() {
         String h = haushalt();
-        String vorgangId = eroeffnen(rechnung(h), h).extract().path("vorgangId");
+        String vorgangId = eroeffnen(rechnung(h)).extract().path("vorgangId");
 
         String pi = runtimeService.startProcessInstanceByKey("T1_VorgangSchliessen", Map.of(
                 "vorgangId", vorgangId, "pflegehaushaltId", h, "endzustand", "UEBERGEBEN",
@@ -78,7 +78,7 @@ class VorgangTest {
         Vorgang v = QuarkusTransaction.requiringNew().call(() -> Vorgang.findeMitKennung(vorgangId).orElseThrow());
         assertEquals(Vorgangszustand.UEBERGEBEN, v.zustand);
         assertEquals("VORGANGSFRIST_UEBERSCHRITTEN", v.abschlussgrund);
-        assertEquals("klaerungsstelle", v.naechsteAktionRolle);
+        assertEquals("Keine Einreichung versandt", v.hinweis);
         assertNotNull(v.geschlossenAm);
 
         // Kunde (Team 2) und alle Teams informiert
@@ -88,10 +88,10 @@ class VorgangTest {
         assertTrue(abschluss.contains("\"ereignistyp\":\"VORGANG_GESCHLOSSEN\"") && abschluss.contains("\"endzustand\":\"UEBERGEBEN\""), abschluss);
     }
 
-    private static ValidatableResponse eroeffnen(String rechnung, String haushalt) {
+    private static ValidatableResponse eroeffnen(String rechnung) {
         return given().contentType(ContentType.JSON).body("""
-                        {"dokumentId":"%s","pflegehaushaltId":"%s","bezugVorgangId":null,"prozessinstanzId":"test-%s"}
-                        """.formatted(rechnung, haushalt, zufall()))
+                        {"dokumentId":"%s","bezugVorgangId":null}
+                        """.formatted(rechnung))
                 .when().post("/api/v1/team1/vorgaenge")
                 .then().statusCode(200);
     }

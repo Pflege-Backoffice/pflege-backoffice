@@ -126,7 +126,7 @@ class Team1DokumenteingangTest {
         String vorgangId = warte("Vorgang eroeffnet", () -> QuarkusTransaction.requiringNew().call(() ->
                 Dokument.findeMitKennung(dokumentId).map(d -> d.vorgang == null ? null : d.vorgang.vorgangId).orElse(null)));
         assertTrue(vorgangId.startsWith("VG-T1-"), vorgangId);
-        assertNotNull(vorgang(vorgangId).frist, "Vorgangsfrist gesetzt");
+        assertEquals(Vorgangszustand.NEU, vorgang(vorgangId).zustand);
 
         // ... und an alle Teams gemeldet (Sendeaufgabe -> Queue -> Camel -> Ereignis VORGANG_EROEFFNET)
         String meldung = nachrichtFuer("team1_VorgangEroeffnetGemeldet_team2", dokumentId);
