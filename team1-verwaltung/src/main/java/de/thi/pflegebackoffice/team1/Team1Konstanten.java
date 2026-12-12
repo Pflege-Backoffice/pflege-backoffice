@@ -3,6 +3,7 @@
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Vorgang eroeffnen/schliessen
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1;
@@ -15,6 +16,7 @@ public final class Team1Konstanten {
 
     public static final String PROZESS_DOKUMENTEINGANG = "T1_Dokumenteingang";
     public static final String PROZESS_INFORMATION_ANFORDERN = "T1_InformationAnfordern";
+    public static final String PROZESS_RECHNUNG_ERSTATTUNG = "T1_RechnungErstattung";
 
     /** Startnachricht T1_Dokumenteingang: Upload oder Erfassung im Posteingang. */
     public static final String NACHRICHT_DOKUMENT_EINGEGANGEN = "DokumentEingegangen";
@@ -41,6 +43,8 @@ public final class Team1Konstanten {
     public static final String AUSGANG_DOKUMENTENZUORDNUNG = "DokumentenzuordnungGemeldet";
     public static final String AUSGANG_KUNDE_INFORMIEREN = "KundeInformieren";
     public static final String AUSGANG_NEUE_RECHNUNG = NACHRICHT_NEUE_RECHNUNG;
+    public static final String AUSGANG_VORGANG_EROEFFNET = "VorgangEroeffnetGemeldet";
+    public static final String AUSGANG_VORGANG_GESCHLOSSEN = "VorgangGeschlossen";
 
     /** Routing-Tabelle fuer die Nachrichten aus den Sendeaufgaben. */
     public static final String DMN_NACHRICHTENROUTING = "T1_Nachrichtenrouting";

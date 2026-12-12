@@ -32,8 +32,6 @@ import org.cibseven.bpm.engine.TaskService;
 import org.cibseven.bpm.engine.runtime.Job;
 import org.cibseven.bpm.engine.runtime.ProcessInstance;
 import org.cibseven.bpm.engine.task.Task;
-import org.cibseven.bpm.model.bpmn.Bpmn;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -115,39 +113,31 @@ class Team1DokumenteingangTest {
         assertTrue(zuordnung.contains("\"eingangErgebnis\":\"NACHWEIS_ABGELEGT\""), zuordnung);
     }
 
+    // KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: echter T1_RechnungErstattung statt Platzhalter
     @Test
-    void rechnungStartetDenErstattungsvorgang() {
-        Assumptions.assumeTrue(repositoryService.createProcessDefinitionQuery()
-                        .processDefinitionKey("T1_RechnungErstattung").count() == 0,
-                "T1_RechnungErstattung ist schon deployt - Platzhalter wuerde ihn verdecken");
-        String platzhalter = repositoryService.createDeployment()
-                .name("test-platzhalter-rechnung-erstattung")
-                .addModelInstance("T1_RechnungErstattung.bpmn", Bpmn.createExecutableProcess("T1_RechnungErstattung")
-                        .camundaHistoryTimeToLive(1)
-                        .startEvent().message("NeueRechnungZugeordnet")
-                        .userTask("Platzhalter")
-                        .endEvent()
-                        .done())
-                .deploy().getId();
-        try {
-            String haushalt = haushaltAnlegen("Max Beispiel");
-            String dokumentId = "DK-" + zufall();
-            String eingang = eingangStarten(dokumentId, haushalt);
-            taskService.complete(warteAufErfassen(eingang).getId(), daten("rechnung", true, 12450L, "Max Beispiel"));
+    void rechnungEroeffnetDenErstattungsvorgang() {
+        String haushalt = haushaltAnlegen("Max Beispiel");
+        String dokumentId = "DK-" + zufall();
+        String eingang = eingangStarten(dokumentId, haushalt);
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("rechnung", true, 12450L, "Max Beispiel"));
+        warteAufEnde(eingang, "EndRechnung");
 
-            warteAufEnde(eingang, "EndRechnung");
-            ProcessInstance vorgang = warte("Rechnung erstatten gestartet", () -> runtimeService.createProcessInstanceQuery()
-                    .processDefinitionKey("T1_RechnungErstattung")
-                    .variableValueEquals("dokumentId", dokumentId)
-                    .singleResult());
-            assertNotNull(vorgang, "Rechnung erstatten wurde gestartet");
-            assertEquals(12450L, runtimeService.getVariable(vorgang.getId(), "betragCent"));
-            assertEquals(haushalt, runtimeService.getVariable(vorgang.getId(), "pflegehaushaltId"));
-            assertEquals(Zuordnungsstatus.ZUGEORDNET, dokument(dokumentId).zuordnungsstatus);
-        } finally {
-            repositoryService.deleteDeployment(platzhalter, true);
-        }
+        // Vorgang in der Akte eroeffnet, die Rechnung haengt daran
+        String vorgangId = warte("Vorgang eroeffnet", () -> QuarkusTransaction.requiringNew().call(() ->
+                Dokument.findeMitKennung(dokumentId).map(d -> d.vorgang == null ? null : d.vorgang.vorgangId).orElse(null)));
+        assertTrue(vorgangId.startsWith("VG-T1-"), vorgangId);
+        assertNotNull(vorgang(vorgangId).frist, "Vorgangsfrist gesetzt");
+
+        // ... und an alle Teams gemeldet (Sendeaufgabe -> Queue -> Camel -> Ereignis VORGANG_EROEFFNET)
+        String meldung = nachrichtFuer("team1_VorgangEroeffnetGemeldet_team2", dokumentId);
+        assertTrue(meldung.contains("\"ereignistyp\":\"VORGANG_EROEFFNET\"") && meldung.contains(vorgangId), meldung);
+
+        // Der Vorgang laeuft weiter (Phasen noch simuliert) - fuer andere Tests entfernen
+        runtimeService.createProcessInstanceQuery().processDefinitionKey("T1_RechnungErstattung")
+                .variableValueEquals("dokumentId", dokumentId).list()
+                .forEach(pi -> runtimeService.deleteProcessInstance(pi.getId(), "Test", true, true, true));
     }
+    // KI-GENERIERT ENDE (Claude Code, Anthropic)
 
     @Test
     void unlesbaresDokumentOhneNeueKopieGehtAnDieKlaerungsstelle() throws Exception {

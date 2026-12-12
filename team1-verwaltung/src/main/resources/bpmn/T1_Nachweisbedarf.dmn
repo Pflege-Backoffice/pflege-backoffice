@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="Definitions_T1_Nachweisbedarf" name="Team 1 - Nachweisbedarf" namespace="http://pflege-backoffice.example/team1">
+  <decision id="T1_Nachweisbedarf" camunda:historyTimeToLive="180" name="Nachweisbedarf und Vollstaendigkeit pruefen">
+    <description>Welche Nachweise werden fuer den modellierten Standardfall benoetigt (Teamauftrag 6.1, Handbuch 5.6)? Alle Regeln sind Projektannahmen und keine bestaetigten Fachregeln. Unbekannte Kombinationen fuehren auf den vorsichtigen Weg (Nachweis fehlt).</description>
+    <decisionTable id="DT_Nachweisbedarf" hitPolicy="FIRST">
+      <input id="In_Dokumentart" label="Dokumentart">
+        <inputExpression id="InExpr_Dokumentart" typeRef="string"><text>dokumentart</text></inputExpression>
+        <inputValues id="InVal_Dokumentart"><text>"rechnung","nachweis"</text></inputValues>
+      </input>
+      <input id="In_Leistungsart" label="Leistungsart">
+        <inputExpression id="InExpr_Leistungsart" typeRef="string"><text>leistungsart</text></inputExpression>
+        <inputValues id="InVal_Leistungsart"><text>"entlastungsleistung","verhinderungspflege","pflegehilfsmittel","sonstige"</text></inputValues>
+      </input>
+      <input id="In_Beigefuegt" label="Nachweis beigefuegt, in der Akte oder nachgereicht">
+        <inputExpression id="InExpr_Beigefuegt" typeRef="boolean"><text>nachweisBeigefuegt or nachweisAusAkte or nachweisNachgereicht</text></inputExpression>
+      </input>
+      <output id="Out_Vorhanden" label="Nachweis vorhanden" name="nachweisVorhanden" typeRef="boolean" />
+      <output id="Out_Fehlend" label="Fehlende Information" name="fehlendeInfo" typeRef="string" />
+      <rule id="R1">
+        <description>Dokument ist selbst ein Nachweis (Projektannahme). Im Hauptprozess erreichen nur Rechnungen diese Tabelle (Nachweise ohne Rechnung werden abgelegt); die Regel bleibt fuer andere Aufrufer und als vorsichtige Absicherung.</description>
+        <inputEntry id="R1_I1"><text>"nachweis"</text></inputEntry>
+        <inputEntry id="R1_I2"><text></text></inputEntry>
+        <inputEntry id="R1_I3"><text></text></inputEntry>
+        <outputEntry id="R1_O1"><text>true</text></outputEntry>
+        <outputEntry id="R1_O2"><text>""</text></outputEntry>
+      </rule>
+      <rule id="R2">
+        <description>Rechnung mit beigefuegtem Nachweis (Projektannahme)</description>
+        <inputEntry id="R2_I1"><text>"rechnung"</text></inputEntry>
+        <inputEntry id="R2_I2"><text></text></inputEntry>
+        <inputEntry id="R2_I3"><text>true</text></inputEntry>
+        <outputEntry id="R2_O1"><text>true</text></outputEntry>
+        <outputEntry id="R2_O2"><text>""</text></outputEntry>
+      </rule>
+      <rule id="R3">
+        <description>Pflegehilfsmittel: Rechnung genuegt (Projektannahme)</description>
+        <inputEntry id="R3_I1"><text>"rechnung"</text></inputEntry>
+        <inputEntry id="R3_I2"><text>"pflegehilfsmittel"</text></inputEntry>
+        <inputEntry id="R3_I3"><text>false</text></inputEntry>
+        <outputEntry id="R3_O1"><text>true</text></outputEntry>
+        <outputEntry id="R3_O2"><text>""</text></outputEntry>
+      </rule>
+      <rule id="R4">
+        <description>Entlastungsleistung ohne Nachweis (Projektannahme)</description>
+        <inputEntry id="R4_I1"><text>"rechnung"</text></inputEntry>
+        <inputEntry id="R4_I2"><text>"entlastungsleistung"</text></inputEntry>
+        <inputEntry id="R4_I3"><text></text></inputEntry>
+        <outputEntry id="R4_O1"><text>false</text></outputEntry>
+        <outputEntry id="R4_O2"><text>"Leistungsnachweis des Anbieters mit Leistungszeitraum"</text></outputEntry>
+      </rule>
+      <rule id="R5">
+        <description>Verhinderungspflege ohne Nachweis (Projektannahme)</description>
+        <inputEntry id="R5_I1"><text>"rechnung"</text></inputEntry>
+        <inputEntry id="R5_I2"><text>"verhinderungspflege"</text></inputEntry>
+        <inputEntry id="R5_I3"><text></text></inputEntry>
+        <outputEntry id="R5_O1"><text>false</text></outputEntry>
+        <outputEntry id="R5_O2"><text>"Nachweis ueber Ersatzpflegeperson und Verhinderungszeitraum"</text></outputEntry>
+      </rule>
+      <rule id="R6">
+        <description>Alles Uebrige: vorsichtiger Weg, Nachweis anfordern</description>
+        <inputEntry id="R6_I1"><text></text></inputEntry>
+        <inputEntry id="R6_I2"><text></text></inputEntry>
+        <inputEntry id="R6_I3"><text></text></inputEntry>
+        <outputEntry id="R6_O1"><text>false</text></outputEntry>
+        <outputEntry id="R6_O2"><text>"Nachweis zur Rechnung (z. B. Leistungs- oder Liefernachweis)"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_T1_Nachweisbedarf">
+      <dmndi:DMNShape id="DMNShape_T1_Nachweisbedarf" dmnElementRef="T1_Nachweisbedarf">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

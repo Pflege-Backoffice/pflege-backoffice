@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" id="Definitions_T1_Kundenentscheidung" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
+<bpmn:collaboration id="Collab_T1_Kundenentscheidung"><bpmn:participant id="P_Entscheidung" name="[Team 2, simuliert] Kundenentscheidung" processRef="T1_Kundenentscheidung" /></bpmn:collaboration>
+<bpmn:process id="T1_Kundenentscheidung" name="[Team 2] Kundenentscheidung einholen (Platzhalter in Team 1 - simuliert)" isExecutable="true" camunda:historyTimeToLive="180">
+<bpmn:laneSet id="LaneSet_1"><bpmn:lane id="L_Kunde" name="Kunde"><bpmn:flowNodeRef>Freigabe</bpmn:flowNodeRef><bpmn:flowNodeRef>BoundaryFrist</bpmn:flowNodeRef></bpmn:lane><bpmn:lane id="L_Team2" name="Team 2"><bpmn:flowNodeRef>Start</bpmn:flowNodeRef><bpmn:flowNodeRef>GwFrei</bpmn:flowNodeRef><bpmn:flowNodeRef>Berechtigung</bpmn:flowNodeRef><bpmn:flowNodeRef>EndEntschieden</bpmn:flowNodeRef><bpmn:flowNodeRef>KeineEntscheidung</bpmn:flowNodeRef><bpmn:flowNodeRef>EndTimeout</bpmn:flowNodeRef></bpmn:lane></bpmn:laneSet>
+<bpmn:startEvent id="Start" name="Entscheidung erforderlich" />
+<bpmn:userTask id="Freigabe" camunda:candidateGroups="kunde" name="Einreichung pruefen und freigeben" camunda:assignee="demo"><bpmn:documentation>Rolle: Pflegende Person. Anlass: Vorbereitete Einreichung liegt vor. Eingaben (schreibgeschuetzt angezeigt, von Team 1 in Einreichung vorbereiten erzeugt): kundenZusammenfassung, einreichungEmpfaenger, einreichungAnlagen, erwarteteFolge - Teamauftrag Schritt 7: Kunde sieht Inhalt, Empfaenger, Anlagen und erwartete Folge. Ergebnis: freigegeben (nach Berechtigungspruefung) | aenderung | abgelehnt | nicht_berechtigt; bei Fristablauf keine_entscheidung (neutral, die fachliche Folge entscheidet Team 1 im Hauptprozess). Frist: freigabeFrist (konfigurierbar). Ereignis: Kundenentscheidung angefordert.</bpmn:documentation><bpmn:extensionElements><camunda:formData><camunda:formField id="kundenZusammenfassung" label="Was wir fuer Sie einreichen" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="einreichungEmpfaenger" label="Empfaenger" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="einreichungAnlagen" label="Anlagen" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="erwarteteFolge" label="Erwartete Folge" type="string"><camunda:validation><camunda:constraint name="readonly" /></camunda:validation></camunda:formField><camunda:formField id="freigabe" label="Ihre Entscheidung" type="enum"><camunda:validation><camunda:constraint name="required" /></camunda:validation><camunda:value id="freigegeben" name="Freigeben und versenden" /><camunda:value id="aenderung" name="Aenderung gewuenscht (bitte unten beschreiben)" /><camunda:value id="abgelehnt" name="Nicht freigeben - es wird nichts versandt" /></camunda:formField><camunda:formField id="kommentar" label="Ihr Kommentar oder Aenderungswunsch" type="string" /></camunda:formData><camunda:executionListener event="start" expression="${execution.setVariable(&#39;zustand&#39;, &#39;WARTET_AUF_KUNDE&#39;)}" /></bpmn:extensionElements></bpmn:userTask>
+<bpmn:endEvent id="EndEntschieden" name="Entscheidung liegt vor"><bpmn:documentation>Der Zustand FREIGEGEBEN wird erst im Hauptprozess nach dem Gateway gesetzt - nur wenn tatsaechlich freigegeben wurde.</bpmn:documentation></bpmn:endEvent>
+<bpmn:boundaryEvent id="BoundaryFrist" name="Frist abgelaufen" attachedToRef="Freigabe" cancelActivity="true"><bpmn:timerEventDefinition id="BoundaryFrist_ted"><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.freigabeFrist}</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+<bpmn:serviceTask id="KeineEntscheidung" name="Keine Entscheidung innerhalb der Frist dokumentieren" camunda:expression="${execution.setVariable(&#39;freigabe&#39;, &#39;keine_entscheidung&#39;)}" camunda:asyncBefore="true"><bpmn:extensionElements><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle><camunda:executionListener event="start" expression="${execution.setVariable(&#39;freigabeGrund&#39;, &#39;KEINE_ENTSCHEIDUNG_INNERHALB_FRIST&#39;)}" /></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:endEvent id="EndTimeout" name="Zeitueber­schreitung dokumentiert" />
+<bpmn:sequenceFlow id="Flow_1_Start_Freigabe" sourceRef="Start" targetRef="Freigabe" />
+<bpmn:sequenceFlow id="Flow_2_Freigabe_GwFrei" sourceRef="Freigabe" targetRef="GwFrei" />
+<bpmn:exclusiveGateway id="GwFrei" name="Freigegeben?" default="F_frei_nein" />
+<bpmn:sequenceFlow id="F_frei_ja" name="ja" sourceRef="GwFrei" targetRef="Berechtigung"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${freigabe == 'freigegeben'}</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="F_frei_nein" name="nein (Aenderung / abgelehnt)" sourceRef="GwFrei" targetRef="EndEntschieden" />
+<bpmn:serviceTask id="Berechtigung" name="[Team 2] Berechtigung zum Versand pruefen (simuliert)" camunda:expression="${execution.setVariable(&#39;versandBerechtigt&#39;, execution.getVariable(&#39;simVersandBerechtigt&#39;) != null ? simVersandBerechtigt : true)}" camunda:asyncBefore="true"><bpmn:documentation>Teamauftrag 6.1: Darf die vorbereitete Einreichung nach der vorliegenden Freigabe versandt werden? Team 2 prueft seine konfigurierbaren Berechtigungsgrenzen (Handbuch 6.2, 7.1 Berechtigung), z. B. ob die freigebende Person im Pflegehaushalt Einreichungen freigeben darf und ob der Betrag innerhalb ihrer Grenze liegt. Nicht berechtigt: freigabe = nicht_berechtigt, der Hauptprozess versendet nichts (ABGEBROCHEN / FREIGABE_NICHT_BERECHTIGT). Simuliert: immer berechtigt; Testschalter simVersandBerechtigt = false.</bpmn:documentation><bpmn:extensionElements><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle><camunda:executionListener event="end" expression="${versandBerechtigt ? execution.setVariable(&#39;freigabeGrund&#39;, &#39;BERECHTIGT&#39;) : execution.setVariable(&#39;freigabe&#39;, &#39;nicht_berechtigt&#39;)}" /></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:sequenceFlow id="Flow_2c_Berechtigung_EndEntschieden" sourceRef="Berechtigung" targetRef="EndEntschieden" />
+<bpmn:sequenceFlow id="Flow_3_BoundaryFrist_KeineEntscheidung" sourceRef="BoundaryFrist" targetRef="KeineEntscheidung" />
+<bpmn:sequenceFlow id="Flow_4_KeineEntscheidung_EndTimeout" sourceRef="KeineEntscheidung" targetRef="EndTimeout" />
+</bpmn:process>
+<bpmndi:BPMNDiagram id="Diagram_T1_Kundenentscheidung"><bpmndi:BPMNPlane id="Plane_T1_Kundenentscheidung" bpmnElement="Collab_T1_Kundenentscheidung">
+      <bpmndi:BPMNShape id="S_P_Entscheidung" bpmnElement="P_Entscheidung" isHorizontal="true">
+        <dc:Bounds x="120" y="40" width="780" height="470" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Kunde" bpmnElement="L_Kunde" isHorizontal="true">
+        <dc:Bounds x="150" y="40" width="750" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Team2" bpmnElement="L_Team2" isHorizontal="true">
+        <dc:Bounds x="150" y="230" width="750" height="280" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Freigabe" bpmnElement="Freigabe" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2">
+        <dc:Bounds x="280" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_BoundaryFrist" bpmnElement="BoundaryFrist" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2">
+        <dc:Bounds x="312" y="142" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="336" y="182" width="63" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Start" bpmnElement="Start" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2">
+        <dc:Bounds x="192" y="292" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="216" y="332" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwFrei" bpmnElement="GwFrei" isMarkerVisible="true">
+        <dc:Bounds x="420" y="285" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="451" y="339" width="75" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Berechtigung" bpmnElement="Berechtigung">
+        <dc:Bounds x="530" y="270" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndEntschieden" bpmnElement="EndEntschieden" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2">
+        <dc:Bounds x="762" y="292" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="743" y="259" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_KeineEntscheidung" bpmnElement="KeineEntscheidung" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2">
+        <dc:Bounds x="530" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndTimeout" bpmnElement="EndTimeout" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2">
+        <dc:Bounds x="762" y="422" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="735" y="462" width="91" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_1_Start_Freigabe" bpmnElement="Flow_1_Start_Freigabe">
+        <di:waypoint x="210" y="292" />
+        <di:waypoint x="210" y="120" />
+        <di:waypoint x="280" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_2_Freigabe_GwFrei" bpmnElement="Flow_2_Freigabe_GwFrei">
+        <di:waypoint x="380" y="120" />
+        <di:waypoint x="445" y="120" />
+        <di:waypoint x="445" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_frei_ja" bpmnElement="F_frei_ja">
+        <di:waypoint x="470" y="310" />
+        <di:waypoint x="530" y="310" />
+      <bpmndi:BPMNLabel><dc:Bounds x="473" y="292" width="13" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_frei_nein" bpmnElement="F_frei_nein">
+        <di:waypoint x="445" y="335" />
+        <di:waypoint x="445" y="370" />
+        <di:waypoint x="780" y="370" />
+        <di:waypoint x="780" y="328" />
+      <bpmndi:BPMNLabel><dc:Bounds x="366" y="339" width="75" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_2c_Berechtigung_EndEntschieden" bpmnElement="Flow_2c_Berechtigung_EndEntschieden">
+        <di:waypoint x="630" y="310" />
+        <di:waypoint x="762" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_3_BoundaryFrist_KeineEntscheidung" bpmnElement="Flow_3_BoundaryFrist_KeineEntscheidung">
+        <di:waypoint x="330" y="178" />
+        <di:waypoint x="330" y="440" />
+        <di:waypoint x="530" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_4_KeineEntscheidung_EndTimeout" bpmnElement="Flow_4_KeineEntscheidung_EndTimeout">
+        <di:waypoint x="630" y="440" />
+        <di:waypoint x="762" y="440" />
+      </bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

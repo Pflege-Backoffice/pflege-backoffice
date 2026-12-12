@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" id="Definitions_T1_GegenstelleKontaktieren" targetNamespace="http://pflege-backoffice.example/team1" exporter="generate_bpmn.py" exporterVersion="1.0">
+<bpmn:error id="Err_Uebermittlung" name="UebermittlungFehlgeschlagen" errorCode="UEBERMITTLUNG_FEHLGESCHLAGEN" />
+<bpmn:process id="T1_GegenstelleKontaktieren" name="[Team 3] Gegenstelle kontaktieren (Platzhalter in Team 1 - simuliert)" isExecutable="true" camunda:historyTimeToLive="180">
+<bpmn:startEvent id="Start" name="Einreichung freigegeben" />
+<bpmn:serviceTask id="Erstellen" name="Nachricht erstellen (Kennungen, Korrelation)" camunda:expression="${execution.setVariable(&#39;versandStatus&#39;, &#39;NICHT_VERSANDT&#39;)}" camunda:asyncBefore="true"><bpmn:documentation>Nachrichtenrahmen laut Integrationspaket: ereignisId, ereignistyp, zeitpunkt, quelle, pflegehaushaltId, vorgangId, korrelationsId, schemaVersion, nutzdaten.</bpmn:documentation><bpmn:extensionElements><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle><camunda:executionListener event="start" expression="${execution.setVariable(&#39;nachrichtId&#39;, execution.processInstanceId)}" /><camunda:executionListener event="start" expression="${execution.setVariable(&#39;korrelationsId&#39;, vorgangId)}" /></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:sendTask id="Senden" name="Nachricht in Queue legen (JMS, simuliert)" camunda:expression="${execution.setVariable(&#39;versandStatus&#39;, &#39;VERSANDT&#39;)}" camunda:asyncBefore="true"><bpmn:documentation>Hier kommt spaeter die Sende-Aufgabe in die ActiveMQ-Queue (Pflichtanforderung). Danach routet Camel (Content-Based Routing, XML&lt;-&gt;JSON). Ereignis: Nachricht versandt.</bpmn:documentation><bpmn:extensionElements><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle><camunda:executionListener event="start" expression="${execution.setVariable(&#39;nachrichtVersandt&#39;, true)}" /><camunda:executionListener event="start" expression="${execution.setVariable(&#39;zustand&#39;, &#39;IN_AUSFUEHRUNG&#39;)}" /></bpmn:extensionElements></bpmn:sendTask>
+<bpmn:boundaryEvent id="ErrSenden" name="Versand fehlgeschlagen" attachedToRef="Senden" cancelActivity="true"><bpmn:errorEventDefinition id="ErrSenden_eed" errorRef="Err_Uebermittlung" /></bpmn:boundaryEvent>
+<bpmn:endEvent id="EndOk" name="Nachricht versandt" />
+<bpmn:endEvent id="EndFehler" name="Versand fehlgeschlagen"><bpmn:extensionElements><camunda:executionListener event="start" expression="${execution.setVariable(&#39;versandStatus&#39;, &#39;FEHLGESCHLAGEN&#39;)}" /></bpmn:extensionElements></bpmn:endEvent>
+<bpmn:sequenceFlow id="Flow_1_Start_Erstellen" sourceRef="Start" targetRef="Erstellen" />
+<bpmn:sequenceFlow id="Flow_2_Erstellen_Senden" sourceRef="Erstellen" targetRef="Senden" />
+<bpmn:sequenceFlow id="Flow_3_Senden_EndOk" sourceRef="Senden" targetRef="EndOk" />
+<bpmn:sequenceFlow id="Flow_4_ErrSenden_EndFehler" sourceRef="ErrSenden" targetRef="EndFehler" />
+</bpmn:process>
+<bpmndi:BPMNDiagram id="Diagram_T1_GegenstelleKontaktieren"><bpmndi:BPMNPlane id="Plane_T1_GegenstelleKontaktieren" bpmnElement="T1_GegenstelleKontaktieren">
+<bpmndi:BPMNShape id="S_Start" bpmnElement="Start" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="42" y="92" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="26" y="132" width="69" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="S_Erstellen" bpmnElement="Erstellen" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="150" y="70" width="100" height="80" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="S_Senden" bpmnElement="Senden" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="290" y="70" width="100" height="80" /></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="S_ErrSenden" bpmnElement="ErrSenden" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="322" y="132" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="346" y="172" width="88" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="S_EndOk" bpmnElement="EndOk" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="462" y="92" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="452" y="132" width="57" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="S_EndFehler" bpmnElement="EndFehler" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="322" y="242" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="297" y="282" width="88" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="Flow_1_Start_Erstellen_di" bpmnElement="Flow_1_Start_Erstellen"><di:waypoint x="78" y="110" /><di:waypoint x="150" y="110" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_2_Erstellen_Senden_di" bpmnElement="Flow_2_Erstellen_Senden"><di:waypoint x="250" y="110" /><di:waypoint x="290" y="110" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_3_Senden_EndOk_di" bpmnElement="Flow_3_Senden_EndOk"><di:waypoint x="390" y="110" /><di:waypoint x="462" y="110" /></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="Flow_4_ErrSenden_EndFehler_di" bpmnElement="Flow_4_ErrSenden_EndFehler"><di:waypoint x="340" y="168" /><di:waypoint x="340" y="242" /></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

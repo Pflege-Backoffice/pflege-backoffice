@@ -16,6 +16,8 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_DokumentdatenErkennen` | Erkennung asynchron über Queue und Camel (E-T1-020, KI-Dienst `KiErkennung` mit Ollama) + Prüfaufgabe |
 | `T1_DokumentZuordnen` | Akte-Suche, Klärung, Dublettenprüfung |
 | `T1_InformationAnfordern` | Unterlagen beim Kunden anfordern, warten (Nachricht/Frist), erinnern |
+| `T1_RechnungErstattung` | Vorgang zur Rechnung: eröffnen, Phasen bearbeiten, schließen (Phasen noch teilweise simuliert) |
+| `T1_VorgangSchliessen` | Vorgang in der Akte schließen, ggf. Klärungsfall, Kunde und alle Teams informieren |
 | `T1_AbschlussgrundKundentext.dmn` | Abschlussgrund → verständlicher Text für den Kunden |
 | `T1_Nachrichtenrouting.dmn` | Routing-Tabelle: Nachricht → Empfänger-Queues (Vorlesung 07) |
 
@@ -46,6 +48,9 @@ die Engine wiederholt ihn (`failedJobRetryTimeCycle`) und legt danach einen Vorf
 | Hinweis im Vorgang setzen | `PUT …/akte/vorgaenge/{vorgangId}/hinweis` |
 | Eingang an Klärungsstelle (Eingangsfrist) | `PUT …/akte/dokumente/{dokumentId}/uebergabe` |
 | An Prüfstelle eskalieren | `POST …/aufgaben/eskalation` |
+| Vorgang eröffnen (Erstattung) | `POST …/vorgaenge` |
+| Vorgang in der Akte schließen (Schließen) | `PUT …/vorgaenge/{vorgangId}/schliessen` |
+| Klärungsfall an Klärungsstelle übergeben (Schließen) | `PUT …/vorgaenge/{vorgangId}/klaerungsfall` |
 | Anforderung erzeugen (liefert auch die endgültige Frist) / erfüllt / nicht beschaffbar | `POST …/akte/anforderungen`, `PUT …/akte/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
 
 **Sendeaufgaben und das Nachrichten-Endereignis (Fall 2, keine Rückantwort)** legen ihre Nachricht
@@ -55,7 +60,9 @@ von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
 | Element (Modell) | Queue |
 |---|---|
 | Dokumentenzuordnung melden (Eingang, 2×) | `team1_DokumentenzuordnungGemeldet` |
-| Kunden informieren / erinnern (Eingang 2×, Anfordern 2×) | `team1_KundeInformieren` |
+| Kunden informieren / erinnern (Eingang 2×, Anfordern 2×, Schließen) | `team1_KundeInformieren` |
+| Vorgang eröffnet an alle Teams melden (Erstattung) | `team1_VorgangEroeffnetGemeldet` |
+| Abschlussinformation an alle Teams (Schließen) | `team1_VorgangGeschlossen` |
 | Endereignis „Rechnung zur Erstattung übergeben“ | `team1_NeueRechnungZugeordnet` |
 | Erkennung beauftragen (Erkennen) | `team1.erkennungsauftrag` (Fall 3, Antwort über `team1.erkennungsergebnis`, siehe unten) |
 

@@ -1,0 +1,605 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_RechnungErstattung" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
+  <bpmn:message id="Msg_VorgangAbbrechen" name="VorgangAbbrechen" />
+  <bpmn:message id="Msg_RechnungZugeordnet" name="NeueRechnungZugeordnet" />
+  <bpmn:collaboration id="Collab_T1_RechnungErstattung">
+    <bpmn:participant id="P_Eingang" name="Dokumenteingang" />
+    <bpmn:participant id="P_Person" name="Kunde" />
+    <bpmn:participant id="P_Main" name="Rechnung erstatten" processRef="T1_RechnungErstattung" />
+    <bpmn:participant id="P_Team2" name="Team 2 (Kundenportal)" />
+    <bpmn:participant id="P_Team3" name="Team 3: Gegenstellen-Kommunikation (heute simuliert)" />
+    <bpmn:participant id="P_Kasse" name="Gegenstelle (z. B. Pflegekasse)" />
+    <bpmn:messageFlow id="MF_Einreichung" name="Einreichung uebermitteln" sourceRef="Kontaktieren" targetRef="P_Team3" />
+    <bpmn:messageFlow id="MF_T3_Einreichung" name="Einreichung" sourceRef="P_Team3" targetRef="P_Kasse" />
+    <bpmn:messageFlow id="MF_Ruecknahme" name="Ruecknahme uebermitteln" sourceRef="ES_KundeBrichtAb_Ruecknahme" targetRef="P_Team3" />
+    <bpmn:messageFlow id="MF_T3_Ruecknahme" name="Ruecknahme" sourceRef="P_Team3" targetRef="P_Kasse" />
+    <bpmn:messageFlow id="MF_Abschluss" name="Abschlussmitteilung (ueber Team 2)" sourceRef="Schliessen" targetRef="P_Person" />
+    <bpmn:messageFlow id="MF_Abbruch" name="Abbruch" sourceRef="P_Person" targetRef="ES_KundeBrichtAb_Start" />
+    <bpmn:messageFlow id="MF_Eroeffnet_T2" name="Vorgang eroeffnet" sourceRef="EroeffnetMelden" targetRef="P_Team2" />
+    <bpmn:messageFlow id="MF_Eroeffnet_T3" name="Vorgang eroeffnet" sourceRef="EroeffnetMelden" targetRef="P_Team3" />
+    <bpmn:messageFlow id="MF_NeueRechnung" name="Neue Rechnung zugeordnet" sourceRef="P_Eingang" targetRef="StartRechnung" />
+    <bpmn:messageFlow id="Flow_0gx255f" name="Antwort" sourceRef="P_Team3" targetRef="Phase_RueckmeldungAuswerten" />
+  </bpmn:collaboration>
+  <bpmn:process id="T1_RechnungErstattung" name="Team 1 - Verwaltung und Erstattung (Rechnung/Nachweis bis zum Ergebnis)" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:documentation>Technischer Hinweis: Endzustand und Abschlussgrund der Ausnahmewege werden als take-Listener am Fluss in das jeweilige Endereignis des Teilprozesses Vorgang bearbeiten gesetzt. Vorgangsuebersicht (Teamauftrag 2, Integrationspaket 7.1): Die Variable zustand wird an jeder Wartestelle im Hauptprozess gesetzt (auch vor dem Aufruf von Teilprozessen); die Phasen schreiben zustand und naechsteAktion sofort in den Hauptprozess durch. Beides wird spaeter vom Akte-Service persistiert; die gemeinsame Vorgangsuebersicht liest Zustand, naechste Aktion und Frist aus der Akte. Der Abschluss geht zusaetzlich per JMS an alle Teams (Vorgang schliessen). Prozessbeginn: Der Dokumenteingang (T1_Dokumenteingang, E-T1-015) hat eine neue Rechnung erfasst, geprueft und zugeordnet (Nachricht NeueRechnungZugeordnet); hochgeladen, erfasst oder von Team 2/Team 3 uebergeben wird im Eingang. Prozessende: Ergebnis festgestellt, mit dem erwarteten Ergebnis abgeglichen, Kunde informiert, Vorgang geschlossen oder an eine Klaerungsstelle uebergeben. Endzustaende: ERFOLGREICH_ABGESCHLOSSEN, ERFOLGLOS_ABGESCHLOSSEN, UEBERGEBEN, ABGEBROCHEN. Jeder Endpfad (auch Uebergabe und Abbruch) laeuft ueber den Teilprozess Vorgang schliessen: Kunde informieren, Vorgang in der Akte schliessen, Abschlussinformation an alle Teams. Alle Wege enden im eingebetteten Teilprozess "Vorgang bearbeiten"; danach wird genau einmal geschlossen, waehrend des Schliessens koennen Vorgangsfrist und Kunde bricht ab nicht mehr ausloesen (Review A8, E-T1-024). Eine Prozessinstanz entspricht einem Vorgang (Handbuch 5.2): Nur eine neue Rechnung eroeffnet einen Vorgang. Gehoert ein Dokument zu einem bestehenden Vorgang, haengt der Eingang es in der Akte an, setzt eine wartende Anforderung dieses Vorgangs (UnterlagenEingegangen ueber vorgangId) fort und informiert den Kunden; der Vorgang selbst bekommt dafuer keine eigene Nachricht. Nachweis, Dublette, nicht zuordenbar und nicht lesbar enden ebenfalls im Eingang ohne Vorgang. Jeder Wartezustand hat eine Frist; die Vorgangsfrist (Ereignis-Unterprozess) faengt alles Uebrige ab. Teilprozesse: Information anfordern, Ergebnis abgleichen, Vorgang schliessen (Team 1); Kundenentscheidung, Kunden informieren (Team 2); Gegenstelle kontaktieren, Auf Antwort warten (Team 3) - die Bausteine der anderen Teams sind hier simuliert. AUFTEILUNG IN PHASEN (E-T1-014, Entwurf): Der Eingang (Schritte 1-3) ist ein eigener Prozess (T1_Dokumenteingang, E-T1-015). Nach Vorgang eroeffnen ruft der Hauptprozess drei Phasen als eigene Dateien auf: T1_NachweisePruefen "Nachweise vervollstaendigen" (Schritte 4-6), T1_EinreichungFreigeben "Einreichung freigeben lassen" (7-8) und T1_RueckmeldungAuswerten "Rueckmeldung bearbeiten" (10-11). Gegenstelle kontaktieren und versandStatus bleiben im Hauptprozess (E-T1-010), ebenso Ergebnis abgleichen und die beiden Ereignis-Unterprozesse (Vorgangsfrist, Kunde bricht ab), alle im Teilprozess Vorgang bearbeiten; Vorgang schliessen folgt danach. Jede Phase gibt phasenStatus zurueck (WEITER, ENDE, ERGEBNIS, NACHREICHEN); bei ENDE sind endzustand und abschlussgrund gesetzt und der Teilprozess Vorgang bearbeiten endet. Alle Variablen kommen per camunda:out variables=all zurueck.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Main">
+      <bpmn:lane id="L_System" name="System">
+        <bpmn:flowNodeRef>StartRechnung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Eroeffnen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EroeffnetMelden</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>SP_Bearbeiten</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Schliessen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwEndzustand</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndOk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndNok</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndUebergabe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndAbgebrochen</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="StartRechnung" name="Neue Rechnung zugeordnet">
+      <bpmn:documentation>Der Vorgang beginnt, wenn der Dokumenteingang (T1_Dokumenteingang) eine neue Rechnung erfasst, als lesbar geprueft und eindeutig zugeordnet hat (Review A1: Eingang und Vorgang getrennt; Handbuch 5.2: eine Prozessinstanz entspricht einem Vorgang). Nachricht NeueRechnungZugeordnet mit fester Nutzdatenliste: dokumentId, herkunft, pflegehaushaltId, bezugVorgangId, die erfassten Dokumentdaten und Erkennungsangaben sowie Fristen und Zaehler, die beim Eingang mitgegeben wurden (nicht gesetzte Werte kommen als null an). Prozessbeginn laut Teamauftrag 3 (hochgeladen, erfasst oder von Team 2/3 uebergeben) liegt im Eingang; fuer Team 2 und 3 aendert sich an der Uebergabe nichts.</bpmn:documentation>
+      <bpmn:messageEventDefinition id="StartRechnung_med" messageRef="Msg_RechnungZugeordnet" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Eroeffnen" name="Vorgang eroeffnen" camunda:asyncBefore="true">
+      <bpmn:documentation>Ereignis: Vorgang eroeffnet (gemeinsames Ereignis Nr. 2; Handbuch 5.2: eine Prozessinstanz entspricht einem Vorgang). Legt zur Rechnung aus dem Dokumenteingang den Vorgang in der Akte an (Kennung VG-T1-..., Prozessbezug bezugVorgangId, Vorgangsfrist) und haengt Rechnung und Prozessinstanz daran. Wird der Schritt wiederholt, liefert die Akte denselben Vorgang. Fristen und Grenzen der Vorgangsmodelle sind Konfiguration (team1Vorgaben), keine Prozessvariablen. Die Listener setzen nur Zaehler und sichere Standardwerte fuer die Phasen (im Zweifel der vorsichtige Pfad). Umsetzung (E-008, Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector an die Team-1-API, POST /vorgaenge.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="dokumentId">${dokumentId}</camunda:entry><camunda:entry key="pflegehaushaltId">${pflegehaushaltId}</camunda:entry><camunda:entry key="bezugVorgangId">${execution.getVariable('bezugVorgangId')}</camunda:entry><camunda:entry key="prozessinstanzId">${execution.processInstanceId}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/vorgaenge</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="vorgangId">${S(response).prop('vorgangId').stringValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle><camunda:executionListener expression="${execution.setVariable(&#39;nachfassAnzahl&#39;, 0)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;rueckfrageText&#39;, &#39;&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;rueckfrageAnzahl&#39;, 0)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;klaerungRunden&#39;, 0)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;aenderungAnzahl&#39;, 0)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;bezugVorgangId&#39;, execution.getVariable(&#39;bezugVorgangId&#39;) != null ? execution.getVariable(&#39;bezugVorgangId&#39;) : &#39;&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;nachweisVorhanden&#39;, execution.getVariable(&#39;nachweisVorhanden&#39;) != null ? execution.getVariable(&#39;nachweisVorhanden&#39;) : false)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;freigabe&#39;, execution.getVariable(&#39;freigabe&#39;) != null ? execution.getVariable(&#39;freigabe&#39;) : &#39;abgelehnt&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;antwortTyp&#39;, execution.getVariable(&#39;antwortTyp&#39;) != null ? execution.getVariable(&#39;antwortTyp&#39;) : &#39;KEINE_ANTWORT&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;nichtBeschaffbar&#39;, execution.getVariable(&#39;nichtBeschaffbar&#39;) != null ? execution.getVariable(&#39;nichtBeschaffbar&#39;) : false)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;betragCent&#39;, execution.getVariable(&#39;betragCent&#39;) != null ? execution.getVariable(&#39;betragCent&#39;) : 0)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erwarteterBetragCent&#39;, execution.getVariable(&#39;erwarteterBetragCent&#39;) != null ? execution.getVariable(&#39;erwarteterBetragCent&#39;) : null)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;infoErhalten&#39;, false)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;nachweisNachgereicht&#39;, false)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;leistungsart&#39;, execution.getVariable(&#39;leistungsart&#39;) != null ? execution.getVariable(&#39;leistungsart&#39;) : &#39;sonstige&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;nachweisBeigefuegt&#39;, execution.getVariable(&#39;nachweisBeigefuegt&#39;) != null ? execution.getVariable(&#39;nachweisBeigefuegt&#39;) : false)}" event="start" />
+      </bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:sendTask id="EroeffnetMelden" name="Vorgang eroeffnet an alle Teams melden" camunda:asyncBefore="true">
+      <bpmn:documentation>Gemeinsames Ereignis Nr. 2 / Integrationspaket 7.1 (Team 1 an alle Teams: Vorgang eroeffnet; Review-Antwort des Dozenten, E-T1-022): Das abgebende Team 2/3 erfaehrt sofort, zu welchem Team-1-Vorgang sein Dokument gehoert (vorgangId ist ab jetzt die Korrelationskennung), nicht erst beim Abschluss. Umsetzung (E-008, Fall 2 der Vorlesung 07): Die Sendeaufgabe legt VorgangEroeffnetGemeldet in die Queue team1_VorgangEroeffnetGemeldet; Camel macht daraus das Ereignis VORGANG_EROEFFNET und verteilt es nach T1_Nachrichtenrouting an Team 2 und 3.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="nachricht"><camunda:map><camunda:entry key="vorgangId">${vorgangId}</camunda:entry><camunda:entry key="dokumentId">${dokumentId}</camunda:entry><camunda:entry key="bezugVorgangId">${execution.getVariable('bezugVorgangId')}</camunda:entry><camunda:entry key="pflegehaushaltId">${pflegehaushaltId}</camunda:entry><camunda:entry key="herkunft">${execution.getVariable('herkunft')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Broker.url}/team1_VorgangEroeffnetGemeldet?type=queue</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry><camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle></bpmn:extensionElements></bpmn:sendTask>
+    <bpmn:sequenceFlow id="F_StartRechnung_Eroeffnen" sourceRef="StartRechnung" targetRef="Eroeffnen" />
+    <bpmn:sequenceFlow id="F_Eroeffnen_Phase" sourceRef="Eroeffnen" targetRef="EroeffnetMelden" />
+    <bpmn:sequenceFlow id="F_Eroeffnet_Phase" sourceRef="EroeffnetMelden" targetRef="SP_Bearbeiten" />
+    <bpmn:subProcess id="SP_Bearbeiten" name="Vorgang bearbeiten">
+      <bpmn:documentation>Review A8 (Antwort des Dozenten, E-T1-024): Die ganze fachliche Bearbeitung (drei Phasen, Einreichung, Abgleich) und die beiden Ereignis-Teilprozesse Vorgangsfrist und Kunde bricht ab liegen in diesem eingebetteten Teilprozess. Jeder Weg endet hier mit gesetztem endzustand und abschlussgrund; geschlossen wird genau einmal danach (Vorgang schliessen). Waehrend des Schliessens ist dieser Teilprozess beendet, die Ereignisse koennen also nicht mehr ausloesen: kein doppeltes Schliessen, keine zweite Kundenmitteilung. Ein Abbruch, der waehrend des Schliessens eintrifft, findet keinen Empfaenger mehr; der Kunde erhaelt die regulaere Abschlussmitteilung.</bpmn:documentation>
+      <bpmn:startEvent id="StartBearbeiten" name="Vorgang eroeffnet" />
+      <bpmn:sequenceFlow id="F_Bearbeiten_Start" sourceRef="StartBearbeiten" targetRef="Phase_NachweisePruefen" />
+  <bpmn:callActivity id="Phase_NachweisePruefen" name="Nachweise vervollstaendigen" calledElement="T1_NachweisePruefen">
+        <bpmn:extensionElements>
+          <camunda:in variables="all" />
+          <camunda:out variables="all" />
+        </bpmn:extensionElements>
+      </bpmn:callActivity>
+  <bpmn:exclusiveGateway id="GwPhaseB" name="Ergebnis der Nachweispruefung?" default="F_PhaseB_Ende" />
+  <bpmn:exclusiveGateway id="GwVorbereitenMain" />
+  <bpmn:callActivity id="Phase_EinreichungFreigeben" name="Einreichung freigeben lassen" calledElement="T1_EinreichungFreigeben">
+        <bpmn:extensionElements>
+          <camunda:in variables="all" />
+          <camunda:out variables="all" />
+        </bpmn:extensionElements>
+      </bpmn:callActivity>
+  <bpmn:exclusiveGateway id="GwPhaseC" name="Ergebnis der Freigabe?" default="F_PhaseC_Ende" />
+  <bpmn:callActivity id="Kontaktieren" name="[Team 3, simuliert] Einreichung uebermitteln" calledElement="T1_GegenstelleKontaktieren">
+        <bpmn:extensionElements>
+          <camunda:in variables="all" />
+          <camunda:out source="versandStatus" target="versandStatus" />
+          <camunda:out source="nachrichtVersandt" target="nachrichtVersandt" />
+          <camunda:out source="nachrichtId" target="nachrichtId" />
+          <camunda:out source="korrelationsId" target="korrelationsId" />
+          <camunda:out source="zustand" target="zustand" />
+          <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Team 3: Einreichung an &#39;.concat(gegenstelle).concat(&#39; uebermitteln&#39;))}" event="start" />
+          <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;IN_AUSFUEHRUNG&#39;)}" event="start" />
+        </bpmn:extensionElements>
+      </bpmn:callActivity>
+  <bpmn:exclusiveGateway id="GwVersand" name="Ergebnis der Uebermittlung?" default="F_versand_nein" />
+  <bpmn:callActivity id="Phase_RueckmeldungAuswerten" name="Rueckmeldung bearbeiten" calledElement="T1_RueckmeldungAuswerten">
+        <bpmn:extensionElements>
+          <camunda:in variables="all" />
+          <camunda:out variables="all" />
+        </bpmn:extensionElements>
+      </bpmn:callActivity>
+  <bpmn:exclusiveGateway id="GwPhaseD" name="Ergebnis der Rueckmeldung?" default="F_PhaseD_Ende" />
+  <bpmn:callActivity id="Abgleich" name="Ergebnis abgleichen" calledElement="T1_ErgebnisAbgleichen">
+        <bpmn:extensionElements>
+          <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Backoffice: Ergebnis festhalten und abgleichen&#39;)}" event="start" />
+          <camunda:in variables="all" />
+          <camunda:out source="abgleichStatus" target="abgleichStatus" />
+          <camunda:out source="tatsaechlichesErgebnis" target="tatsaechlichesErgebnis" />
+          <camunda:out source="betragErstattetCent" target="betragErstattetCent" />
+          <camunda:out source="abweichungsText" target="abweichungsText" />
+          <camunda:out source="zustand" target="zustand" />
+        </bpmn:extensionElements>
+      </bpmn:callActivity>
+  <bpmn:exclusiveGateway id="GwAbgleich" name="Abgleichergebnis?" default="F_abgleich_abw">
+        <bpmn:documentation>Projektannahme: Wird weniger erreicht als erwartet (z. B. Teilerstattung statt erwarteter voller Erstattung), endet der Vorgang als ERFOLGLOS_ABGESCHLOSSEN mit erklaerter Abweichung - das angestrebte Ergebnis wurde nicht erreicht (Handbuch 7.2). Wurde eine Teilerstattung erwartet und erreicht, ist das ein Erfolg.</bpmn:documentation>
+      </bpmn:exclusiveGateway>
+  <bpmn:endEvent id="PhaseB_Ende" name="Nachweise fehlen: Grund dokumentiert" />
+  <bpmn:endEvent id="PhaseC_Ende" name="Nicht freigegeben: Grund dokumentiert" />
+  <bpmn:endEvent id="EndVersand" name="Uebergeben: Uebermittlung fehlgeschlagen" />
+  <bpmn:endEvent id="PhaseD_Ende" name="Rueckmeldung nicht klaerbar: Grund dokumentiert" />
+  <bpmn:subProcess id="ES_Vorgangsfrist" name="Vorgangsfrist ueberschritten" triggeredByEvent="true">
+        <bpmn:documentation>Auffangnetz: Bleibt ein Vorgang (egal in welcher Aufgabe oder welchem Wartezustand) laenger als vorgangFrist offen, werden alle offenen Aufgaben und Teilprozesse abgebrochen und der Vorgang mit dokumentiertem Grund an die Klaerungsstelle uebergeben (ueber Vorgang schliessen, d. h. inklusive Kundeninformation). vorgangFrist = P90D, deutlich ueber der Summe der Einzelfristen (Projektannahme).</bpmn:documentation>
+        <bpmn:startEvent id="ES_Vorgangsfrist_Start" name="Vorgangsfrist ueberschritten">
+          <bpmn:timerEventDefinition id="ES_Vorgangsfrist_ted">
+            <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.vorgangFrist}</bpmn:timeDuration>
+          </bpmn:timerEventDefinition>
+        </bpmn:startEvent>
+        <bpmn:intermediateThrowEvent id="ES_Vorgangsfrist_Festhalten" name="Uebergabe festgehalten"><bpmn:documentation>Haelt nur Endzustand (UEBERGEBEN), Abschlussgrund (VORGANGSFRIST_UEBERSCHRITTEN) und den internen Hinweis fest; den Klaerungsfall legt "Vorgang schliessen" an (einziger Abschluss, Review A8). Muster wie im Dokumenteingang: Ausgabeparameter an einem Zwischenereignis, weil Endereignisse keine erlauben.</bpmn:documentation><bpmn:extensionElements><camunda:inputOutput><camunda:outputParameter name="endzustand">UEBERGEBEN</camunda:outputParameter><camunda:outputParameter name="abschlussgrund">VORGANGSFRIST_UEBERSCHRITTEN</camunda:outputParameter><camunda:outputParameter name="uebergabeHinweis">${execution.hasVariable('nachrichtVersandt') ? 'Einreichung wurde bereits versandt - Gegenstelle pruefen' : 'Keine Einreichung versandt'}</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:intermediateThrowEvent><bpmn:endEvent id="ES_Vorgangsfrist_End" name="Uebergeben: Vorgangsfrist ueberschritten" />
+        <bpmn:sequenceFlow id="ES_Vorgangsfrist_F_Ende" sourceRef="ES_Vorgangsfrist_Start" targetRef="ES_Vorgangsfrist_Festhalten" /><bpmn:sequenceFlow id="ES_Vorgangsfrist_F_Festgehalten" sourceRef="ES_Vorgangsfrist_Festhalten" targetRef="ES_Vorgangsfrist_End" /></bpmn:subProcess>
+  <bpmn:subProcess id="ES_KundeBrichtAb" name="Kunde bricht Vorgang ab" triggeredByEvent="true">
+        <bpmn:documentation>Nachricht VorgangAbbrechen (Korrelation ueber vorgangId): bricht alle offenen Aufgaben und Teilprozesse ab, dokumentiert den Grund und beendet den Vorgang. War die Einreichung bereits versandt (Review A9), wird die Gegenstelle ueber den Baustein von Team 3 ueber die Ruecknahme informiert; scheitert die Uebermittlung, wird der Vorgang mit Hinweis an die Klaerungsstelle uebergeben.</bpmn:documentation>
+        <bpmn:startEvent id="ES_KundeBrichtAb_Start" name="Kunde bricht Vorgang ab">
+          <bpmn:messageEventDefinition id="ES_KundeBrichtAb_med" messageRef="Msg_VorgangAbbrechen" />
+        </bpmn:startEvent>
+        <bpmn:serviceTask id="ES_KundeBrichtAb_Svc" name="Vorgang auf Kundenwunsch abbrechen" camunda:asyncBefore="true" camunda:expression="${execution.setVariable(&#39;endzustand&#39;, &#39;ABGEBROCHEN&#39;)}">
+          <bpmn:extensionElements>
+            <camunda:executionListener expression="${execution.setVariable(&#39;abschlussgrund&#39;, &#39;KUNDE_BRICHT_AB&#39;)}" event="start" />
+            <camunda:executionListener expression="${execution.setVariable(&#39;uebergabeHinweis&#39;, execution.hasVariable(&#39;nachrichtVersandt&#39;) ? &#39;Einreichung wurde bereits versandt - Ruecknahme wird an die Gegenstelle uebermittelt&#39; : &#39;Keine Einreichung versandt&#39;)}" event="start" />
+          </bpmn:extensionElements>
+        </bpmn:serviceTask>
+        <bpmn:endEvent id="ES_KundeBrichtAb_End" name="Abbruch dokumentiert" />
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F1" sourceRef="ES_KundeBrichtAb_Start" targetRef="ES_KundeBrichtAb_Svc" />
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F2" sourceRef="ES_KundeBrichtAb_Svc" targetRef="ES_KundeBrichtAb_GwVersandt" />
+        <bpmn:exclusiveGateway id="ES_KundeBrichtAb_GwVersandt" name="Einreichung bereits versandt?" default="ES_KundeBrichtAb_F_nichtVersandt" />
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_versandt" name="ja" sourceRef="ES_KundeBrichtAb_GwVersandt" targetRef="ES_KundeBrichtAb_Ruecknahme">
+          <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('nachrichtVersandt') == true}</bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_nichtVersandt" name="nein" sourceRef="ES_KundeBrichtAb_GwVersandt" targetRef="ES_KundeBrichtAb_GwMerge" />
+        <bpmn:callActivity id="ES_KundeBrichtAb_Ruecknahme" name="[Team 3, simuliert] Ruecknahme uebermitteln" calledElement="T1_GegenstelleKontaktieren">
+          <bpmn:documentation>Review A9: Die Einreichung liegt der Gegenstelle bereits vor. Derselbe Baustein wie bei der Einreichung uebermittelt die Ruecknahme (ereignistyp EINREICHUNG_ZURUECKGENOMMEN, Korrelation ueber vorgangId). Ergebnis: ruecknahmeStatus (VERSANDT oder FEHLGESCHLAGEN).</bpmn:documentation>
+          <bpmn:extensionElements>
+            <camunda:in variables="all" />
+            <camunda:in sourceExpression="${&#39;EINREICHUNG_ZURUECKGENOMMEN&#39;}" target="ereignistyp" />
+            <camunda:out source="versandStatus" target="ruecknahmeStatus" />
+            <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Team 3: Ruecknahme an &#39;.concat(execution.getVariable(&#39;gegenstelle&#39;) != null ? gegenstelle : &#39;die Gegenstelle&#39;).concat(&#39; uebermitteln&#39;))}" event="start" />
+          </bpmn:extensionElements>
+        </bpmn:callActivity>
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_Ruecknahme" sourceRef="ES_KundeBrichtAb_Ruecknahme" targetRef="ES_KundeBrichtAb_GwRueck" />
+        <bpmn:exclusiveGateway id="ES_KundeBrichtAb_GwRueck" name="Ergebnis der Uebermittlung?" default="ES_KundeBrichtAb_F_rueckFehler" />
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_rueckOk" name="Nachricht versandt" sourceRef="ES_KundeBrichtAb_GwRueck" targetRef="ES_KundeBrichtAb_RueckOk">
+          <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${ruecknahmeStatus == 'VERSANDT'}</bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_rueckFehler" name="Versand fehlgeschlagen" sourceRef="ES_KundeBrichtAb_GwRueck" targetRef="ES_KundeBrichtAb_RueckFehler" />
+        <bpmn:serviceTask id="ES_KundeBrichtAb_RueckOk" name="Ruecknahme dokumentieren" camunda:asyncBefore="true" camunda:expression="${execution.setVariable(&#39;uebergabeHinweis&#39;, &#39;Einreichung wurde bereits versandt - Ruecknahme an die Gegenstelle uebermittelt&#39;)}">
+          <bpmn:documentation>Haelt fest, dass die Gegenstelle ueber die Ruecknahme informiert wurde (uebergabeHinweis). Endzustand bleibt ABGEBROCHEN.</bpmn:documentation>
+          <bpmn:extensionElements>
+            <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+          </bpmn:extensionElements>
+        </bpmn:serviceTask>
+        <bpmn:serviceTask id="ES_KundeBrichtAb_RueckFehler" name="Uebergabe vorbereiten: Ruecknahme nicht uebermittelt" camunda:asyncBefore="true" camunda:expression="${execution.setVariable(&#39;endzustand&#39;, &#39;UEBERGEBEN&#39;)}">
+          <bpmn:documentation>Die Ruecknahme konnte nicht uebermittelt werden. Der Vorgang wird deshalb nicht nur abgebrochen, sondern an die Klaerungsstelle uebergeben (endzustand UEBERGEBEN, abschlussgrund bleibt KUNDE_BRICHT_AB); der Hinweis sagt ihr, dass sie die Gegenstelle direkt informieren muss.</bpmn:documentation>
+          <bpmn:extensionElements>
+            <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+            <camunda:executionListener expression="${execution.setVariable(&#39;uebergabeHinweis&#39;, &#39;Einreichung wurde bereits versandt - Ruecknahme konnte nicht uebermittelt werden, Gegenstelle direkt informieren&#39;)}" event="start" />
+          </bpmn:extensionElements>
+        </bpmn:serviceTask>
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_okMerge" sourceRef="ES_KundeBrichtAb_RueckOk" targetRef="ES_KundeBrichtAb_GwMerge" />
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_fehlerMerge" sourceRef="ES_KundeBrichtAb_RueckFehler" targetRef="ES_KundeBrichtAb_GwMerge" />
+        <bpmn:exclusiveGateway id="ES_KundeBrichtAb_GwMerge" />
+        <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_Merge" sourceRef="ES_KundeBrichtAb_GwMerge" targetRef="ES_KundeBrichtAb_End" />
+      </bpmn:subProcess>
+  <bpmn:sequenceFlow id="Flow_29_Kontaktieren_GwVersand" sourceRef="Kontaktieren" targetRef="GwVersand" />
+  <bpmn:sequenceFlow id="Flow_30_GwVersand_Antwort" name="Nachricht versandt" sourceRef="GwVersand" targetRef="Phase_RueckmeldungAuswerten">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${versandStatus == 'VERSANDT'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="F_versand_nein" name="Versand fehlgeschlagen" sourceRef="GwVersand" targetRef="EndVersand">
+        <bpmn:extensionElements>
+          <camunda:executionListener expression="${execution.setVariable(&#39;endzustand&#39;, &#39;UEBERGEBEN&#39;)}" event="take" />
+          <camunda:executionListener expression="${execution.setVariable(&#39;abschlussgrund&#39;, &#39;UEBERMITTLUNG_FEHLGESCHLAGEN&#39;)}" event="take" />
+        </bpmn:extensionElements>
+      </bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="F_abgleich_abw" name="Abgeglichen: Abweichung erklaert" sourceRef="GwAbgleich" targetRef="EndBearbeitetNok">
+        <bpmn:extensionElements>
+          <camunda:executionListener expression="${execution.setVariable(&#39;endzustand&#39;, &#39;ERFOLGLOS_ABGESCHLOSSEN&#39;)}" event="take" />
+          <camunda:executionListener expression="${execution.setVariable(&#39;abschlussgrund&#39;, abgleichStatus == &#39;NEGATIV&#39; ? &#39;ERGEBNIS_NEGATIV&#39; : &#39;ERGEBNIS_ABWEICHUNG&#39;)}" event="take" />
+        </bpmn:extensionElements>
+      </bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="Flow_38_Abgleich_GwAbgleich" sourceRef="Abgleich" targetRef="GwAbgleich" />
+  <bpmn:sequenceFlow id="Flow_39_GwAbgleich_SchliessenOk" name="Abgeglichen: entspricht" sourceRef="GwAbgleich" targetRef="EndBearbeitetOk">
+        <bpmn:extensionElements>
+          <camunda:executionListener expression="${execution.setVariable(&#39;endzustand&#39;, &#39;ERFOLGREICH_ABGESCHLOSSEN&#39;)}" event="take" />
+        </bpmn:extensionElements>
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${abgleichStatus == 'ENTSPRICHT'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="F_PhaseB_Gw" sourceRef="Phase_NachweisePruefen" targetRef="GwPhaseB" />
+  <bpmn:sequenceFlow id="F_PhaseB_Weiter" name="Nachweise vollstaendig" sourceRef="GwPhaseB" targetRef="GwVorbereitenMain">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${phasenStatus == 'WEITER'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="F_PhaseB_Ende" name="Phase beendet: Vorgang wird geschlossen" sourceRef="GwPhaseB" targetRef="PhaseB_Ende" />
+  <bpmn:sequenceFlow id="F_Vorbereiten_PhaseC" sourceRef="GwVorbereitenMain" targetRef="Phase_EinreichungFreigeben" />
+  <bpmn:sequenceFlow id="F_PhaseC_Gw" sourceRef="Phase_EinreichungFreigeben" targetRef="GwPhaseC" />
+  <bpmn:sequenceFlow id="F_PhaseC_Weiter" name="Kunde hat freigegeben" sourceRef="GwPhaseC" targetRef="Kontaktieren">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${phasenStatus == 'WEITER'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="F_PhaseC_Ende" name="Phase beendet: Vorgang wird geschlossen" sourceRef="GwPhaseC" targetRef="PhaseC_Ende" />
+  <bpmn:sequenceFlow id="F_PhaseD_Gw" sourceRef="Phase_RueckmeldungAuswerten" targetRef="GwPhaseD" />
+  <bpmn:sequenceFlow id="F_PhaseD_Ergebnis" name="Ergebnis liegt vor" sourceRef="GwPhaseD" targetRef="Abgleich">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${phasenStatus == 'ERGEBNIS'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="F_PhaseD_Nachreichen" name="Unterlagen erhalten: Nachreichung vorbereiten" sourceRef="GwPhaseD" targetRef="GwVorbereitenMain">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${phasenStatus == 'NACHREICHEN'}</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="F_PhaseD_Ende" name="Phase beendet: Vorgang wird geschlossen" sourceRef="GwPhaseD" targetRef="PhaseD_Ende" />
+      <bpmn:endEvent id="EndBearbeitetOk" name="Ergebnis wie erwartet" />
+      <bpmn:endEvent id="EndBearbeitetNok" name="Ergebnis abweichend (erklaert)" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="F_Bearbeiten_Schliessen" sourceRef="SP_Bearbeiten" targetRef="Schliessen" />
+    <bpmn:callActivity id="Schliessen" name="Vorgang schliessen" calledElement="T1_VorgangSchliessen">
+      <bpmn:documentation>Einziger Abschluss des Vorgangs (Review A8, E-T1-024): endzustand und abschlussgrund wurden im Teilprozess Vorgang bearbeiten gesetzt (Ergebnis wie erwartet, Ergebnis abweichend, Phasenende, Uebermittlung fehlgeschlagen, Vorgangsfrist, Kunde bricht ab). Kunde wird informiert, Vorgang in der Akte geschlossen bzw. an die Klaerungsstelle uebergeben, Abschlussinformation an alle Teams. Weil Vorgang bearbeiten hier schon beendet ist, kann kein Ereignis-Teilprozess das Schliessen unterbrechen.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:in variables="all" />
+        <camunda:out source="nutzen" target="nutzen" />
+        <camunda:out source="uebergebenAn" target="uebergebenAn" />
+        </bpmn:extensionElements>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="F_Schliessen_Gw" sourceRef="Schliessen" targetRef="GwEndzustand" />
+    <bpmn:exclusiveGateway id="GwEndzustand" name="Endzustand?" default="F_end_uebergeben" />
+    <bpmn:sequenceFlow id="F_end_ok" name="erfolgreich" sourceRef="GwEndzustand" targetRef="EndOk">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${endzustand == 'ERFOLGREICH_ABGESCHLOSSEN'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_end_nok" name="erfolglos" sourceRef="GwEndzustand" targetRef="EndNok">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${endzustand == 'ERFOLGLOS_ABGESCHLOSSEN'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_end_uebergeben" name="uebergeben" sourceRef="GwEndzustand" targetRef="EndUebergabe" />
+    <bpmn:sequenceFlow id="F_end_abgebrochen" name="abgebrochen" sourceRef="GwEndzustand" targetRef="EndAbgebrochen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${endzustand == 'ABGEBROCHEN'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="EndOk" name="Erfolgreich abgeschlossen" />
+    <bpmn:endEvent id="EndNok" name="Erfolglos abgeschlossen (Grund dokumentiert)" />
+    <bpmn:endEvent id="EndUebergabe" name="Vorgang an Klaerungsstelle uebergeben (Kunde informiert, Grund dokumentiert)" />
+    <bpmn:endEvent id="EndAbgebrochen" name="Vorgang abgebrochen (Kunde informiert, Grund dokumentiert)" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_T1_RechnungErstattung">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collab_T1_RechnungErstattung">
+      <bpmndi:BPMNShape id="S_P_Eingang" bpmnElement="P_Eingang" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="3840" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_P_Person" bpmnElement="P_Person" isHorizontal="true">
+        <dc:Bounds x="420" y="170" width="3580" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_P_Main" bpmnElement="P_Main" isHorizontal="true">
+        <dc:Bounds x="160" y="300" width="3840" height="760" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_System" bpmnElement="L_System" isHorizontal="true">
+        <dc:Bounds x="190" y="300" width="3810" height="760" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_P_Team2" bpmnElement="P_Team2" isHorizontal="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="160" y="1130" width="330" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_P_Team3" bpmnElement="P_Team3" isHorizontal="true" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="510" y="1130" width="3490" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_P_Kasse" bpmnElement="P_Kasse" isHorizontal="true">
+        <dc:Bounds x="160" y="1260" width="3840" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_StartRechnung" bpmnElement="StartRechnung">
+        <dc:Bounds x="212" y="682" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="190" y="722" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Eroeffnen" bpmnElement="Eroeffnen">
+        <dc:Bounds x="300" y="660" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EroeffnetMelden" bpmnElement="EroeffnetMelden">
+        <dc:Bounds x="450" y="660" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_SP_Bearbeiten" bpmnElement="SP_Bearbeiten" isExpanded="true">
+        <dc:Bounds x="580" y="330" width="2940" height="640" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_StartBearbeiten" bpmnElement="StartBearbeiten">
+        <dc:Bounds x="602" y="682" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="592" y="722" width="57" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Phase_NachweisePruefen" bpmnElement="Phase_NachweisePruefen">
+        <dc:Bounds x="670" y="660" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwPhaseB" bpmnElement="GwPhaseB" isMarkerVisible="true">
+        <dc:Bounds x="835" y="675" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="815" y="642" width="91" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwVorbereitenMain" bpmnElement="GwVorbereitenMain" isMarkerVisible="true">
+        <dc:Bounds x="995" y="675" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Phase_EinreichungFreigeben" bpmnElement="Phase_EinreichungFreigeben">
+        <dc:Bounds x="1090" y="660" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwPhaseC" bpmnElement="GwPhaseC" isMarkerVisible="true">
+        <dc:Bounds x="1255" y="675" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1243" y="642" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Kontaktieren" bpmnElement="Kontaktieren" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="1410" y="660" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwVersand" bpmnElement="GwVersand" isMarkerVisible="true">
+        <dc:Bounds x="1595" y="675" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1577" y="642" width="88" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Phase_RueckmeldungAuswerten" bpmnElement="Phase_RueckmeldungAuswerten">
+        <dc:Bounds x="1730" y="660" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwPhaseD" bpmnElement="GwPhaseD" isMarkerVisible="true">
+        <dc:Bounds x="1895" y="675" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1947" y="727" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Abgleich" bpmnElement="Abgleich">
+        <dc:Bounds x="2050" y="660" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwAbgleich" bpmnElement="GwAbgleich" isMarkerVisible="true">
+        <dc:Bounds x="2235" y="675" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2160" y="648" width="91" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndBearbeitetOk" bpmnElement="EndBearbeitetOk">
+        <dc:Bounds x="2382" y="682" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2363" y="722" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_PhaseB_Ende" bpmnElement="PhaseB_Ende">
+        <dc:Bounds x="842" y="802" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="820" y="842" width="82" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_PhaseC_Ende" bpmnElement="PhaseC_Ende">
+        <dc:Bounds x="1262" y="802" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1243" y="842" width="75" height="58" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndVersand" bpmnElement="EndVersand">
+        <dc:Bounds x="1602" y="802" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1577" y="842" width="88" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_PhaseD_Ende" bpmnElement="PhaseD_Ende">
+        <dc:Bounds x="1902" y="802" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1883" y="842" width="75" height="72" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndBearbeitetNok" bpmnElement="EndBearbeitetNok">
+        <dc:Bounds x="2382" y="802" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2369" y="842" width="63" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_Vorgangsfrist" bpmnElement="ES_Vorgangsfrist" isExpanded="true">
+        <dc:Bounds x="610" y="350" width="350" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_Vorgangsfrist_Start" bpmnElement="ES_Vorgangsfrist_Start">
+        <dc:Bounds x="642" y="412" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="617" y="452" width="88" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_Vorgangsfrist_End" bpmnElement="ES_Vorgangsfrist_End">
+        <dc:Bounds x="882" y="412" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="857" y="452" width="88" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb" bpmnElement="ES_KundeBrichtAb" isExpanded="true">
+        <dc:Bounds x="2500" y="350" width="980" height="400" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb_Start" bpmnElement="ES_KundeBrichtAb_Start">
+        <dc:Bounds x="2532" y="522" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2513" y="562" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb_Svc" bpmnElement="ES_KundeBrichtAb_Svc">
+        <dc:Bounds x="2610" y="500" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb_GwVersandt" bpmnElement="ES_KundeBrichtAb_GwVersandt" isMarkerVisible="true">
+        <dc:Bounds x="2765" y="515" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2756" y="569" width="69" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb_Ruecknahme" bpmnElement="ES_KundeBrichtAb_Ruecknahme" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
+        <dc:Bounds x="2860" y="500" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb_GwRueck" bpmnElement="ES_KundeBrichtAb_GwRueck" isMarkerVisible="true">
+        <dc:Bounds x="3035" y="515" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3017" y="482" width="88" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb_RueckOk" bpmnElement="ES_KundeBrichtAb_RueckOk">
+        <dc:Bounds x="3180" y="500" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb_RueckFehler" bpmnElement="ES_KundeBrichtAb_RueckFehler">
+        <dc:Bounds x="3180" y="620" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb_GwMerge" bpmnElement="ES_KundeBrichtAb_GwMerge" isMarkerVisible="true">
+        <dc:Bounds x="3335" y="515" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ES_KundeBrichtAb_End" bpmnElement="ES_KundeBrichtAb_End">
+        <dc:Bounds x="3422" y="522" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3403" y="562" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Schliessen" bpmnElement="Schliessen">
+        <dc:Bounds x="3570" y="660" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwEndzustand" bpmnElement="GwEndzustand" isMarkerVisible="true">
+        <dc:Bounds x="3725" y="675" width="50" height="50" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3777" y="727" width="69" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndAbgebrochen" bpmnElement="EndAbgebrochen">
+        <dc:Bounds x="3842" y="442" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3820" y="351" width="82" height="87" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndUebergabe" bpmnElement="EndUebergabe">
+        <dc:Bounds x="3842" y="562" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3882" y="529" width="91" height="102" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndOk" bpmnElement="EndOk">
+        <dc:Bounds x="3842" y="682" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3820" y="649" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndNok" bpmnElement="EndNok">
+        <dc:Bounds x="3842" y="802" width="36" height="36" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3820" y="842" width="82" height="58" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_F_StartRechnung_Eroeffnen" bpmnElement="F_StartRechnung_Eroeffnen">
+        <di:waypoint x="248" y="700" />
+        <di:waypoint x="300" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_Eroeffnen_Phase" bpmnElement="F_Eroeffnen_Phase">
+        <di:waypoint x="400" y="700" />
+        <di:waypoint x="450" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_Eroeffnet_Phase" bpmnElement="F_Eroeffnet_Phase">
+        <di:waypoint x="550" y="700" />
+        <di:waypoint x="580" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_Bearbeiten_Start" bpmnElement="F_Bearbeiten_Start">
+        <di:waypoint x="638" y="700" />
+        <di:waypoint x="670" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseB_Gw" bpmnElement="F_PhaseB_Gw">
+        <di:waypoint x="770" y="700" />
+        <di:waypoint x="835" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseB_Weiter" bpmnElement="F_PhaseB_Weiter">
+        <di:waypoint x="885" y="700" />
+        <di:waypoint x="995" y="700" />
+      <bpmndi:BPMNLabel><dc:Bounds x="906" y="703" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseB_Ende" bpmnElement="F_PhaseB_Ende">
+        <di:waypoint x="860" y="725" />
+        <di:waypoint x="860" y="802" />
+      <bpmndi:BPMNLabel><dc:Bounds x="865" y="741" width="88" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_Vorbereiten_PhaseC" bpmnElement="F_Vorbereiten_PhaseC">
+        <di:waypoint x="1045" y="700" />
+        <di:waypoint x="1090" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseC_Gw" bpmnElement="F_PhaseC_Gw">
+        <di:waypoint x="1190" y="700" />
+        <di:waypoint x="1255" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseC_Weiter" bpmnElement="F_PhaseC_Weiter">
+        <di:waypoint x="1305" y="700" />
+        <di:waypoint x="1410" y="700" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1326" y="668" width="69" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseC_Ende" bpmnElement="F_PhaseC_Ende">
+        <di:waypoint x="1280" y="725" />
+        <di:waypoint x="1280" y="802" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1285" y="741" width="88" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_29_Kontaktieren_GwVersand" bpmnElement="Flow_29_Kontaktieren_GwVersand">
+        <di:waypoint x="1510" y="700" />
+        <di:waypoint x="1595" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_30_GwVersand_Antwort" bpmnElement="Flow_30_GwVersand_Antwort">
+        <di:waypoint x="1645" y="700" />
+        <di:waypoint x="1730" y="700" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1663" y="703" width="57" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_versand_nein" bpmnElement="F_versand_nein">
+        <di:waypoint x="1620" y="725" />
+        <di:waypoint x="1620" y="802" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1528" y="730" width="88" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseD_Gw" bpmnElement="F_PhaseD_Gw">
+        <di:waypoint x="1830" y="700" />
+        <di:waypoint x="1895" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseD_Ergebnis" bpmnElement="F_PhaseD_Ergebnis">
+        <di:waypoint x="1945" y="700" />
+        <di:waypoint x="2050" y="700" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1954" y="668" width="88" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseD_Ende" bpmnElement="F_PhaseD_Ende">
+        <di:waypoint x="1920" y="725" />
+        <di:waypoint x="1920" y="802" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1828" y="741" width="88" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_PhaseD_Nachreichen" bpmnElement="F_PhaseD_Nachreichen">
+        <di:waypoint x="1920" y="675" />
+        <di:waypoint x="1920" y="600" />
+        <di:waypoint x="1020" y="600" />
+        <di:waypoint x="1020" y="675" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1841" y="608" width="75" height="58" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_38_Abgleich_GwAbgleich" bpmnElement="Flow_38_Abgleich_GwAbgleich">
+        <di:waypoint x="2150" y="700" />
+        <di:waypoint x="2235" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_39_GwAbgleich_SchliessenOk" bpmnElement="Flow_39_GwAbgleich_SchliessenOk">
+        <di:waypoint x="2285" y="700" />
+        <di:waypoint x="2382" y="700" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2292" y="667" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_abgleich_abw" bpmnElement="F_abgleich_abw">
+        <di:waypoint x="2260" y="725" />
+        <di:waypoint x="2260" y="820" />
+        <di:waypoint x="2382" y="820" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2181" y="725" width="75" height="44" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F1" bpmnElement="ES_KundeBrichtAb_F1">
+        <di:waypoint x="2568" y="540" />
+        <di:waypoint x="2610" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F2" bpmnElement="ES_KundeBrichtAb_F2">
+        <di:waypoint x="2710" y="540" />
+        <di:waypoint x="2765" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F_versandt" bpmnElement="ES_KundeBrichtAb_F_versandt">
+        <di:waypoint x="2815" y="540" />
+        <di:waypoint x="2860" y="540" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2820" y="522" width="13" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F_nichtVersandt" bpmnElement="ES_KundeBrichtAb_F_nichtVersandt">
+        <di:waypoint x="2790" y="515" />
+        <di:waypoint x="2790" y="420" />
+        <di:waypoint x="3360" y="420" />
+        <di:waypoint x="3360" y="515" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2795" y="494" width="26" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F_Ruecknahme" bpmnElement="ES_KundeBrichtAb_F_Ruecknahme">
+        <di:waypoint x="2960" y="540" />
+        <di:waypoint x="3035" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F_rueckOk" bpmnElement="ES_KundeBrichtAb_F_rueckOk">
+        <di:waypoint x="3085" y="540" />
+        <di:waypoint x="3180" y="540" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3104" y="543" width="57" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F_rueckFehler" bpmnElement="ES_KundeBrichtAb_F_rueckFehler">
+        <di:waypoint x="3060" y="565" />
+        <di:waypoint x="3060" y="660" />
+        <di:waypoint x="3180" y="660" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2968" y="565" width="88" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F_okMerge" bpmnElement="ES_KundeBrichtAb_F_okMerge">
+        <di:waypoint x="3280" y="540" />
+        <di:waypoint x="3335" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F_fehlerMerge" bpmnElement="ES_KundeBrichtAb_F_fehlerMerge">
+        <di:waypoint x="3280" y="660" />
+        <di:waypoint x="3360" y="660" />
+        <di:waypoint x="3360" y="565" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_ES_KundeBrichtAb_F_Merge" bpmnElement="ES_KundeBrichtAb_F_Merge">
+        <di:waypoint x="3385" y="540" />
+        <di:waypoint x="3422" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_Bearbeiten_Schliessen" bpmnElement="F_Bearbeiten_Schliessen">
+        <di:waypoint x="3520" y="700" />
+        <di:waypoint x="3570" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_Schliessen_Gw" bpmnElement="F_Schliessen_Gw">
+        <di:waypoint x="3670" y="700" />
+        <di:waypoint x="3725" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_end_ok" bpmnElement="F_end_ok">
+        <di:waypoint x="3775" y="700" />
+        <di:waypoint x="3842" y="700" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3774" y="682" width="69" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_end_uebergeben" bpmnElement="F_end_uebergeben">
+        <di:waypoint x="3750" y="675" />
+        <di:waypoint x="3750" y="580" />
+        <di:waypoint x="3842" y="580" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3755" y="654" width="63" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_end_abgebrochen" bpmnElement="F_end_abgebrochen">
+        <di:waypoint x="3750" y="675" />
+        <di:waypoint x="3750" y="460" />
+        <di:waypoint x="3842" y="460" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3677" y="647" width="69" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_end_nok" bpmnElement="F_end_nok">
+        <di:waypoint x="3750" y="725" />
+        <di:waypoint x="3750" y="820" />
+        <di:waypoint x="3842" y="820" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3689" y="732" width="57" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_NeueRechnung" bpmnElement="MF_NeueRechnung">
+        <di:waypoint x="230" y="100" />
+        <di:waypoint x="230" y="682" />
+      <bpmndi:BPMNLabel><dc:Bounds x="235" y="162" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Einreichung" bpmnElement="MF_Einreichung">
+        <di:waypoint x="1460" y="740" />
+        <di:waypoint x="1460" y="1130" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1465" y="783" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_T3_Einreichung" bpmnElement="MF_T3_Einreichung">
+        <di:waypoint x="1460" y="1190" />
+        <di:waypoint x="1460" y="1260" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1465" y="1201" width="69" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_0gx255f" bpmnElement="Flow_0gx255f">
+        <di:waypoint x="1780" y="1130" />
+        <di:waypoint x="1780" y="740" />
+      <bpmndi:BPMNLabel><dc:Bounds x="1785" y="1095" width="44" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Ruecknahme" bpmnElement="MF_Ruecknahme">
+        <di:waypoint x="2910" y="580" />
+        <di:waypoint x="2910" y="1130" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2915" y="639" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_T3_Ruecknahme" bpmnElement="MF_T3_Ruecknahme">
+        <di:waypoint x="2910" y="1190" />
+        <di:waypoint x="2910" y="1260" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2915" y="1201" width="63" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Abbruch" bpmnElement="MF_Abbruch">
+        <di:waypoint x="2550" y="230" />
+        <di:waypoint x="2550" y="522" />
+      <bpmndi:BPMNLabel><dc:Bounds x="2555" y="263" width="44" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Abschluss" bpmnElement="MF_Abschluss">
+        <di:waypoint x="3620" y="660" />
+        <di:waypoint x="3620" y="230" />
+      <bpmndi:BPMNLabel><dc:Bounds x="3525" y="621" width="91" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Eroeffnet_T2" bpmnElement="MF_Eroeffnet_T2">
+        <di:waypoint x="475" y="740" />
+        <di:waypoint x="475" y="1130" />
+      <bpmndi:BPMNLabel><dc:Bounds x="414" y="783" width="57" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Eroeffnet_T3" bpmnElement="MF_Eroeffnet_T3">
+        <di:waypoint x="525" y="740" />
+        <di:waypoint x="525" y="1130" />
+      <bpmndi:BPMNLabel><dc:Bounds x="530" y="1095" width="57" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="ES_Vorgangsfrist_F_Ende_di" bpmnElement="ES_Vorgangsfrist_F_Ende"><di:waypoint x="678" y="430" />
+        <di:waypoint x="762" y="430" />
+        </bpmndi:BPMNEdge><bpmndi:BPMNShape id="ES_Vorgangsfrist_Festhalten_di" bpmnElement="ES_Vorgangsfrist_Festhalten"><dc:Bounds x="762" y="412" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="738" y="455" width="84" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape><bpmndi:BPMNEdge id="ES_Vorgangsfrist_F_Festgehalten_di" bpmnElement="ES_Vorgangsfrist_F_Festgehalten"><di:waypoint x="798" y="430" /><di:waypoint x="882" y="430" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

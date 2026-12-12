@@ -3,6 +3,7 @@
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Vorgang eroeffnet/geschlossen an alle Teams
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.camel;
@@ -10,6 +11,7 @@ package de.thi.pflegebackoffice.team1.camel;
 import de.thi.pflegebackoffice.shared.nachricht.UmschlagFormate;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import de.thi.pflegebackoffice.team1.eingang.service.EingangService;
+import de.thi.pflegebackoffice.team1.erstattung.service.VorgangService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.List;
@@ -39,6 +41,9 @@ public class AusgangRouten extends RouteBuilder {
     @Inject
     EingangService eingangDienst;
 
+    @Inject
+    VorgangService vorgangDienst;
+
     @Override
     public void configure() {
         onException(Exception.class)
@@ -50,14 +55,22 @@ public class AusgangRouten extends RouteBuilder {
 
         // Routing nach Tabelle, fuer jede Nachricht aus einer Sendeaufgabe
         for (String nachricht : List.of(Team1Konstanten.AUSGANG_DOKUMENTENZUORDNUNG,
-                Team1Konstanten.AUSGANG_KUNDE_INFORMIEREN, Team1Konstanten.AUSGANG_NEUE_RECHNUNG)) {
+                Team1Konstanten.AUSGANG_KUNDE_INFORMIEREN, Team1Konstanten.AUSGANG_NEUE_RECHNUNG,
+                Team1Konstanten.AUSGANG_VORGANG_EROEFFNET, Team1Konstanten.AUSGANG_VORGANG_GESCHLOSSEN)) {
             var route = from(QUEUE + "team1_" + nachricht).routeId("team1-ausgang-" + nachricht)
                     .setHeader("nachricht", constant(nachricht))
                     .unmarshal(new JacksonDataFormat(UmschlagFormate.JSON_MAPPER, Map.class))
-                    .setHeader("dokumentId", simple("${body[dokumentId]}"));
+                    .setHeader("dokumentId", simple("${body[dokumentId]}"))
+                    .setHeader("vorgangId", simple("${body[vorgangId]}"));
             if (nachricht.equals(Team1Konstanten.AUSGANG_DOKUMENTENZUORDNUNG)) {
                 // Datentransformation: Fachnachricht aus dem Modell -> gemeinsames Ereignisformat (OP-011)
                 route.bean(eingangDienst, "zuordnungAlsEreignis");
+            }
+            if (nachricht.equals(Team1Konstanten.AUSGANG_VORGANG_EROEFFNET)) {
+                route.bean(vorgangDienst, "eroeffnetAlsEreignis");
+            }
+            if (nachricht.equals(Team1Konstanten.AUSGANG_VORGANG_GESCHLOSSEN)) {
+                route.bean(vorgangDienst, "geschlossenAlsEreignis");
             }
             route.marshal(new JacksonDataFormat(UmschlagFormate.JSON_MAPPER, Object.class))
                     .convertBodyTo(String.class)
