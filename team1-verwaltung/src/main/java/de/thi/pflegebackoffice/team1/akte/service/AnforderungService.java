@@ -5,6 +5,7 @@
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – aus eingang/ nach akte/ verschoben
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Status des fehlenden Nachweises (Vollstaendigkeitsansicht)
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.service;
@@ -19,6 +20,8 @@ import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import de.thi.pflegebackoffice.team1.akte.dto.AnforderungAbschlussAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.AnforderungAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.AnforderungAntwort;
+import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisbedarf;
+import de.thi.pflegebackoffice.team1.erstattung.model.Nachweisstatus;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 
@@ -26,6 +29,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -50,6 +54,11 @@ public class AnforderungService {
             v.zustandSetzen(Vorgangszustand.WARTET_AUF_KUNDE);
             v.offeneKundenaufgabe = a.fehlendeInfo();
             v.frist = frist(a.anforderungFrist());
+            fehlendeNachweise(v).forEach(n -> {
+                n.status = Nachweisstatus.ANGEFORDERT;
+                n.angefordertAm = Instant.now();
+                n.frist = v.frist;
+            });
         });
         String haushaltId = vorgang.map(v -> v.pflegehaushalt.pflegehaushaltId)
                 .orElse(leer(a.pflegehaushaltId()) ? null : a.pflegehaushaltId());
@@ -84,8 +93,17 @@ public class AnforderungService {
             v.offeneKundenaufgabe = null;
             v.naechsteAktion = "Backoffice: Unterlagen nicht beschaffbar - "
                     + (leer(a.grund()) ? "Frist und Erinnerungen ohne Eingang abgelaufen" : "Kunde: " + a.grund());
+            fehlendeNachweise(v).forEach(n -> {
+                n.status = Nachweisstatus.NICHT_BESCHAFFBAR;
+                n.grund = leer(a.grund()) ? "Frist und Erinnerungen ohne Eingang abgelaufen" : a.grund();
+            });
         });
         return Vorgangszustand.KLAERUNG_ERFORDERLICH.name();
+    }
+
+    // nur ein noch fehlender Nachweis; eine Rueckfrage der Gegenstelle laesst den vorhandenen unberuehrt
+    private static List<Nachweisbedarf> fehlendeNachweise(Vorgang v) {
+        return Nachweisbedarf.fuerVorgang(v).stream().filter(n -> n.status != Nachweisstatus.VORHANDEN).toList();
     }
 
     /** Endgueltige Frist: Frist x (Erinnerungen + 1), z. B. P3D und 2 Erinnerungen -> PT216H (9 Tage). */

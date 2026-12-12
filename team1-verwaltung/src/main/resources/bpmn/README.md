@@ -16,13 +16,22 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_DokumentdatenErkennen` | Erkennung asynchron über Queue und Camel (E-T1-020, KI-Dienst `KiErkennung` mit Ollama) + Prüfaufgabe |
 | `T1_DokumentZuordnen` | Akte-Suche, Klärung, Dublettenprüfung |
 | `T1_InformationAnfordern` | Unterlagen beim Kunden anfordern, warten (Nachricht/Frist), erinnern |
-| `T1_RechnungErstattung` | Vorgang zur Rechnung: eröffnen, Phasen bearbeiten, schließen (Phasen noch teilweise simuliert) |
+| `T1_RechnungErstattung` | Vorgang zur Rechnung: eröffnen, Phasen bearbeiten, schließen |
+| `T1_NachweisePruefen` | Ziel und Gegenstelle festlegen, Nachweisbedarf (DMN), Nachweis in der Akte prüfen, fehlenden anfordern |
+| `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung, Änderungswunsch umsetzen |
+| `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern, auf Antwort oder Frist warten, Freigabe festhalten |
+| `T1_GegenstelleKontaktieren` | Kommunikationsauftrag an Team 3, Versandstatus abwarten und protokollieren |
+| `T1_RueckmeldungAuswerten` | Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
+| `T1_AufAntwortWarten` | Auf Antwort oder „keine Antwort“ von Team 3 warten, Rückmeldung festhalten |
+| `T1_ErgebnisAbgleichen` | Ergebnis festhalten (nach Frist: Prüfstelle), abgleichen (DMN), Abweichung erklären |
+| `T1_Nachweisbedarf.dmn` | Leistungsart → Nachweis nötig, Bezeichnung, Zweck (Projektannahmen) |
+| `T1_ErgebnisAbgleich.dmn` | Erwartetes und tatsächliches Ergebnis → Abgleichstatus |
 | `T1_VorgangSchliessen` | Vorgang in der Akte schließen, ggf. Klärungsfall, Kunde und alle Teams informieren |
 | `T1_AbschlussgrundKundentext.dmn` | Abschlussgrund → verständlicher Text für den Kunden |
 | `T1_Nachrichtenrouting.dmn` | Routing-Tabelle: Nachricht → Empfänger-Queues (Vorlesung 07) |
 
-Die Vorgangsmodelle (z. B. `T1_RechnungErstattung`) fehlen noch. Bis dahin landet die Nachricht
-`NeueRechnungZugeordnet` einer zugeordneten Rechnung in `team1.ausgang.fehler` („Erstattungsprozess nicht verfügbar“).
+Zustand, nächste Aktion und Frist für die Vorgangsübersicht setzt die Akte in den REST-Services
+(kein Listener schreibt sie als Prozessvariable).
 
 ## Integration aus den Modellen (E-008, Vorlesung 07)
 
@@ -51,6 +60,12 @@ die Engine wiederholt ihn (`failedJobRetryTimeCycle`) und legt danach einen Vorf
 | Vorgang eröffnen (Erstattung) | `POST …/vorgaenge` |
 | Vorgang in der Akte schließen (Schließen) | `PUT …/vorgaenge/{vorgangId}/schliessen` |
 | Klärungsfall an Klärungsstelle übergeben (Schließen) | `PUT …/vorgaenge/{vorgangId}/klaerungsfall` |
+| Nachweis in der Akte prüfen (Nachweise) | `POST …/vorgaenge/{vorgangId}/nachweis-pruefen` |
+| Einreichung vorbereiten (Freigeben) | `POST …/vorgaenge/{vorgangId}/einreichungen` |
+| Freigabe festhalten (Kundenentscheidung) | `PUT …/vorgaenge/{vorgangId}/einreichung/freigabe` |
+| Versand protokollieren (Kontaktieren) | `PUT …/vorgaenge/{vorgangId}/einreichung/versand` |
+| Rückmeldung festhalten (Auf Antwort warten) | `POST …/vorgaenge/{vorgangId}/rueckmeldungen` |
+| Abgleich festhalten (Ergebnis abgleichen) | `PUT …/vorgaenge/{vorgangId}/ergebnisabgleich` |
 | Anforderung erzeugen (liefert auch die endgültige Frist) / erfüllt / nicht beschaffbar | `POST …/akte/anforderungen`, `PUT …/akte/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
 
 **Sendeaufgaben und das Nachrichten-Endereignis (Fall 2, keine Rückantwort)** legen ihre Nachricht
@@ -63,6 +78,8 @@ von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
 | Kunden informieren / erinnern (Eingang 2×, Anfordern 2×, Schließen) | `team1_KundeInformieren` |
 | Vorgang eröffnet an alle Teams melden (Erstattung) | `team1_VorgangEroeffnetGemeldet` |
 | Abschlussinformation an alle Teams (Schließen) | `team1_VorgangGeschlossen` |
+| Kundenentscheidung anfordern (Kundenentscheidung) → Team 2 | `team1_KundenentscheidungAnfordern` |
+| Kommunikationsauftrag: Einreichung, Rücknahme, erneutes Nachfassen (Kontaktieren, Auf Antwort warten) → Team 3 | `team1_Kommunikationsauftrag` |
 | Endereignis „Rechnung zur Erstattung übergeben“ | `team1_NeueRechnungZugeordnet` |
 | Erkennung beauftragen (Erkennen) | `team1.erkennungsauftrag` (Fall 3, Antwort über `team1.erkennungsergebnis`, siehe unten) |
 
@@ -99,6 +116,18 @@ Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Ac
 - `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` (Team 2/3) → ebenso
 - `UNTERLAGEN_NICHT_VORHANDEN` → `UnterlagenNichtVorhanden` an die wartende Anforderung
   (über `dokumentId` oder `bezugVorgangId`)
+- Antworten von Team 2 und 3 an den Erstattungsvorgang (Korrelation über `vorgangId`):
+
+  | Ereignis | Nutzdaten | Nachricht im Modell |
+  |---|---|---|
+  | `FREIGABE_ERTEILT_ODER_VERWEIGERT` (Team 2) | `freigabe` (freigegeben, aenderung, abgelehnt, nicht_berechtigt), `kommentar` | `FreigabeEingegangen` |
+  | `NACHRICHT_VERSANDT` (Team 3) | `versandStatus` (VERSANDT, FEHLGESCHLAGEN), `nachrichtId` | `VersandstatusEingegangen` |
+  | `ANTWORT_EINGEGANGEN` (Team 3) | `antwortTyp` (BESTAETIGUNG, TEILRESULTAT, ABLEHNUNG, RUECKFRAGE, NACHFORDERUNG), `text`, `nachfassAnzahl` | `AntwortEingegangen` |
+  | `FRIST_ABGELAUFEN` (Team 3, keine Antwort trotz Nachfassen) | `nachfassAnzahl` | `KeineAntwortGemeldet` |
+
+  **Simulation (Integrationspaket 7.5):** Solange Team 2 und 3 nicht liefern, spielt
+  `POST /api/v1/team1/simulation/ereignisse` diese Ereignisse von Hand in `team1.eingang` ein. Die Modelle
+  bleiben beim Austausch unverändert. Erst simulieren, wenn der Prozess auf die Nachricht wartet.
 
 Posteingang: Das Backoffice legt einen Scan als XML-Datei (Ereignis `DOKUMENT_EINGEGANGEN`) in
 `pflege.team1.posteingang.verzeichnis`; Camel wandelt sie in JSON und legt sie in `team1.eingang`.

@@ -1,48 +1,257 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" id="Definitions_T1_AufAntwortWarten" targetNamespace="http://pflege-backoffice.example/team1" exporter="generate_bpmn.py" exporterVersion="1.0">
-<bpmn:message id="Msg_AntwortEingegangen" name="AntwortEingegangen" />
-<bpmn:process id="T1_AufAntwortWarten" name="[Team 3] Auf Antwort warten und nachfassen (Platzhalter in Team 1 - simuliert)" isExecutable="true" camunda:historyTimeToLive="180">
-<bpmn:startEvent id="Start" name="Einreichung uebermittelt" />
-<bpmn:serviceTask id="Init" name="Warten einleiten" camunda:expression="${execution.setVariable(&#39;zustand&#39;, &#39;WARTET_AUF_GEGENSTELLE&#39;)}" camunda:asyncBefore="true"><bpmn:documentation>antwortTyp wird durch die eingehende Nachricht gesetzt: BESTAETIGUNG | TEILRESULTAT | ABLEHNUNG | RUECKFRAGE | NACHFORDERUNG. Bei Rueckfrage/Nachforderung traegt die Nachricht den Inhalt der Frage in rueckfrageText (wird dem Kunden konkret weitergegeben). Ohne Antwort: KEINE_ANTWORT. Fehlt das Feld in der eingehenden Nachricht, bleibt UNBEKANNT und der Hauptprozess geht in die Klaerung (vorsichtiger Default). Laufzeithinweis: Trifft eine Antwort ein, waehrend die Instanz nicht am Ereignis wartet, ist sie nicht korrelierbar - eingehende Nachrichten daher zuerst in der Akte persistieren.</bpmn:documentation><bpmn:extensionElements><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle><camunda:executionListener event="start" expression="${execution.setVariable(&#39;antwortTyp&#39;, &#39;UNBEKANNT&#39;)}" /><camunda:executionListener event="start" expression="${execution.setVariable(&#39;nachfassAnzahl&#39;, 0)}" /><camunda:executionListener event="start" expression="${execution.setVariable(&#39;rueckfrageText&#39;, &#39;&#39;)}" /></bpmn:extensionElements></bpmn:serviceTask>
-<bpmn:eventBasedGateway id="Warten" name="Warten auf Gegenstelle" />
-<bpmn:intermediateCatchEvent id="MsgAntwort" name="Antwort eingegangen"><bpmn:messageEventDefinition id="MsgAntwort_med" messageRef="Msg_AntwortEingegangen" /></bpmn:intermediateCatchEvent>
-<bpmn:endEvent id="EndAntwort" name="Antwort liegt vor" />
-<bpmn:intermediateCatchEvent id="TimerAntwort" name="Antwortfrist abgelaufen"><bpmn:timerEventDefinition id="TimerAntwort_ted"><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.antwortFrist}</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
-<bpmn:serviceTask id="Nachfassen" name="[Team 3] Nachfassen ausloesen (simuliert)" camunda:expression="${execution.setVariable(&#39;nachfassAnzahl&#39;, nachfassAnzahl + 1)}" camunda:asyncBefore="true"><bpmn:documentation>Ereignis: Frist abgelaufen. Loest ueber Team 3 eine Folgekommunikation aus und dokumentiert sie (nachfassAnzahl, letztesNachfassen).</bpmn:documentation><bpmn:extensionElements><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle><camunda:executionListener event="start" expression="${execution.setVariable(&#39;zustand&#39;, &#39;WARTET_AUF_GEGENSTELLE&#39;)}" /><camunda:executionListener event="start" expression="${execution.setVariable(&#39;letztesNachfassen&#39;, now())}" /></bpmn:extensionElements></bpmn:serviceTask>
-<bpmn:exclusiveGateway id="GwNachfassen" name="Nachfassen noch erlaubt?" default="F_nein" />
-<bpmn:serviceTask id="KeineAntwort" name="Keine Antwort dokumentieren / eskalieren" camunda:expression="${execution.setVariable(&#39;antwortTyp&#39;, &#39;KEINE_ANTWORT&#39;)}" camunda:asyncBefore="true"><bpmn:extensionElements><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle><camunda:executionListener event="start" expression="${execution.setVariable(&#39;zustand&#39;, &#39;KLAERUNG_ERFORDERLICH&#39;)}" /></bpmn:extensionElements></bpmn:serviceTask>
-<bpmn:endEvent id="EndKeine" name="Keine Antwort (Eskalation)" />
-<bpmn:sequenceFlow id="Flow_1_Start_Init" sourceRef="Start" targetRef="Init" />
-<bpmn:sequenceFlow id="Flow_2_Init_Warten" sourceRef="Init" targetRef="Warten" />
-<bpmn:sequenceFlow id="Flow_3_Warten_MsgAntwort" sourceRef="Warten" targetRef="MsgAntwort" />
-<bpmn:sequenceFlow id="Flow_4_MsgAntwort_EndAntwort" sourceRef="MsgAntwort" targetRef="EndAntwort" />
-<bpmn:sequenceFlow id="Flow_5_Warten_TimerAntwort" sourceRef="Warten" targetRef="TimerAntwort" />
-<bpmn:sequenceFlow id="Flow_6_TimerAntwort_GwNachfassen" sourceRef="TimerAntwort" targetRef="GwNachfassen" />
-<bpmn:sequenceFlow id="Flow_7_GwNachfassen_Nachfassen" sourceRef="GwNachfassen" targetRef="Nachfassen" name="ja"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${nachfassAnzahl &lt; team1Vorgaben.maxNachfassen}</bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="Flow_8_Nachfassen_Warten" sourceRef="Nachfassen" targetRef="Warten" />
-<bpmn:sequenceFlow id="F_nein" sourceRef="GwNachfassen" targetRef="KeineAntwort" name="nein" />
-<bpmn:sequenceFlow id="Flow_10_KeineAntwort_EndKeine" sourceRef="KeineAntwort" targetRef="EndKeine" />
-</bpmn:process>
-<bpmndi:BPMNDiagram id="Diagram_T1_AufAntwortWarten"><bpmndi:BPMNPlane id="Plane_T1_AufAntwortWarten" bpmnElement="T1_AufAntwortWarten">
-<bpmndi:BPMNShape id="S_Start" bpmnElement="Start" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="42" y="92" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="23" y="132" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="S_Init" bpmnElement="Init" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="150" y="70" width="100" height="80" /></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="S_Warten" bpmnElement="Warten" bioc:stroke="#831311" bioc:fill="#ffcdd2" isMarkerVisible="true"><dc:Bounds x="315" y="85" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="346" y="139" width="69" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="S_MsgAntwort" bpmnElement="MsgAntwort" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="462" y="92" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="446" y="132" width="69" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="S_EndAntwort" bpmnElement="EndAntwort" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="602" y="92" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="580" y="132" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="S_TimerAntwort" bpmnElement="TimerAntwort" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="462" y="242" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="443" y="282" width="75" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="S_Nachfassen" bpmnElement="Nachfassen" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="680" y="220" width="100" height="80" /></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="S_GwNachfassen" bpmnElement="GwNachfassen" bioc:stroke="#831311" bioc:fill="#ffcdd2" isMarkerVisible="true"><dc:Bounds x="555" y="235" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="540" y="202" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="S_KeineAntwort" bpmnElement="KeineAntwort" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="530" y="380" width="100" height="80" /></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="S_EndKeine" bpmnElement="EndKeine" bioc:stroke="#831311" bioc:fill="#ffcdd2"><dc:Bounds x="702" y="402" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="680" y="442" width="82" height="29" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNEdge id="Flow_1_Start_Init_di" bpmnElement="Flow_1_Start_Init"><di:waypoint x="78" y="110" /><di:waypoint x="150" y="110" /></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="Flow_2_Init_Warten_di" bpmnElement="Flow_2_Init_Warten"><di:waypoint x="250" y="110" /><di:waypoint x="315" y="110" /></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="Flow_3_Warten_MsgAntwort_di" bpmnElement="Flow_3_Warten_MsgAntwort"><di:waypoint x="365" y="110" /><di:waypoint x="462" y="110" /></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="Flow_4_MsgAntwort_EndAntwort_di" bpmnElement="Flow_4_MsgAntwort_EndAntwort"><di:waypoint x="498" y="110" /><di:waypoint x="602" y="110" /></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="Flow_5_Warten_TimerAntwort_di" bpmnElement="Flow_5_Warten_TimerAntwort"><di:waypoint x="340" y="135" /><di:waypoint x="340" y="260" /><di:waypoint x="462" y="260" /></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="Flow_6_TimerAntwort_GwNachfassen_di" bpmnElement="Flow_6_TimerAntwort_GwNachfassen"><di:waypoint x="498" y="260" /><di:waypoint x="555" y="260" /></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="Flow_7_GwNachfassen_Nachfassen_di" bpmnElement="Flow_7_GwNachfassen_Nachfassen"><di:waypoint x="605" y="260" /><di:waypoint x="680" y="260" /><bpmndi:BPMNLabel><dc:Bounds x="610" y="242" width="13" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="Flow_8_Nachfassen_Warten_di" bpmnElement="Flow_8_Nachfassen_Warten"><di:waypoint x="730" y="220" /><di:waypoint x="730" y="30" /><di:waypoint x="340" y="30" /><di:waypoint x="340" y="85" /></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="F_nein_di" bpmnElement="F_nein"><di:waypoint x="580" y="285" /><di:waypoint x="580" y="380" /><bpmndi:BPMNLabel><dc:Bounds x="585" y="292" width="26" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="Flow_10_KeineAntwort_EndKeine_di" bpmnElement="Flow_10_KeineAntwort_EndKeine"><di:waypoint x="630" y="420" /><di:waypoint x="702" y="420" /></bpmndi:BPMNEdge>
-</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_AufAntwortWarten" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
+  <bpmn:collaboration id="Collab_T1_AufAntwortWarten">
+    <bpmn:participant id="P_Team3" name="Team 3: Gegenstellen-Kommunikation" />
+    <bpmn:participant id="P_AufAntwortWarten" name="Auf Antwort warten" processRef="T1_AufAntwortWarten" />
+    <bpmn:messageFlow id="MF_Nachfassauftrag" name="Nachfassauftrag" sourceRef="Nachfassen" targetRef="P_Team3" />
+    <bpmn:messageFlow id="MF_Antwort" name="Antwort der Gegenstelle" sourceRef="P_Team3" targetRef="MsgAntwort" />
+    <bpmn:messageFlow id="MF_Keine" name="Frist abgelaufen" sourceRef="P_Team3" targetRef="MsgKeine" />
+  </bpmn:collaboration>
+  <bpmn:message id="Msg_AntwortEingegangen" name="AntwortEingegangen" />
+  <bpmn:message id="Msg_KeineAntwortGemeldet" name="KeineAntwortGemeldet" />
+  <bpmn:process id="T1_AufAntwortWarten" name="Team 1 - Teilprozess: Auf Antwort der Gegenstelle warten (ueber Team 3)" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:documentation>Teamauftrag 1, Schritt 10: Antwort und Frist werden ueberwacht. Frist und Nachfassen uebernimmt Team 3 (Kommunikationsauftrag mit antwortFrist und maxNachfassen; Integrationspaket 7.1: Team 3 an Team 1 Antwort, Zeitueberschreitung, Nachfassen oder dokumentierter Abbruch). Team 1 wartet auf ANTWORT_EINGEGANGEN (antwortTyp, text) oder FRIST_ABGELAUFEN (keine Antwort trotz Nachfassen) und haelt die Rueckmeldung fest. Hat die Pruefstelle erneutes Nachfassen entschieden, wird es zuerst bei Team 3 beauftragt. Auffangnetz ist die Vorgangsfrist im Hauptprozess. Bis Team 3 liefert: POST /api/v1/team1/simulation/ereignisse.</bpmn:documentation>
+    <bpmn:startEvent id="Start" name="Einreichung uebermittelt" />
+    <bpmn:exclusiveGateway id="GwNachfassen" name="Erneut nachfassen?" default="F_nachfassen_nein" />
+    <bpmn:sendTask id="Nachfassen" name="Erneutes Nachfassen beauftragen" camunda:asyncBefore="true">
+      <bpmn:documentation>Nur nach der Klaerung durch die Pruefstelle (erneutNachfassen = true): Team 3 hat trotz Nachfassen keine Antwort erhalten, die Pruefstelle laesst es erneut versuchen (maxKlaerungsRunden). Derselbe Kommunikationsauftrag wie beim Versand, auftrag = nachfassen. Fall 2 der Vorlesung 07: POST in die Queue team1_Kommunikationsauftrag.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="nachricht">
+            <camunda:map>
+              <camunda:entry key="vorgangId">${vorgangId}</camunda:entry>
+              <camunda:entry key="pflegehaushaltId">${pflegehaushaltId}</camunda:entry>
+              <camunda:entry key="korrelationsId">${korrelationsId}</camunda:entry>
+              <camunda:entry key="auftrag">nachfassen</camunda:entry>
+              <camunda:entry key="gegenstelle">${gegenstelle}</camunda:entry>
+              <camunda:entry key="antwortFrist">${team1Vorgaben.antwortFrist}</camunda:entry>
+              <camunda:entry key="maxNachfassen">${team1Vorgaben.maxNachfassen}</camunda:entry>
+            </camunda:map>
+          </camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${team1Broker.url}/team1_Kommunikationsauftrag?type=queue</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="request-config">
+              <camunda:map>
+                <camunda:entry key="throw-http-error">TRUE</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry>
+                <camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="GwWarten" name="Warten auf Gegenstelle" />
+    <bpmn:intermediateCatchEvent id="MsgAntwort" name="Antwort eingegangen">
+      <bpmn:messageEventDefinition id="MsgAntwort_med" messageRef="Msg_AntwortEingegangen" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="MsgKeine" name="Keine Antwort trotz Nachfassen">
+      <bpmn:messageEventDefinition id="MsgKeine_med" messageRef="Msg_KeineAntwortGemeldet" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateThrowEvent id="KeineAntwort" name="Keine Antwort festgehalten">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:outputParameter name="antwortTyp">KEINE_ANTWORT</camunda:outputParameter>
+          <camunda:outputParameter name="rueckfrageText" />
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:exclusiveGateway id="GwMerge" />
+    <bpmn:serviceTask id="Festhalten" name="Rueckmeldung festhalten" camunda:asyncBefore="true">
+      <bpmn:documentation>Teamauftrag 1, Abschnitt 6 (Rueckmeldung) und Schritt 10: Antworttyp, Text der Gegenstelle (z. B. ihre Rueckfrage) und Zahl der Nachfassversuche an der Einreichung. Unbekannte Antworttypen werden als UNBEKANNT gespeichert und von der Pruefstelle geklaert. REST per HTTP-Connector (Fall 1): POST /vorgaenge/{vorgangId}/rueckmeldungen.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="anfrage">
+            <camunda:map>
+              <camunda:entry key="antwortTyp">${antwortTyp}</camunda:entry>
+              <camunda:entry key="text">${rueckfrageText}</camunda:entry>
+              <camunda:entry key="nachfassAnzahl">${nachfassAnzahl}</camunda:entry>
+            </camunda:map>
+          </camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${team1Api.basisUrl}/vorgaenge/${vorgangId}/rueckmeldungen</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="request-config">
+              <camunda:map>
+                <camunda:entry key="throw-http-error">TRUE</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End" name="Rueckmeldung liegt vor" />
+    <bpmn:sequenceFlow id="F_Start_GwNachfassen" sourceRef="Start" targetRef="GwNachfassen" />
+    <bpmn:sequenceFlow id="F_nachfassen_ja" name="ja" sourceRef="GwNachfassen" targetRef="Nachfassen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${erneutNachfassen == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_nachfassen_nein" name="nein" sourceRef="GwNachfassen" targetRef="GwWarten" />
+    <bpmn:sequenceFlow id="F_Nachfassen_GwWarten" sourceRef="Nachfassen" targetRef="GwWarten" />
+    <bpmn:sequenceFlow id="F_GwWarten_Antwort" sourceRef="GwWarten" targetRef="MsgAntwort" />
+    <bpmn:sequenceFlow id="F_GwWarten_Keine" sourceRef="GwWarten" targetRef="MsgKeine" />
+    <bpmn:sequenceFlow id="F_Antwort_GwMerge" sourceRef="MsgAntwort" targetRef="GwMerge" />
+    <bpmn:sequenceFlow id="F_Keine_KeineAntwort" sourceRef="MsgKeine" targetRef="KeineAntwort" />
+    <bpmn:sequenceFlow id="F_KeineAntwort_GwMerge" sourceRef="KeineAntwort" targetRef="GwMerge" />
+    <bpmn:sequenceFlow id="F_GwMerge_Festhalten" sourceRef="GwMerge" targetRef="Festhalten" />
+    <bpmn:sequenceFlow id="F_Festhalten_End" sourceRef="Festhalten" targetRef="End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_T1_AufAntwortWarten">
+    <bpmndi:BPMNPlane id="BPMNPlane_T1_AufAntwortWarten" bpmnElement="Collab_T1_AufAntwortWarten">
+      <bpmndi:BPMNShape id="P_Team3_di" bpmnElement="P_Team3" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="960" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_AufAntwortWarten_di" bpmnElement="P_AufAntwortWarten" isHorizontal="true">
+        <dc:Bounds x="160" y="160" width="960" height="330" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="212" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="188" y="425" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwNachfassen_di" bpmnElement="GwNachfassen" isMarkerVisible="true">
+        <dc:Bounds x="295" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="276" y="432" width="88" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Nachfassen_di" bpmnElement="Nachfassen">
+        <dc:Bounds x="370" y="220" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwWarten_di" bpmnElement="GwWarten">
+        <dc:Bounds x="465" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="450" y="432" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="MsgAntwort_di" bpmnElement="MsgAntwort">
+        <dc:Bounds x="572" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="550" y="425" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="MsgKeine_di" bpmnElement="MsgKeine">
+        <dc:Bounds x="572" y="292" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="545" y="255" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="KeineAntwort_di" bpmnElement="KeineAntwort">
+        <dc:Bounds x="672" y="292" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="650" y="255" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwMerge_di" bpmnElement="GwMerge" isMarkerVisible="true">
+        <dc:Bounds x="755" y="375" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Festhalten_di" bpmnElement="Festhalten">
+        <dc:Bounds x="850" y="360" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
+        <dc:Bounds x="1002" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="980" y="425" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F_Start_GwNachfassen_di" bpmnElement="F_Start_GwNachfassen">
+        <di:waypoint x="248" y="400" />
+        <di:waypoint x="295" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_nachfassen_ja_di" bpmnElement="F_nachfassen_ja">
+        <di:waypoint x="320" y="375" />
+        <di:waypoint x="320" y="260" />
+        <di:waypoint x="370" y="260" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="327" y="315" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_nachfassen_nein_di" bpmnElement="F_nachfassen_nein">
+        <di:waypoint x="345" y="400" />
+        <di:waypoint x="465" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="395" y="382" width="23" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Nachfassen_GwWarten_di" bpmnElement="F_Nachfassen_GwWarten">
+        <di:waypoint x="470" y="260" />
+        <di:waypoint x="490" y="260" />
+        <di:waypoint x="490" y="375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GwWarten_Antwort_di" bpmnElement="F_GwWarten_Antwort">
+        <di:waypoint x="515" y="400" />
+        <di:waypoint x="572" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GwWarten_Keine_di" bpmnElement="F_GwWarten_Keine">
+        <di:waypoint x="490" y="375" />
+        <di:waypoint x="490" y="310" />
+        <di:waypoint x="572" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Antwort_GwMerge_di" bpmnElement="F_Antwort_GwMerge">
+        <di:waypoint x="608" y="400" />
+        <di:waypoint x="755" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Keine_KeineAntwort_di" bpmnElement="F_Keine_KeineAntwort">
+        <di:waypoint x="608" y="310" />
+        <di:waypoint x="672" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_KeineAntwort_GwMerge_di" bpmnElement="F_KeineAntwort_GwMerge">
+        <di:waypoint x="708" y="310" />
+        <di:waypoint x="780" y="310" />
+        <di:waypoint x="780" y="375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GwMerge_Festhalten_di" bpmnElement="F_GwMerge_Festhalten">
+        <di:waypoint x="805" y="400" />
+        <di:waypoint x="850" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Festhalten_End_di" bpmnElement="F_Festhalten_End">
+        <di:waypoint x="950" y="400" />
+        <di:waypoint x="1002" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Nachfassauftrag_di" bpmnElement="MF_Nachfassauftrag">
+        <di:waypoint x="420" y="220" />
+        <di:waypoint x="420" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="428" y="150" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Keine_di" bpmnElement="MF_Keine">
+        <di:waypoint x="590" y="100" />
+        <di:waypoint x="590" y="292" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="598" y="150" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Antwort_di" bpmnElement="MF_Antwort">
+        <di:waypoint x="640" y="100" />
+        <di:waypoint x="640" y="220" />
+        <di:waypoint x="590" y="220" />
+        <di:waypoint x="590" y="382" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="648" y="150" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
 </bpmn:definitions>

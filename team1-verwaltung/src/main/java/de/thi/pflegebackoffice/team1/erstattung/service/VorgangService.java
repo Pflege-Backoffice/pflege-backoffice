@@ -53,7 +53,7 @@ public class VorgangService {
 
         // 1. schon eroeffnet? -> derselbe Vorgang (Schritt wird wiederholt)
         if (rechnung.vorgang != null) {
-            return new EroeffnenAntwort(rechnung.vorgang.vorgangId);
+            return new EroeffnenAntwort(rechnung.vorgang.vorgangId, pflegekasse(rechnung));
         }
 
         // 2. Vorgang im Haushalt der Rechnung anlegen (den hat der Dokumenteingang zugeordnet)
@@ -69,7 +69,7 @@ public class VorgangService {
 
         // 3. Rechnung an den Vorgang haengen
         rechnung.vorgang = v;
-        return new EroeffnenAntwort(v.vorgangId);
+        return new EroeffnenAntwort(v.vorgangId, pflegekasse(rechnung));
     }
 
     /** "Vorgang in der Akte schliessen" - Endzustand, Ergebnis, Grund und Nutzen festhalten (Handbuch 7.4). */
@@ -138,6 +138,11 @@ public class VorgangService {
                 text(nachricht, "pflegehaushaltId"), vorgangId, vorgangId,
                 new Abschlussinformation(Vorgangszustand.vonWert(text(nachricht, "endzustand")), text(nachricht, "abschlussgrund"),
                         text(nachricht, "ergebnisText"), text(nachricht, "bezugVorgangId"), Instant.now()));
+    }
+
+    // Vorschlag fuer "Bearbeitungsziel und Gegenstelle festlegen"
+    private static String pflegekasse(Dokument rechnung) {
+        return rechnung.pflegehaushalt == null || leer(rechnung.pflegehaushalt.pflegekasse) ? "" : rechnung.pflegehaushalt.pflegekasse;
     }
 
     private static Vorgang vorgang(String vorgangId) {

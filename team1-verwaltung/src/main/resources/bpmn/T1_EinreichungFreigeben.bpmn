@@ -2,7 +2,7 @@
 <bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_EinreichungFreigeben" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
   <bpmn:collaboration id="Collab_T1_EinreichungFreigeben">
     <bpmn:participant id="P_Person" name="Kunde" />
-    <bpmn:participant id="P_Team2" name="Team 2: Kundenentscheidung (heute simuliert)" />
+    <bpmn:participant id="P_Team2" name="Team 2: Kundenentscheidung" />
     <bpmn:participant id="P_EinreichungFreigeben" name="Einreichung freigeben lassen" processRef="T1_EinreichungFreigeben" />
     <bpmn:messageFlow id="MF_FreigabeAnfrage" name="Einreichung zur Freigabe" sourceRef="Entscheidung" targetRef="P_Team2" />
     <bpmn:messageFlow id="MF_Freigabe" name="Kundenentscheidung" sourceRef="P_Team2" targetRef="Entscheidung" />
@@ -10,7 +10,7 @@
     <bpmn:messageFlow id="MF_T2_Antwort" name="Entscheidung" sourceRef="P_Person" targetRef="P_Team2" />
   </bpmn:collaboration>
   <bpmn:process id="T1_EinreichungFreigeben" name="Team 1 - Teilprozess: Einreichung freigeben lassen" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Phase 3 (Teamauftrag 1, Schritte 7-8): Einreichung vorbereiten (Inhalt, Anlagen, Zusammenfassung - frueher Teilprozess T1_EinreichungVorbereiten), Kundenentscheidung einholen (Team 2), Aenderungswunsch umsetzen und erneut vorlegen. Rueckgabe ueber phasenStatus: WEITER (freigegeben) oder ENDE (abgelehnt, keine Entscheidung, nicht berechtigt, Aenderungslimit; endzustand und abschlussgrund sind gesetzt). Wird auch nach einer Rueckfrage der Gegenstelle erneut aufgerufen (Nachreichung). zustand und naechsteAktion werden zusaetzlich sofort in den Hauptprozess geschrieben (Listener mit execution.processInstance.superExecution), damit die Vorgangsuebersicht waehrend der Phase aktuell ist (E-T1-014).</bpmn:documentation>
+    <bpmn:documentation>Phase 3 (Teamauftrag 1, Schritte 7-8): Einreichung vorbereiten (REST: Einreichung mit Empfaenger, Anlagen, Zusammenfassung und erwarteter Folge in der Akte), Kundenentscheidung ueber Team 2 einholen, Aenderungswunsch umsetzen und erneut vorlegen. Rueckgabe ueber phasenStatus: WEITER (freigegeben) oder ENDE (abgelehnt, keine Entscheidung, nicht berechtigt, Aenderungslimit; endzustand und abschlussgrund sind gesetzt). Wird auch nach einer Rueckfrage der Gegenstelle erneut aufgerufen (Nachreichung). Zustand und naechste Aktion fuer die Vorgangsuebersicht setzt die Akte in den REST-Services der Phase.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_T1_EinreichungFreigeben">
       <bpmn:lane id="L_System" name="System">
         <bpmn:flowNodeRef>Entscheidung</bpmn:flowNodeRef>
@@ -22,35 +22,24 @@
         <bpmn:flowNodeRef>EndAbgelehnt_PhaseEnde</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Start_EinreichungFreigeben</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndWeiter</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Inhalt</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Anlagen</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Zusammenfassung</bpmn:flowNodeRef>
-      </bpmn:lane>
+        <bpmn:flowNodeRef>Vorbereiten</bpmn:flowNodeRef>
+        </bpmn:lane>
       <bpmn:lane id="L_Sachbearbeitung" name="Sachbearbeitung">
         <bpmn:flowNodeRef>AenderungUmsetzen</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:exclusiveGateway id="GwVorbereiten" />
-    <bpmn:callActivity id="Entscheidung" name="[Team 2, simuliert] Kunden­entscheidung einholen" calledElement="T1_Kundenentscheidung">
+    <bpmn:callActivity id="Entscheidung" name="Kunden­entscheidung einholen (Team 2)" calledElement="T1_Kundenentscheidung">
       <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Kunde: Einreichung pruefen und freigeben&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;naechsteAktion&#39;, naechsteAktion)}" event="start" />
         <camunda:in variables="all" />
         <camunda:out source="freigabe" target="freigabe" />
-        <camunda:out source="versandBerechtigt" target="versandBerechtigt" />
         <camunda:out source="kommentar" target="kommentar" />
-        <camunda:out source="zustand" target="zustand" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="end" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;WARTET_AUF_KUNDE&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="start" />
-      </bpmn:extensionElements>
+        </bpmn:extensionElements>
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GwFreigabe" name="Entscheidung des Kunden?" default="F_frei_nicht" />
     <bpmn:userTask id="AenderungUmsetzen" name="Aenderungs­wunsch umsetzen" camunda:assignee="demo" camunda:candidateGroups="backoffice">
       <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Der Kunde hat die vorbereitete Einreichung nicht freigegeben, sondern eine Aenderung gewuenscht. Eingaben: Aenderungswunsch des Kunden (kommentar), bisherige Einreichung. Ergebnis: korrigierte Angaben und eine kurze Beschreibung der umgesetzten Aenderung; danach wird die Einreichung neu zusammengestellt und erneut zur Freigabe vorgelegt. Limit: maxAenderungen. Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Backoffice: Aenderungswunsch des Kunden umsetzen&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;naechsteAktion&#39;, naechsteAktion)}" event="start" />
         <camunda:formData>
           <camunda:formField id="aenderungUmgesetzt" label="Umgesetzte Aenderung (wird dem Kunden bei der erneuten Freigabe angezeigt)" type="string">
             <camunda:validation>
@@ -61,17 +50,15 @@
           <camunda:formField id="betragCent" label="Betrag in Cent" type="long" />
           <camunda:formField id="erwarteterBetragCent" label="Erwarteter Erstattungsbetrag in Cent (leer = Rechnungsbetrag)" type="long" />
         </camunda:formData>
-        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;IN_BEARBEITUNG&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="start" />
-      </bpmn:extensionElements>
+        </bpmn:extensionElements>
     </bpmn:userTask>
-    <bpmn:intermediateThrowEvent id="Event_0ulrwcv" name="Nicht freigegeben oder Aenderungslimit erreicht" />
+    <bpmn:intermediateThrowEvent id="Event_0ulrwcv" name="Nicht freigegeben oder Aenderungslimit erreicht"><bpmn:extensionElements><camunda:inputOutput><camunda:outputParameter name="endzustand">${freigabe == 'aenderung' || execution.getVariable('nachrichtVersandt') == true ? 'UEBERGEBEN' : 'ABGEBROCHEN'}</camunda:outputParameter><camunda:outputParameter name="abschlussgrund">${freigabe == 'aenderung' ? 'AENDERUNGSLIMIT_ERREICHT' : (execution.getVariable('nachrichtVersandt') == true ? 'NACHREICHUNG_NICHT_FREIGEGEBEN' : (freigabe == 'keine_entscheidung' ? 'FREIGABE_FRIST_ABGELAUFEN' : (freigabe == 'nicht_berechtigt' ? 'FREIGABE_NICHT_BERECHTIGT' : 'FREIGABE_VERWEIGERT')))}</camunda:outputParameter><camunda:outputParameter name="uebergabeHinweis">${execution.getVariable('nachrichtVersandt') == true ? 'Einreichung liegt bereits bei der Gegenstelle, Rueckfrage bleibt unbeantwortet (Kundenentscheidung zur Nachreichung: '.concat(freigabe).concat(') - Gegenstelle informieren') : execution.getVariable('uebergabeHinweis')}</camunda:outputParameter><camunda:outputParameter name="phasenStatus">ENDE</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:intermediateThrowEvent>
     <bpmn:endEvent id="EndAbgelehnt_PhaseEnde" name="Phase beendet: Vorgang wird geschlossen">
       <bpmn:documentation>Ablehnung durch den Kunden: ABGEBROCHEN / FREIGABE_VERWEIGERT. Keine Entscheidung innerhalb freigabeFrist: ABGEBROCHEN / FREIGABE_FRIST_ABGELAUFEN (fehlende Voraussetzung). Aenderungslimit erreicht: UEBERGEBEN / AENDERUNGSLIMIT_ERREICHT, weil der Kunde weiter Aenderungen wuenscht und eine Person klaeren muss. Liegt die Einreichung wegen einer Rueckfrage schon bei der Gegenstelle (Freigabe einer Nachreichung), endet der Vorgang nicht mit ABGEBROCHEN, sondern mit UEBERGEBEN / NACHREICHUNG_NICHT_FREIGEGEBEN: Der Antrag ist bei der Gegenstelle noch offen, die Klaerungsstelle bekommt den Fall mit uebergabeHinweis. Keine automatische Ruecknahme, weil der Kunde nur die Nachreichung, nicht den Antrag abgelehnt hat (E-T1-016).</bpmn:documentation>
     </bpmn:endEvent>
     <bpmn:startEvent id="Start_EinreichungFreigeben" name="Einreichung freizugeben" />
     <bpmn:endEvent id="EndWeiter" name="Kunde hat freigegeben" />
-    <bpmn:sequenceFlow id="Flow_22_Vorbereiten_Entscheidung" sourceRef="Zusammenfassung" targetRef="Entscheidung" />
+    <bpmn:sequenceFlow id="Flow_22_Vorbereiten_Entscheidung" sourceRef="Vorbereiten" targetRef="Entscheidung" />
     <bpmn:sequenceFlow id="Flow_25_Entscheidung_GwFreigabe" sourceRef="Entscheidung" targetRef="GwFreigabe" />
     <bpmn:sequenceFlow id="F_aenderung_vorbereiten" sourceRef="AenderungUmsetzen" targetRef="GwVorbereiten" />
     <bpmn:sequenceFlow id="Flow_27_GwFreigabe_Vorbereiten" name="Aenderungs­wunsch" sourceRef="GwFreigabe" targetRef="GwAendLimit">
@@ -88,54 +75,19 @@
     <bpmn:sequenceFlow id="F_aend_limit" name="nein, Limit erreicht" sourceRef="GwAendLimit" targetRef="GwNichtMerge" />
     <bpmn:exclusiveGateway id="GwNichtMerge" />
     <bpmn:sequenceFlow id="F_freigabe_abgelehnt" sourceRef="GwNichtMerge" targetRef="Event_0ulrwcv">
-      <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;endzustand&#39;, freigabe == &#39;aenderung&#39; || execution.getVariable(&#39;nachrichtVersandt&#39;) == true ? &#39;UEBERGEBEN&#39; : &#39;ABGEBROCHEN&#39;)}" event="take" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;abschlussgrund&#39;, freigabe == &#39;aenderung&#39; ? &#39;AENDERUNGSLIMIT_ERREICHT&#39; : (execution.getVariable(&#39;nachrichtVersandt&#39;) == true ? &#39;NACHREICHUNG_NICHT_FREIGEGEBEN&#39; : (freigabe == &#39;keine_entscheidung&#39; ? &#39;FREIGABE_FRIST_ABGELAUFEN&#39; : (freigabe == &#39;nicht_berechtigt&#39; ? &#39;FREIGABE_NICHT_BERECHTIGT&#39; : &#39;FREIGABE_VERWEIGERT&#39;))))}" event="take" />
-        <camunda:executionListener expression="${execution.getVariable(&#39;nachrichtVersandt&#39;) == true ? execution.setVariable(&#39;uebergabeHinweis&#39;, &#39;Einreichung liegt bereits bei der Gegenstelle, Rueckfrage bleibt unbeantwortet (Kundenentscheidung zur Nachreichung: &#39;.concat(freigabe).concat(&#39;) - Gegenstelle informieren&#39;)) : null}" event="take" />
-      </bpmn:extensionElements>
-    </bpmn:sequenceFlow>
+      </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_26_GwFreigabe_Kontaktieren" name="freigegeben" sourceRef="GwFreigabe" targetRef="EndWeiter">
       <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;FREIGEGEBEN&#39;)}" event="take" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="take" />
         <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;WEITER&#39;)}" event="take" />
       </bpmn:extensionElements>
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${freigabe == 'freigegeben'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_0gfcomg" sourceRef="Event_0ulrwcv" targetRef="EndAbgelehnt_PhaseEnde">
-      <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;ENDE&#39;)}" event="take" />
-      </bpmn:extensionElements>
-    </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="F_GwVorbereiten_Vorbereiten" sourceRef="GwVorbereiten" targetRef="Inhalt" />
+      </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_GwVorbereiten_Vorbereiten" sourceRef="GwVorbereiten" targetRef="Vorbereiten" />
     <bpmn:sequenceFlow id="Flow_Start_EinreichungFreigeben" sourceRef="Start_EinreichungFreigeben" targetRef="GwVorbereiten" />
-    <bpmn:serviceTask id="Inhalt" name="Einreichungs­inhalt und Empfaenger zusammen­stellen" camunda:asyncBefore="true" camunda:expression="${execution.setVariable(&#39;einreichungInhalt&#39;, dokumentId)}">
-      <bpmn:documentation>Stellt Inhalt und Empfaenger der Einreichung fuer die Freigabeansicht zusammen (spaeter Akte-Service).</bpmn:documentation>
-      <bpmn:extensionElements>
-        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
-        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;System: Einreichung vorbereiten&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;naechsteAktion&#39;, naechsteAktion)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;einreichungEmpfaenger&#39;, gegenstelle)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;einreichungBetragText&#39;, betragCent != null &amp;&amp; betragCent &gt; 0 ? &#39;&#39;.concat(((betragCent - betragCent % 100) / 100).intValue()).concat(&#39;,&#39;).concat(betragCent % 100 &lt; 10 ? &#39;0&#39; : &#39;&#39;).concat(betragCent % 100).concat(&#39; EUR&#39;) : &#39;&#39;)}" event="start" />
-      </bpmn:extensionElements>
-    </bpmn:serviceTask>
-    <bpmn:serviceTask id="Anlagen" name="Anlagen zuordnen" camunda:asyncBefore="true" camunda:expression="${execution.setVariable(&#39;anlagenAnzahl&#39;, 1 + ((nachweisBeigefuegt == true || execution.getVariable(&#39;nachweisNachgereicht&#39;) == true || execution.getVariable(&#39;nachweisAusAkte&#39;) == true) ? 1 : 0))}">
-      <bpmn:documentation>Zaehlt die tatsaechlich versandten Dokumente: die Rechnung plus ein separater Nachweis, wenn er der Rechnung beilag, nachgereicht wurde oder bereits in der Akte lag (nachweisAusAkte, gleicher Prozessbezug). Faelle, in denen laut T1_Nachweisbedarf kein separater Nachweis noetig ist (z. B. Pflegehilfsmittel), zaehlen nur das Hauptdokument. einreichungAnlagen beschreibt die Anlagen fuer die Freigabeansicht.</bpmn:documentation>
-      <bpmn:extensionElements>
-        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
-        <camunda:executionListener expression="${execution.setVariable(&#39;einreichungAnlagen&#39;, &#39;Rechnung &#39;.concat(dokumentId).concat(anlagenAnzahl &gt; 1 ? (nachweisBeigefuegt == true ? &#39; mit beigefuegtem Nachweis&#39; : (execution.getVariable(&#39;nachweisAusAkte&#39;) == true ? &#39; mit Nachweis &#39;.concat(nachweisDokumentId).concat(&#39; aus Ihrer Akte&#39;) : &#39; mit nachgereichtem Nachweis&#39;)) : &#39;&#39;).concat(execution.hasVariable(&#39;rueckfrageAnzahl&#39;) &amp;&amp; rueckfrageAnzahl &gt; 0 ? &#39;, dazu Ihre Unterlagen zur Rueckfrage der Gegenstelle&#39; : &#39;&#39;))}" event="end" />
-      </bpmn:extensionElements>
-    </bpmn:serviceTask>
-    <bpmn:serviceTask id="Zusammenfassung" name="Verstaendliche Zusammen­fassung fuer den Kunden" camunda:asyncBefore="true" camunda:expression="${execution.setVariable(&#39;kundenZusammenfassung&#39;, (execution.hasVariable(&#39;rueckfrageAnzahl&#39;) &amp;&amp; rueckfrageAnzahl &gt; 0 ? &#39;Nachreichung zur Rueckfrage/Nachforderung der Gegenstelle: &#39; : &#39;Einreichung: &#39;).concat(&#39;Wir senden &#39;).concat(einreichungAnlagen).concat(&#39; an &#39;).concat(einreichungEmpfaenger).concat(einreichungBetragText != &#39;&#39; ? &#39; (Betrag: &#39;.concat(einreichungBetragText).concat(&#39;)&#39;) : &#39;&#39;).concat(&#39;. &#39;).concat(erwarteteFolge).concat(&#39; Bitte pruefen Sie die Angaben und geben Sie die Einreichung frei.&#39;))}">
-      <bpmn:documentation>Keine eigene Vollstaendigkeitspruefung: Ob alle Nachweise vorliegen, entscheidet die Entscheidungstabelle T1_Nachweisbedarf im Hauptprozess (auch nach dem Nachreichen); ob die Rechnung einen Betrag hat, prueft der Hauptprozess bei Lesbar und verwertbar. Eingereicht werden nur Rechnungen (Entscheidung E-T1-001). Ergebnis fuer die Freigabeansicht (Teamauftrag Schritt 7): Inhalt (einreichungAnlagen), Empfaenger (einreichungEmpfaenger), Betrag (einreichungBetragText) und erwartete Folge (erwarteteFolge) in Alltagssprache, ohne Fachcodes; keine Rechtsberatung.</bpmn:documentation>
-      <bpmn:extensionElements>
-        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
-        <camunda:executionListener expression="${execution.setVariable(&#39;erwarteteFolge&#39;, &#39;Wir erwarten &#39;.concat(erwartetesErgebnis == &#39;teilerstattung&#39; ? &#39;eine Teilerstattung&#39; : &#39;eine Erstattung&#39;).concat(einreichungBetragText != &#39;&#39; &amp;&amp; erwartetesErgebnis != &#39;teilerstattung&#39; ? &#39; von &#39;.concat(einreichungBetragText) : &#39;&#39;).concat(&#39; durch &#39;).concat(einreichungEmpfaenger).concat(&#39;. Wir pruefen die Antwort und informieren Sie ueber das Ergebnis.&#39;))}" event="start" />
-      </bpmn:extensionElements>
-    </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="Flow_2_Inhalt_Anlagen" sourceRef="Inhalt" targetRef="Anlagen" />
-    <bpmn:sequenceFlow id="Flow_3_Anlagen_Zusammenfassung" sourceRef="Anlagen" targetRef="Zusammenfassung" />
-  </bpmn:process>
+    <bpmn:serviceTask id="Vorbereiten" name="Einreichung vorbereiten" camunda:asyncBefore="true"><bpmn:documentation>Teamauftrag 1, Schritt 7 und Abschnitt 6 (Einreichung): legt die Einreichung an (bei Aenderungswunsch dieselbe Runde) mit Empfaenger, Uebermittlungsweg, Betrag und Anlagen (zuerst Rechnung und vorhandener Nachweis; als Nachreichung die seit dem letzten Versand eingegangenen Unterlagen) und erzeugt Zusammenfassung und erwartete Folge fuer die Freigabe. Danach wartet der Vorgang auf den Kunden. REST per HTTP-Connector (Fall 1): POST /vorgaenge/{vorgangId}/einreichungen.</bpmn:documentation><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="gegenstelle">${gegenstelle}</camunda:entry><camunda:entry key="uebermittlungsweg">${uebermittlungsweg}</camunda:entry><camunda:entry key="betragCent">${betragCent}</camunda:entry><camunda:entry key="erwartetesErgebnis">${erwartetesErgebnis}</camunda:entry><camunda:entry key="erwarteterBetragCent">${erwarteterBetragCent}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/vorgaenge/${vorgangId}/einreichungen</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="kundenZusammenfassung">${S(response).prop('kundenZusammenfassung').stringValue()}</camunda:outputParameter><camunda:outputParameter name="einreichungAnlagen">${S(response).prop('anlagen').stringValue()}</camunda:outputParameter><camunda:outputParameter name="erwarteteFolge">${S(response).prop('erwarteteFolge').stringValue()}</camunda:outputParameter><camunda:outputParameter name="korrelationsId">${S(response).prop('korrelationsId').stringValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector><camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle></bpmn:extensionElements></bpmn:serviceTask>
+    </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_T1_EinreichungFreigeben">
     <bpmndi:BPMNPlane id="BPMNPlane_T1_EinreichungFreigeben" bpmnElement="Collab_T1_EinreichungFreigeben">
       <bpmndi:BPMNShape id="S_P_Person" bpmnElement="P_Person" isHorizontal="true">
@@ -201,19 +153,13 @@
       <bpmndi:BPMNShape id="S_GwNichtMerge" bpmnElement="GwNichtMerge" isMarkerVisible="true">
         <dc:Bounds x="1135" y="595" width="50" height="50" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S_Inhalt" bpmnElement="Inhalt">
-        <dc:Bounds x="390" y="420" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S_Anlagen" bpmnElement="Anlagen">
-        <dc:Bounds x="530" y="420" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S_Zusammenfassung" bpmnElement="Zusammenfassung">
-        <dc:Bounds x="670" y="420" width="100" height="80" />
+      <bpmndi:BPMNShape id="S_Inhalt" bpmnElement="Vorbereiten">
+        <dc:Bounds x="580" y="420" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="E_Flow_22_Vorbereiten_Entscheidung" bpmnElement="Flow_22_Vorbereiten_Entscheidung">
-        <di:waypoint x="770" y="460" />
+        <di:waypoint x="680" y="460" />
         <di:waypoint x="820" y="460" />
-      </bpmndi:BPMNEdge>
+        </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_Flow_25_Entscheidung_GwFreigabe" bpmnElement="Flow_25_Entscheidung_GwFreigabe">
         <di:waypoint x="920" y="460" />
         <di:waypoint x="985" y="460" />
@@ -270,19 +216,11 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_F_GwVorbereiten_Vorbereiten" bpmnElement="F_GwVorbereiten_Vorbereiten">
         <di:waypoint x="355" y="460" />
-        <di:waypoint x="390" y="460" />
-      </bpmndi:BPMNEdge>
+        <di:waypoint x="580" y="460" />
+        </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_Flow_Start_EinreichungFreigeben" bpmnElement="Flow_Start_EinreichungFreigeben">
         <di:waypoint x="258" y="460" />
         <di:waypoint x="305" y="460" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="E_Flow_2_Inhalt_Anlagen" bpmnElement="Flow_2_Inhalt_Anlagen">
-        <di:waypoint x="490" y="460" />
-        <di:waypoint x="530" y="460" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="E_Flow_3_Anlagen_Zusammenfassung" bpmnElement="Flow_3_Anlagen_Zusammenfassung">
-        <di:waypoint x="630" y="460" />
-        <di:waypoint x="670" y="460" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_FreigabeAnfrage" bpmnElement="MF_FreigabeAnfrage">
         <di:waypoint x="845" y="420" />

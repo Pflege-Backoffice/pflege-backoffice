@@ -3,17 +3,17 @@
   <bpmn:collaboration id="Collab_T1_RueckmeldungAuswerten">
     <bpmn:participant id="P_Person" name="Kunde" />
     <bpmn:participant id="P_RueckmeldungAuswerten" name="Rueckmeldung bearbeiten" processRef="T1_RueckmeldungAuswerten" />
-    <bpmn:participant id="P_Team3" name="Team 3: Gegenstellen-Kommunikation (heute simuliert)" />
+    <bpmn:participant id="P_Team3" name="Team 3: Gegenstellen-Kommunikation" />
     <bpmn:participant id="P_Kasse" name="Gegenstelle (z. B. Pflegekasse)" />
     <bpmn:messageFlow id="MF_RueckfrageAnforderung" name="Rueckfrage an Kunden (ueber Team 2)" sourceRef="Rueckfrage" targetRef="P_Person" />
     <bpmn:messageFlow id="MF_RueckfrageEingang" name="Unterlagen (ueber Dokumenteingang und Zuordnung) oder: nicht vorhanden" sourceRef="P_Person" targetRef="Rueckfrage" />
     <bpmn:messageFlow id="MF_T3_Nachfassen" name="Nachfassen" sourceRef="P_Team3" targetRef="P_Kasse" />
     <bpmn:messageFlow id="MF_T3_Antwort" name="Antwort" sourceRef="P_Kasse" targetRef="P_Team3" />
     <bpmn:messageFlow id="MF_Antwort" name="Antwort oder: keine Antwort" sourceRef="P_Team3" targetRef="Warten" />
-    <bpmn:messageFlow id="MF_Nachfassen" name="Warteauftrag" sourceRef="Warten" targetRef="P_Team3" />
+    <bpmn:messageFlow id="MF_Nachfassen" name="Nachfassauftrag (nach Klaerung)" sourceRef="Warten" targetRef="P_Team3" />
   </bpmn:collaboration>
   <bpmn:process id="T1_RueckmeldungAuswerten" name="Team 1 - Teilprozess: Rueckmeldung bearbeiten" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Phase 4 (Teamauftrag 1, Schritte 10-11; frueher zusammen mit Teilprozess T1_RueckmeldungVerfolgen): wartet ueber den Team-3-Baustein auf die Antwort der Gegenstelle (inkl. Nachfassen); bleibt sie aus, ist sie nicht auswertbar oder ist das Rueckfrage-Limit erreicht, klaert die Pruefstelle. Bei einer Rueckfrage/Nachforderung werden die Unterlagen beim Kunden beschafft und von der Sachbearbeitung geprueft (passen sie nicht, wird mit Hinweis erneut angefordert, Limit maxNachweisAnforderungen). Gegenstelle kontaktieren und versandStatus bleiben im Hauptprozess (E-T1-010). Rueckgabe ueber phasenStatus: ERGEBNIS (weiter mit Ergebnis abgleichen), NACHREICHEN (Unterlagen erhalten, Hauptprozess ruft die Phase Einreichung wieder auf) oder ENDE (Uebergabe; endzustand und abschlussgrund sind gesetzt). zustand und naechsteAktion werden zusaetzlich sofort in den Hauptprozess geschrieben (Listener mit execution.processInstance.superExecution), damit die Vorgangsuebersicht waehrend der Phase aktuell ist (E-T1-014).</bpmn:documentation>
+    <bpmn:documentation>Phase 4 (Teamauftrag 1, Schritte 10-11; frueher zusammen mit Teilprozess T1_RueckmeldungVerfolgen): wartet auf die Antwort der Gegenstelle, die Team 3 meldet (Frist und Nachfassen bei Team 3; nach der Klaerung kann die Pruefstelle erneutes Nachfassen beauftragen); bleibt sie aus, ist sie nicht auswertbar oder ist das Rueckfrage-Limit erreicht, klaert die Pruefstelle. Bei einer Rueckfrage/Nachforderung werden die Unterlagen beim Kunden beschafft und von der Sachbearbeitung geprueft (passen sie nicht, wird mit Hinweis erneut angefordert, Limit maxNachweisAnforderungen). Gegenstelle kontaktieren und versandStatus bleiben im Hauptprozess (E-T1-010). Rueckgabe ueber phasenStatus: ERGEBNIS (weiter mit Ergebnis abgleichen), NACHREICHEN (Unterlagen erhalten, Hauptprozess ruft die Phase Einreichung wieder auf) oder ENDE (Uebergabe; endzustand und abschlussgrund sind gesetzt). Zustand und naechste Aktion fuer die Vorgangsuebersicht setzt die Akte in den REST-Services der Phase.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_T1_RueckmeldungAuswerten">
       <bpmn:lane id="L_Pruefstelle" name="Pruefstelle">
         <bpmn:flowNodeRef>GwKlaerIn</bpmn:flowNodeRef>
@@ -49,10 +49,6 @@
     <bpmn:callActivity id="Rueckfrage" name="Unterlagen zur Rueckfrage / Nach­forderung beschaffen" calledElement="T1_InformationAnfordern">
       <bpmn:documentation>Wiederverwendung des Teilprozesses Information anfordern (Teamauftrag 4.1): Kunde wird benachrichtigt, Frist und Erinnerung laufen, Eingang oder Nichtbeschaffbarkeit wird dokumentiert. Die Sachbearbeitung prueft danach, ob die Unterlagen die Rueckfrage beantworten (Review A5); erst dann wird die Nachreichung zusammen mit der ueberarbeiteten Einreichung (Einreichung vorbereiten) erneut zur Freigabe vorgelegt. dokumentId wird an die Anforderung leer uebergeben: Sie wartet auf ein anderes Dokument als die Rechnung, und eine neue Kopie, die ueber dokumentId zugeordnet wird, darf nur den Dokumenteingang treffen (E-T1-018).</bpmn:documentation>
       <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Kunde: Unterlagen zur Rueckfrage der Gegenstelle nachreichen&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;naechsteAktion&#39;, naechsteAktion)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;WARTET_AUF_KUNDE&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="start" />
         <camunda:in variables="all" />
         <camunda:in sourceExpression="${&#39;&#39;}" target="dokumentId" />
         <camunda:in sourceExpression="${(nachreichungAnforderungen &gt; 1 ? &#39;Die zuletzt eingereichten Unterlagen beantworten die Rueckfrage noch nicht&#39;.concat(empty execution.getVariable(&#39;nachreichungHinweis&#39;) ? &#39;&#39; : &#39; (&#39;.concat(nachreichungHinweis).concat(&#39;)&#39;)).concat(&#39;. &#39;) : &#39;&#39;).concat(&#39;Die Gegenstelle (&#39;).concat(gegenstelle).concat(&#39;) hat nachgefragt und kann ohne Ihre Angaben nicht entscheiden.&#39;)}" target="anforderungZweck" />
@@ -62,38 +58,28 @@
         <camunda:out source="infoErhalten" target="infoErhalten" />
         <camunda:out source="nichtBeschaffbar" target="nichtBeschaffbar" />
         <camunda:out source="nachgereichteDokumentart" target="nachgereichteDokumentart" />
-        <camunda:out source="zustand" target="zustand" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="end" />
-      </bpmn:extensionElements>
+        </bpmn:extensionElements>
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GwRueckInfo" name="Ergebnis der Anforderung?" default="F_rueckinfo_nein" />
-    <bpmn:intermediateThrowEvent id="LinkRueckfrage" name="Uebergeben: Rueckfrage nicht beantwortbar" />
+    <bpmn:intermediateThrowEvent id="LinkRueckfrage" name="Uebergeben: Rueckfrage nicht beantwortbar"><bpmn:extensionElements><camunda:inputOutput><camunda:outputParameter name="endzustand">UEBERGEBEN</camunda:outputParameter><camunda:outputParameter name="abschlussgrund">RUECKFRAGE_NICHT_BEANTWORTBAR</camunda:outputParameter><camunda:outputParameter name="phasenStatus">ENDE</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:intermediateThrowEvent>
     <bpmn:endEvent id="LinkRueckfrage_PhaseEnde" name="Phase beendet: Vorgang wird geschlossen" />
     <bpmn:startEvent id="Start_RueckmeldungAuswerten" name="Einreichung versandt" />
     <bpmn:endEvent id="EndErgebnis" name="Ergebnis liegt vor" />
     <bpmn:endEvent id="EndNachreichen" name="Unterlagen erhalten: Nachreichung vorbereiten" />
     <bpmn:exclusiveGateway id="GwSchleife" />
-    <bpmn:callActivity id="Warten" name="[Team 3, simuliert] Auf Antwort warten und nachfassen" calledElement="T1_AufAntwortWarten">
+    <bpmn:callActivity id="Warten" name="Auf Antwort warten (Team 3)" calledElement="T1_AufAntwortWarten">
       <bpmn:extensionElements>
         <camunda:in variables="all" />
-        <camunda:out source="antwortTyp" target="antwortTyp" />
+        <camunda:in sourceExpression="${execution.getVariable(&#39;erneutNachfassen&#39;) == true}" target="erneutNachfassen" /><camunda:out source="antwortTyp" target="antwortTyp" />
         <camunda:out source="nachfassAnzahl" target="nachfassAnzahl" />
         <camunda:out source="rueckfrageText" target="rueckfrageText" />
-        <camunda:out source="zustand" target="zustand" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="end" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Gegenstelle: Antwort von &#39;.concat(gegenstelle).concat(&#39; abwarten (Nachfassen bei Fristablauf)&#39;))}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;naechsteAktion&#39;, naechsteAktion)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;WARTET_AUF_GEGENSTELLE&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="start" />
-      </bpmn:extensionElements>
+        </bpmn:extensionElements>
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GwAntwort" name="Antworttyp?" default="F_klaerung" />
     <bpmn:userTask id="Klaerung" name="Klaerung durch Pruefstelle" camunda:assignee="demo" camunda:candidateGroups="pruefstelle">
       <bpmn:documentation>Rolle: Menschliche Pruefstelle. Anlass: Gegenstelle antwortet trotz Nachfassen nicht, die Antwort ist nicht auswertbar (antwortTyp UNBEKANNT) oder das Rueckfrage-Limit ist erreicht. Eingaben (schreibgeschuetzt angezeigt): Anlass/Eskalationsstufe (klaerungAnlass), Gegenstelle, letzte Antwort, Zahl der Nachfassversuche und Rueckfragen; dazu der Verlauf in der Akte. Ergebnis: ergebnis_liegt_vor (Pruefstelle hat das Ergebnis z. B. telefonisch geklaert, weiter zum Ergebnisabgleich) | erneut_nachfassen (neue Warterunde mit Nachfassen; hoechstens maxKlaerungsRunden Mal je Vorgang, Projektannahme 2, Zaehler klaerungRunden; ist das Limit erreicht, zeigt der Anlass das an und das Gateway "Erneutes Nachfassen erlaubt?" fuehrt zur Uebergabe, Review A10/B3) | uebergeben (Vorgang wird mit dokumentiertem Grund uebergeben). Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;klaerungAnlass&#39;, (antwortTyp == &#39;KEINE_ANTWORT&#39; ? &#39;Eskalation: Gegenstelle hat trotz &#39;.concat(nachfassAnzahl).concat(&#39; Nachfassversuchen nicht geantwortet&#39;) : (antwortTyp == &#39;UNBEKANNT&#39; ? &#39;Eskalation: Antwort der Gegenstelle ist nicht auswertbar&#39; : &#39;Eskalation: Rueckfrage-Limit erreicht (&#39;.concat(rueckfrageAnzahl).concat(&#39; Rueckfragen)&#39;))).concat(klaerungRunden &lt; team1Vorgaben.maxKlaerungsRunden ? &#39;&#39; : &#39; - erneutes Nachfassen nicht mehr moeglich (Limit &#39;.concat(team1Vorgaben.maxKlaerungsRunden).concat(&#39; erreicht)&#39;)))}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Pruefstelle: Vorgang klaeren&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;naechsteAktion&#39;, naechsteAktion)}" event="start" />
         <camunda:formData>
           <camunda:formField id="klaerungAnlass" label="Anlass / Eskalationsstufe" type="string">
             <camunda:validation>
@@ -136,15 +122,13 @@
           <camunda:formField id="klaerungNotiz" label="Notiz der Pruefstelle" type="string" />
         </camunda:formData>
         <camunda:executionListener expression="${execution.setVariable(&#39;klaerungErgebnis&#39;, &#39;uebergeben&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;KLAERUNG_ERFORDERLICH&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="start" />
-      </bpmn:extensionElements>
+        </bpmn:extensionElements>
     </bpmn:userTask>
     <bpmn:exclusiveGateway id="GwKlaerung" name="Ergebnis der Klaerung?" default="F_uebergeben" />
     <bpmn:exclusiveGateway id="GwKlaerLimit" name="Erneutes Nachfassen erlaubt?" default="F_klaerlimit_nein" />
     <bpmn:exclusiveGateway id="GwUebMerge" />
     <bpmn:endEvent id="EndKeineAntwort_PhaseEnde" name="Phase beendet: Vorgang wird geschlossen" />
-    <bpmn:intermediateThrowEvent id="EndKeineAntwort" name="Uebergeben: Pruefstelle konnte nicht klaeren" />
+    <bpmn:intermediateThrowEvent id="EndKeineAntwort" name="Uebergeben: Pruefstelle konnte nicht klaeren"><bpmn:extensionElements><camunda:inputOutput><camunda:outputParameter name="endzustand">UEBERGEBEN</camunda:outputParameter><camunda:outputParameter name="abschlussgrund">${antwortTyp == 'KEINE_ANTWORT' ? 'KEINE_ANTWORT_DER_GEGENSTELLE' : (antwortTyp == 'UNBEKANNT' ? 'ANTWORT_NICHT_AUSWERTBAR' : 'RUECKFRAGE_LIMIT_ERREICHT')}</camunda:outputParameter><camunda:outputParameter name="phasenStatus">ENDE</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:intermediateThrowEvent>
     <bpmn:endEvent id="EndErgebnisGeklaert" name="Ergebnis liegt vor" />
     <bpmn:sequenceFlow id="F_rueckfrage" name="Rueckfrage / Nachforderung" sourceRef="GwAntwort" targetRef="GwRfLimit">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${antwortTyp == 'RUECKFRAGE' || antwortTyp == 'NACHFORDERUNG'}</bpmn:conditionExpression>
@@ -166,11 +150,8 @@
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_rueckinfo_nein" name="Nicht beschaffbar (dokumentiert)" sourceRef="GwRueckInfo" targetRef="GwNichtMerge" />
     <bpmn:sequenceFlow id="LinkRueckfrage_ZumLink" sourceRef="LinkRueckfrage" targetRef="LinkRueckfrage_PhaseEnde">
-      <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;ENDE&#39;)}" event="take" />
-      </bpmn:extensionElements>
-    </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="F_start" sourceRef="Start_RueckmeldungAuswerten" targetRef="GwSchleife" />
+      </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_start" sourceRef="Start_RueckmeldungAuswerten" targetRef="GwSchleife"><bpmn:extensionElements><camunda:executionListener expression="${execution.setVariable(&#39;erneutNachfassen&#39;, false)}" event="take" /></bpmn:extensionElements></bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_ergebnis" name="Ergebnis (Bestaetigung, Teilresultat, Ablehnung)" sourceRef="GwAntwort" targetRef="EndErgebnis">
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;ERGEBNIS&#39;)}" event="take" />
@@ -182,7 +163,7 @@
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_klaerlimit_ja" name="ja" sourceRef="GwKlaerLimit" targetRef="GwSchleife">
       <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;klaerungRunden&#39;, klaerungRunden + 1)}" event="take" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;erneutNachfassen&#39;, true)}" event="take" /><camunda:executionListener expression="${execution.setVariable(&#39;klaerungRunden&#39;, klaerungRunden + 1)}" event="take" />
       </bpmn:extensionElements>
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${klaerungRunden &lt; team1Vorgaben.maxKlaerungsRunden}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
@@ -199,16 +180,9 @@
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_uebergeben" name="uebergeben" sourceRef="GwKlaerung" targetRef="GwUebMerge" />
     <bpmn:sequenceFlow id="F_uebmerge" sourceRef="GwUebMerge" targetRef="EndKeineAntwort">
-      <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;endzustand&#39;, &#39;UEBERGEBEN&#39;)}" event="take" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;abschlussgrund&#39;, antwortTyp == &#39;KEINE_ANTWORT&#39; ? &#39;KEINE_ANTWORT_DER_GEGENSTELLE&#39; : (antwortTyp == &#39;UNBEKANNT&#39; ? &#39;ANTWORT_NICHT_AUSWERTBAR&#39; : &#39;RUECKFRAGE_LIMIT_ERREICHT&#39;))}" event="take" />
-      </bpmn:extensionElements>
-    </bpmn:sequenceFlow>
+      </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="EndKeineAntwort_ZumLink" sourceRef="EndKeineAntwort" targetRef="EndKeineAntwort_PhaseEnde">
-      <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;ENDE&#39;)}" event="take" />
-      </bpmn:extensionElements>
-    </bpmn:sequenceFlow>
+      </bpmn:sequenceFlow>
     <bpmn:exclusiveGateway id="GwRueckMerge" />
     <bpmn:sequenceFlow id="F_rueckmerge" sourceRef="GwRueckMerge" targetRef="Rueckfrage" />
     <bpmn:userTask id="NachreichungPruefen" name="Nachreichung pruefen" camunda:assignee="demo" camunda:candidateGroups="backoffice">
@@ -216,10 +190,6 @@
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.removeVariable(&#39;nachreichungPasst&#39;)}" event="start" />
         <camunda:executionListener expression="${execution.removeVariable(&#39;nachreichungHinweis&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;naechsteAktion&#39;, &#39;Sachbearbeitung: Nachreichung zur Rueckfrage pruefen&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;naechsteAktion&#39;, naechsteAktion)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;zustand&#39;, &#39;IN_BEARBEITUNG&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.processInstance.superExecution.setVariable(&#39;zustand&#39;, zustand)}" event="start" />
         <camunda:formData>
           <camunda:formField id="rueckfrageText" label="Rueckfrage der Gegenstelle" type="string">
             <camunda:validation>
@@ -270,11 +240,7 @@
     </bpmn:sequenceFlow>
     <bpmn:exclusiveGateway id="GwNichtMerge" />
     <bpmn:sequenceFlow id="F_nichtmerge" sourceRef="GwNichtMerge" targetRef="LinkRueckfrage">
-      <bpmn:extensionElements>
-        <camunda:executionListener expression="${execution.setVariable(&#39;endzustand&#39;, &#39;UEBERGEBEN&#39;)}" event="take" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;abschlussgrund&#39;, &#39;RUECKFRAGE_NICHT_BEANTWORTBAR&#39;)}" event="take" />
-      </bpmn:extensionElements>
-    </bpmn:sequenceFlow>
+      </bpmn:sequenceFlow>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_T1_RueckmeldungAuswerten">
     <bpmndi:BPMNPlane id="BPMNPlane_T1_RueckmeldungAuswerten" bpmnElement="Collab_T1_RueckmeldungAuswerten">

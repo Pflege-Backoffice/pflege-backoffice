@@ -33,6 +33,8 @@ import java.util.Map;
  *   <li>RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) -> ebenso.</li>
  *   <li>UNTERLAGEN_NICHT_VORHANDEN (Kunde; auch ueber {@code POST /api/v1/team1/unterlagen-nicht-vorhanden}) -> Nachricht UnterlagenNichtVorhanden an die wartende
  *       Anforderung (ueber {@code dokumentId} oder {@code bezugVorgangId} in den Nutzdaten).</li>
+ *   <li>FREIGABE_ERTEILT_ODER_VERWEIGERT (Team 2), NACHRICHT_VERSANDT, ANTWORT_EINGEGANGEN, FRIST_ABGELAUFEN (Team 3)
+ *       -> Nachricht an den wartenden Erstattungsvorgang (ueber {@code vorgangId}).</li>
  * </ul>
  * Jedes verarbeitete Ereignis kommt ins Ereignisprotokoll; ein schon bekanntes wird uebersprungen.
  */
@@ -60,6 +62,15 @@ public class EingangKorrelation {
             case DOKUMENT_EINGEGANGEN -> dokumentEingegangen(e);
             case RECHNUNG_ODER_NACHWEIS_UEBERGEBEN -> dokumentUebergeben(e);
             case UNTERLAGEN_NICHT_VORHANDEN -> unterlagenNichtVorhanden(e);
+            case FREIGABE_ERTEILT_ODER_VERWEIGERT -> anVorgang(e, Team1Konstanten.NACHRICHT_FREIGABE_EINGEGANGEN,
+                    Map.of("freigabe", pflicht(e, "freigabe"), "kommentar", textOderLeer(e, "kommentar")));
+            case NACHRICHT_VERSANDT -> anVorgang(e, Team1Konstanten.NACHRICHT_VERSANDSTATUS_EINGEGANGEN,
+                    Map.of("versandStatus", pflicht(e, "versandStatus"), "nachrichtId", textOderLeer(e, "nachrichtId")));
+            case ANTWORT_EINGEGANGEN -> anVorgang(e, Team1Konstanten.NACHRICHT_ANTWORT_EINGEGANGEN,
+                    Map.of("antwortTyp", pflicht(e, "antwortTyp"), "rueckfrageText", textOderLeer(e, "text"),
+                            "nachfassAnzahl", zahl(e, "nachfassAnzahl")));
+            case FRIST_ABGELAUFEN -> anVorgang(e, Team1Konstanten.NACHRICHT_KEINE_ANTWORT,
+                    Map.of("nachfassAnzahl", zahl(e, "nachfassAnzahl")));
             default -> throw new IllegalArgumentException(e.ereignistyp() + " ist keine Nachricht an Team 1");
         }
         if (e.pflegehaushaltId() != null && !e.pflegehaushaltId().isBlank()) {
@@ -104,6 +115,17 @@ public class EingangKorrelation {
         nachricht.correlateWithResult();
     }
 
+    // Antwort von Team 2/3 an den Erstattungsvorgang, der darauf wartet
+    private void anVorgang(Ereignis<?> e, String nachricht, Map<String, Object> variablen) {
+        if (e.vorgangId() == null || e.vorgangId().isBlank()) {
+            throw new IllegalArgumentException("vorgangId fehlt in " + e.ereignistyp());
+        }
+        runtimeService.createMessageCorrelation(nachricht)
+                .processInstanceVariableEquals("vorgangId", e.vorgangId())
+                .setVariables(variablen)
+                .correlateWithResult();
+    }
+
     /**
      * "Wartende Anforderung fortsetzen": Nachricht UnterlagenEingegangen an die Anforderung des Vorgangs.
      * Die Anforderung wartet waehrend ihrer ganzen Laufzeit (Empfangsaufgabe, Erinnerung parallel; E-T1-019),
@@ -136,6 +158,16 @@ public class EingangKorrelation {
     private static String text(Ereignis<?> e, String feld) {
         Object wert = e.nutzdatenFeld(feld);
         return wert == null || wert.toString().isBlank() ? null : wert.toString();
+    }
+
+    private static String textOderLeer(Ereignis<?> e, String feld) {
+        String wert = text(e, feld);
+        return wert == null ? "" : wert;
+    }
+
+    private static Integer zahl(Ereignis<?> e, String feld) {
+        String wert = text(e, feld);
+        return wert == null ? 0 : Integer.valueOf(wert);
     }
 
     private static String pflicht(Ereignis<?> e, String feld) {

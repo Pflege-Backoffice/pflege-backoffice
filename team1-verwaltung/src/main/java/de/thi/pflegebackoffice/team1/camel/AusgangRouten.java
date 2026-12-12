@@ -56,7 +56,8 @@ public class AusgangRouten extends RouteBuilder {
         // Routing nach Tabelle, fuer jede Nachricht aus einer Sendeaufgabe
         for (String nachricht : List.of(Team1Konstanten.AUSGANG_DOKUMENTENZUORDNUNG,
                 Team1Konstanten.AUSGANG_KUNDE_INFORMIEREN, Team1Konstanten.AUSGANG_NEUE_RECHNUNG,
-                Team1Konstanten.AUSGANG_VORGANG_EROEFFNET, Team1Konstanten.AUSGANG_VORGANG_GESCHLOSSEN)) {
+                Team1Konstanten.AUSGANG_VORGANG_EROEFFNET, Team1Konstanten.AUSGANG_VORGANG_GESCHLOSSEN,
+                Team1Konstanten.AUSGANG_KUNDENENTSCHEIDUNG, Team1Konstanten.AUSGANG_KOMMUNIKATIONSAUFTRAG)) {
             var route = from(QUEUE + "team1_" + nachricht).routeId("team1-ausgang-" + nachricht)
                     .setHeader("nachricht", constant(nachricht))
                     .unmarshal(new JacksonDataFormat(UmschlagFormate.JSON_MAPPER, Map.class))

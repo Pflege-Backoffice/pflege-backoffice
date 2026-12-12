@@ -5,6 +5,7 @@
  * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – offeneKundenaufgabe 255 Zeichen (Nachweisbezeichnung passte nicht)
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.model;
@@ -76,7 +77,7 @@ public class Vorgang extends AkteEntitaet {
     // EIGENER CODE ENDE (@Johannes-01)
 
     /** "freigabe", "unterlagen" oder leer */
-    @Column(length = 30)
+    @Column(length = 255)
     // EIGENER CODE START (@Johannes-01)
     public String offeneKundenaufgabe;
     // EIGENER CODE ENDE (@Johannes-01)

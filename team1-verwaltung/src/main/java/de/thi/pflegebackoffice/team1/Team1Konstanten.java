@@ -27,6 +27,11 @@ public final class Team1Konstanten {
     public static final String NACHRICHT_UNTERLAGEN_EINGEGANGEN = "UnterlagenEingegangen";
     /** Zwischenereignis T1_InformationAnfordern: Kunde meldet, die Unterlagen gibt es nicht. */
     public static final String NACHRICHT_UNTERLAGEN_NICHT_VORHANDEN = "UnterlagenNichtVorhanden";
+    // Antworten von Team 2/3 an den Erstattungsvorgang (Korrelation ueber vorgangId)
+    public static final String NACHRICHT_FREIGABE_EINGEGANGEN = "FreigabeEingegangen";
+    public static final String NACHRICHT_VERSANDSTATUS_EINGEGANGEN = "VersandstatusEingegangen";
+    public static final String NACHRICHT_ANTWORT_EINGEGANGEN = "AntwortEingegangen";
+    public static final String NACHRICHT_KEINE_ANTWORT = "KeineAntwortGemeldet";
 
     /** JMS: Nachrichten an Team 1 (Kundenportal/Backend, Team 2, Team 3), Ereignis als JSON. */
     public static final String QUEUE_EINGANG = "activemq:queue:team1.eingang";
@@ -44,6 +49,8 @@ public final class Team1Konstanten {
     public static final String AUSGANG_NEUE_RECHNUNG = NACHRICHT_NEUE_RECHNUNG;
     public static final String AUSGANG_VORGANG_EROEFFNET = "VorgangEroeffnetGemeldet";
     public static final String AUSGANG_VORGANG_GESCHLOSSEN = "VorgangGeschlossen";
+    public static final String AUSGANG_KUNDENENTSCHEIDUNG = "KundenentscheidungAnfordern";
+    public static final String AUSGANG_KOMMUNIKATIONSAUFTRAG = "Kommunikationsauftrag";
 
     /** Routing-Tabelle fuer die Nachrichten aus den Sendeaufgaben. */
     public static final String DMN_NACHRICHTENROUTING = "T1_Nachrichtenrouting";

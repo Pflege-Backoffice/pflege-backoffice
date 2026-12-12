@@ -56,6 +56,16 @@
         <inputEntry id="R_Geschlossen_Team3_I"><text>"VorgangGeschlossen"</text></inputEntry>
         <outputEntry id="R_Geschlossen_Team3_O"><text>"team1_VorgangGeschlossen_team3"</text></outputEntry>
       </rule>
+      <rule id="R_Kundenentscheidung_Team2">
+        <description>Team 2 holt die Freigabe des Kunden ein und prueft die Berechtigung (Integrationspaket 7.1)</description>
+        <inputEntry id="R_Kundenentscheidung_Team2_I"><text>"KundenentscheidungAnfordern"</text></inputEntry>
+        <outputEntry id="R_Kundenentscheidung_Team2_O"><text>"team1_KundenentscheidungAnfordern_team2"</text></outputEntry>
+      </rule>
+      <rule id="R_Kommunikation_Team3">
+        <description>Team 3 kommuniziert mit der Gegenstelle: Nachricht, Antwortfrist, Nachfassregel (Integrationspaket 7.1)</description>
+        <inputEntry id="R_Kommunikation_Team3_I"><text>"Kommunikationsauftrag"</text></inputEntry>
+        <outputEntry id="R_Kommunikation_Team3_O"><text>"team1_Kommunikationsauftrag_team3"</text></outputEntry>
+      </rule>
     </decisionTable>
   </decision>
   <dmndi:DMNDI>
