@@ -21,7 +21,7 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung, Änderungswunsch umsetzen |
 | `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern, auf Antwort oder Frist warten, Freigabe festhalten. **Derzeit nicht aufgerufen (Happy Path):** `T1_EinreichungFreigeben` hält direkt `freigegeben` fest |
 | `T1_Einreichen` | Einreichung an Team 3 übermitteln und protokollieren, auf Team 3s Antwort warten (Empfangsaufgabe, Timer-Randereignis „Antwortfrist abgelaufen“ → Prüfstelle), Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
-| `T1_ErgebnisAbgleichen` | Ergebnis festhalten (nach Frist: Prüfstelle), abgleichen (DMN), Abweichung erklären |
+| `T1_ErgebnisAbgleichen` | Ergebnis festhalten, abgleichen (DMN), Abweichung erklären |
 | `T1_Nachweisbedarf.dmn` | Leistungsart → Nachweis nötig, Bezeichnung, Zweck (Projektannahmen) |
 | `T1_ErgebnisAbgleich.dmn` | Erwartetes und tatsächliches Ergebnis → Abgleichstatus |
 | `T1_VorgangSchliessen` | Vorgang in der Akte schließen, ggf. Klärungsfall, Kunde und alle Teams informieren |

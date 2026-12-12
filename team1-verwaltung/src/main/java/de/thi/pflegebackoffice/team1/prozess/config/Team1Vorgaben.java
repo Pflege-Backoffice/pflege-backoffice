@@ -3,7 +3,7 @@
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt, Fristen der Vorgangsmodelle
- * Geaendert: @Jackson085 (KI-generiert, Claude Code) – maxKlaerungsRunden entfernt (kein erneutes Nachfassen nach der Klaerung)
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – maxKlaerungsRunden und ergebnisFrist entfernt (kein erneutes Nachfassen, keine Frist beim Ergebnis festhalten)
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.prozess.config;
@@ -65,9 +65,6 @@ public class Team1Vorgaben {
     @ConfigProperty(name = "pflege.team1.vorgaben.antwort-frist", defaultValue = "P7D")
     String antwortFrist;
 
-    /** T1_ErgebnisAbgleichen: Frist fuer "Ergebnis festhalten". */
-    @ConfigProperty(name = "pflege.team1.vorgaben.ergebnis-frist", defaultValue = "P7D")
-    String ergebnisFrist;
 
     /** Kommunikationsauftrag an Team 3 (T1_Einreichen): so oft fasst Team 3 bei der Gegenstelle nach. */
     @ConfigProperty(name = "pflege.team1.vorgaben.max-nachfassen", defaultValue = "2")
@@ -127,10 +124,6 @@ public class Team1Vorgaben {
 
     public String getAntwortFrist() {
         return antwortFrist;
-    }
-
-    public String getErgebnisFrist() {
-        return ergebnisFrist;
     }
 
     public int getMaxNachfassen() {

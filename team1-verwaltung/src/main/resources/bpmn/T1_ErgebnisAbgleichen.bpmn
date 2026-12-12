@@ -6,27 +6,22 @@
   <bpmn:process id="T1_ErgebnisAbgleichen" name="Team 1 - Teilprozess: Ergebnis abgleichen" isExecutable="true" camunda:historyTimeToLive="180">
     <bpmn:documentation>Teamauftrag 1, Schritt 12: Das tatsaechliche Ergebnis wird mit dem erwarteten verglichen, eine Abweichung wird erklaert, der Abgleich steht in der Akte. Ergebnis: abgleichStatus (ENTSPRICHT | ABWEICHUNG | NEGATIV), tatsaechlichesErgebnis, betragErstattetCent, abweichungsText.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_T1_ErgebnisAbgleichen">
-      <bpmn:lane id="L_Backoffice" name="Backoffice">
-        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Festhalten</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>BFrist</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Erklaeren</bpmn:flowNodeRef>
-      </bpmn:lane>
-      <bpmn:lane id="L_Pruefstelle" name="Pruefstelle">
-        <bpmn:flowNodeRef>FesthaltenPruefstelle</bpmn:flowNodeRef>
-      </bpmn:lane>
       <bpmn:lane id="L_System" name="System">
-        <bpmn:flowNodeRef>GwFesthalten</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Bewerten</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>GwStatus</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>GwAbgleich</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Abgleich</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
       </bpmn:lane>
+      <bpmn:lane id="L_Sachbearbeitung" name="Sachbearbeitung">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Festhalten</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Erklaeren</bpmn:flowNodeRef>
+      </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="Start" name="Rueckmeldung liegt vor" />
     <bpmn:userTask id="Festhalten" name="Ergebnis festhalten" camunda:candidateGroups="backoffice">
-      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Antwort der Gegenstelle liegt vor (oder die Pruefstelle hat ein Ergebnis direkt geklaert). Eingaben: Rueckmeldung; das Ergebnis ist aus dem Antworttyp vorbelegt (BESTAETIGUNG = erstattung, TEILRESULTAT = teilerstattung, ABLEHNUNG = ablehnung) und wird bestaetigt oder korrigiert. Ergebnis: festgestelltes Ergebnis und erstatteter Betrag. Frist: ergebnisFrist; danach geht die Aufgabe an die Pruefstelle.</bpmn:documentation>
+      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Antwort der Gegenstelle liegt vor (oder die Pruefstelle hat ein Ergebnis direkt geklaert). Eingaben: Rueckmeldung; das Ergebnis ist aus dem Antworttyp vorbelegt (BESTAETIGUNG = erstattung, TEILRESULTAT = teilerstattung, ABLEHNUNG = ablehnung) und wird bestaetigt oder korrigiert. Ergebnis: festgestelltes Ergebnis und erstatteter Betrag. Frist: keine eigene, Auffangnetz ist die Vorgangsfrist im Hauptprozess.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="tatsaechlichesErgebnis" label="Tatsaechlich festgestelltes Ergebnis" type="enum" defaultValue="${antwortTyp == &#39;BESTAETIGUNG&#39; ? &#39;erstattung&#39; : (antwortTyp == &#39;TEILRESULTAT&#39; ? &#39;teilerstattung&#39; : (antwortTyp == &#39;ABLEHNUNG&#39; ? &#39;ablehnung&#39; : null))}">
@@ -42,36 +37,6 @@
         </camunda:formData>
       </bpmn:extensionElements>
     </bpmn:userTask>
-    <bpmn:boundaryEvent id="BFrist" name="Frist abgelaufen" attachedToRef="Festhalten">
-      <bpmn:timerEventDefinition id="BFrist_ted">
-        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.ergebnisFrist}</bpmn:timeDuration>
-      </bpmn:timerEventDefinition>
-    </bpmn:boundaryEvent>
-    <bpmn:userTask id="FesthaltenPruefstelle" name="Ergebnis festhalten (Frist abgelaufen)" camunda:candidateGroups="pruefstelle">
-      <bpmn:documentation>Rolle: Menschliche Pruefstelle (Eskalation, Handbuch 5.5). Anlass: Das Backoffice hat das Ergebnis nicht innerhalb ergebnisFrist festgehalten. Eingaben und Ergebnis wie "Ergebnis festhalten". Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
-      <bpmn:extensionElements>
-        <camunda:formData>
-          <camunda:formField id="tatsaechlichesErgebnis" label="Tatsaechlich festgestelltes Ergebnis" type="enum" defaultValue="${antwortTyp == &#39;BESTAETIGUNG&#39; ? &#39;erstattung&#39; : (antwortTyp == &#39;TEILRESULTAT&#39; ? &#39;teilerstattung&#39; : (antwortTyp == &#39;ABLEHNUNG&#39; ? &#39;ablehnung&#39; : null))}">
-            <camunda:validation>
-              <camunda:constraint name="required" />
-            </camunda:validation>
-            <camunda:value id="erstattung" name="erstattung" />
-            <camunda:value id="teilerstattung" name="teilerstattung" />
-            <camunda:value id="ablehnung" name="ablehnung" />
-            <camunda:value id="sonstiges" name="sonstiges" />
-          </camunda:formField>
-          <camunda:formField id="betragErstattetCent" label="Erstatteter Betrag in Cent" type="long" />
-        </camunda:formData>
-      </bpmn:extensionElements>
-    </bpmn:userTask>
-    <bpmn:exclusiveGateway id="GwFesthalten" />
-    <bpmn:businessRuleTask id="Bewerten" name="Erwartetes und festgestelltes Ergebnis abgleichen (DMN)" camunda:decisionRef="T1_ErgebnisAbgleich" camunda:mapDecisionResult="singleEntry" camunda:resultVariable="abgleichStatus" camunda:asyncBefore="true">
-      <bpmn:documentation>Entscheidungstabelle T1_ErgebnisAbgleich (Projektannahme) vergleicht Ergebnisart und Betrag: erstatteter Betrag &gt;= erwarteter Betrag (leer = Rechnungsbetrag) -&gt; ENTSPRICHT; ablehnung -&gt; NEGATIV; geringerer Betrag oder sonstiges -&gt; ABWEICHUNG.</bpmn:documentation>
-      <bpmn:extensionElements>
-        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
-      </bpmn:extensionElements>
-    </bpmn:businessRuleTask>
-    <bpmn:exclusiveGateway id="GwStatus" name="Entspricht erwartetem Ergebnis?" default="F_abg_abw" />
     <bpmn:userTask id="Erklaeren" name="Abweichung erklaeren" camunda:candidateGroups="backoffice">
       <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Ergebnis weicht ab (negativ oder teilweise). Eingaben (schreibgeschuetzt): erwartetes Ergebnis und Betrag, Rechnungsbetrag, festgestelltes Ergebnis und erstatteter Betrag, Abgleichstatus. Ergebnis: Erklaerung fuer den Kunden (abweichungsText, geht beim Schliessen in die Kundenmitteilung); keine Rechtsberatung oder Widerspruchsbearbeitung. Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
@@ -114,6 +79,13 @@
         </camunda:formData>
       </bpmn:extensionElements>
     </bpmn:userTask>
+    <bpmn:businessRuleTask id="Bewerten" name="Erwartetes und festgestelltes Ergebnis abgleichen (DMN)" camunda:asyncBefore="true" camunda:resultVariable="abgleichStatus" camunda:decisionRef="T1_ErgebnisAbgleich" camunda:mapDecisionResult="singleEntry">
+      <bpmn:documentation>Entscheidungstabelle T1_ErgebnisAbgleich (Projektannahme) vergleicht Ergebnisart und Betrag: erstatteter Betrag &gt;= erwarteter Betrag (leer = Rechnungsbetrag) -&gt; ENTSPRICHT; ablehnung -&gt; NEGATIV; geringerer Betrag oder sonstiges -&gt; ABWEICHUNG.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="GwStatus" name="Entspricht erwartetem Ergebnis?" default="F_abg_abw" />
     <bpmn:exclusiveGateway id="GwAbgleich" />
     <bpmn:serviceTask id="Abgleich" name="Abgleich festhalten" camunda:asyncBefore="true">
       <bpmn:documentation>Teamauftrag 1, Abschnitt 6 (Ergebnis: erwartet und tatsaechlich, Abweichung) und Schritt 12. REST per HTTP-Connector (Fall 1): PUT /vorgaenge/{vorgangId}/ergebnisabgleich.</bpmn:documentation>
@@ -124,9 +96,9 @@
               <camunda:entry key="erwartetesErgebnis">${erwartetesErgebnis}</camunda:entry>
               <camunda:entry key="erwarteterBetragCent">${erwarteterBetragCent}</camunda:entry>
               <camunda:entry key="tatsaechlichesErgebnis">${tatsaechlichesErgebnis}</camunda:entry>
-              <camunda:entry key="betragErstattetCent">${execution.getVariable(&#39;betragErstattetCent&#39;)}</camunda:entry>
+              <camunda:entry key="betragErstattetCent">${execution.getVariable('betragErstattetCent')}</camunda:entry>
               <camunda:entry key="abgleichStatus">${abgleichStatus}</camunda:entry>
-              <camunda:entry key="abweichungsText">${execution.getVariable(&#39;abweichungsText&#39;)}</camunda:entry>
+              <camunda:entry key="abweichungsText">${execution.getVariable('abweichungsText')}</camunda:entry>
             </camunda:map>
           </camunda:inputParameter>
         </camunda:inputOutput>
@@ -154,130 +126,99 @@
     </bpmn:serviceTask>
     <bpmn:endEvent id="End" name="Ergebnis abgeglichen" />
     <bpmn:sequenceFlow id="F_Start_Festhalten" sourceRef="Start" targetRef="Festhalten" />
-    <bpmn:sequenceFlow id="F_Festhalten_Gw" sourceRef="Festhalten" targetRef="GwFesthalten" />
-    <bpmn:sequenceFlow id="F_BFrist_Pruefstelle" sourceRef="BFrist" targetRef="FesthaltenPruefstelle" />
-    <bpmn:sequenceFlow id="F_Pruefstelle_Gw" sourceRef="FesthaltenPruefstelle" targetRef="GwFesthalten" />
-    <bpmn:sequenceFlow id="F_Gw_Bewerten" sourceRef="GwFesthalten" targetRef="Bewerten" />
-    <bpmn:sequenceFlow id="F_Bewerten_GwStatus" sourceRef="Bewerten" targetRef="GwStatus" />
-    <bpmn:sequenceFlow id="F_abg_ok" name="ja" sourceRef="GwStatus" targetRef="GwAbgleich">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${abgleichStatus == &#39;ENTSPRICHT&#39;}</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_Festhalten_Bewerten" sourceRef="Festhalten" targetRef="Bewerten" />
     <bpmn:sequenceFlow id="F_abg_abw" name="nein" sourceRef="GwStatus" targetRef="Erklaeren" />
     <bpmn:sequenceFlow id="F_Erklaeren_GwAbgleich" sourceRef="Erklaeren" targetRef="GwAbgleich" />
+    <bpmn:sequenceFlow id="F_Bewerten_GwStatus" sourceRef="Bewerten" targetRef="GwStatus" />
+    <bpmn:sequenceFlow id="F_abg_ok" name="ja" sourceRef="GwStatus" targetRef="GwAbgleich">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${abgleichStatus == 'ENTSPRICHT'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_GwAbgleich_Abgleich" sourceRef="GwAbgleich" targetRef="Abgleich" />
     <bpmn:sequenceFlow id="F_Abgleich_End" sourceRef="Abgleich" targetRef="End" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_T1_ErgebnisAbgleichen">
     <bpmndi:BPMNPlane id="BPMNPlane_T1_ErgebnisAbgleichen" bpmnElement="Collab_T1_ErgebnisAbgleichen">
       <bpmndi:BPMNShape id="P_ErgebnisAbgleichen_di" bpmnElement="P_ErgebnisAbgleichen" isHorizontal="true">
-        <dc:Bounds x="160" y="80" width="1000" height="420" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="L_Backoffice_di" bpmnElement="L_Backoffice" isHorizontal="true">
-        <dc:Bounds x="190" y="80" width="970" height="140" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="L_Pruefstelle_di" bpmnElement="L_Pruefstelle" isHorizontal="true">
-        <dc:Bounds x="190" y="220" width="970" height="120" />
+        <dc:Bounds x="120" y="80" width="860" height="300" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="L_System_di" bpmnElement="L_System" isHorizontal="true">
-        <dc:Bounds x="190" y="340" width="970" height="160" />
+        <dc:Bounds x="150" y="220" width="830" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Sachbearbeitung_di" bpmnElement="L_Sachbearbeitung" isHorizontal="true">
+        <dc:Bounds x="150" y="80" width="830" height="140" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
-        <dc:Bounds x="232" y="132" width="36" height="36" />
+        <dc:Bounds x="192" y="132" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="210" y="175" width="80" height="27" />
+          <dc:Bounds x="170" y="175" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Festhalten_di" bpmnElement="Festhalten">
-        <dc:Bounds x="310" y="110" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BFrist_di" bpmnElement="BFrist">
-        <dc:Bounds x="372" y="172" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="410" y="195" width="80" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="FesthaltenPruefstelle_di" bpmnElement="FesthaltenPruefstelle">
-        <dc:Bounds x="440" y="240" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="GwFesthalten_di" bpmnElement="GwFesthalten" isMarkerVisible="true">
-        <dc:Bounds x="465" y="385" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Bewerten_di" bpmnElement="Bewerten">
-        <dc:Bounds x="570" y="370" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="GwStatus_di" bpmnElement="GwStatus" isMarkerVisible="true">
-        <dc:Bounds x="715" y="385" width="50" height="50" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="696" y="442" width="88" height="27" />
-        </bpmndi:BPMNLabel>
+        <dc:Bounds x="270" y="110" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Erklaeren_di" bpmnElement="Erklaeren">
-        <dc:Bounds x="690" y="110" width="100" height="80" />
+        <dc:Bounds x="530" y="110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Bewerten_di" bpmnElement="Bewerten">
+        <dc:Bounds x="410" y="250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwStatus_di" bpmnElement="GwStatus" isMarkerVisible="true">
+        <dc:Bounds x="555" y="265" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="536" y="322" width="88" height="40" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GwAbgleich_di" bpmnElement="GwAbgleich" isMarkerVisible="true">
-        <dc:Bounds x="835" y="385" width="50" height="50" />
+        <dc:Bounds x="675" y="265" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Abgleich_di" bpmnElement="Abgleich">
-        <dc:Bounds x="930" y="370" width="100" height="80" />
+        <dc:Bounds x="770" y="250" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_di" bpmnElement="End">
-        <dc:Bounds x="1082" y="392" width="36" height="36" />
+        <dc:Bounds x="922" y="272" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1060" y="435" width="80" height="27" />
+          <dc:Bounds x="900" y="315" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="F_Start_Festhalten_di" bpmnElement="F_Start_Festhalten">
-        <di:waypoint x="268" y="150" />
-        <di:waypoint x="310" y="150" />
+        <di:waypoint x="228" y="150" />
+        <di:waypoint x="270" y="150" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="F_Festhalten_Gw_di" bpmnElement="F_Festhalten_Gw">
-        <di:waypoint x="360" y="190" />
-        <di:waypoint x="360" y="410" />
-        <di:waypoint x="465" y="410" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="F_BFrist_Pruefstelle_di" bpmnElement="F_BFrist_Pruefstelle">
-        <di:waypoint x="390" y="208" />
-        <di:waypoint x="390" y="280" />
-        <di:waypoint x="440" y="280" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="F_Pruefstelle_Gw_di" bpmnElement="F_Pruefstelle_Gw">
-        <di:waypoint x="490" y="320" />
-        <di:waypoint x="490" y="385" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="F_Gw_Bewerten_di" bpmnElement="F_Gw_Bewerten">
-        <di:waypoint x="515" y="410" />
-        <di:waypoint x="570" y="410" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="F_Bewerten_GwStatus_di" bpmnElement="F_Bewerten_GwStatus">
-        <di:waypoint x="670" y="410" />
-        <di:waypoint x="715" y="410" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="F_abg_ok_di" bpmnElement="F_abg_ok">
-        <di:waypoint x="765" y="410" />
-        <di:waypoint x="835" y="410" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="793" y="392" width="13" height="14" />
-        </bpmndi:BPMNLabel>
+      <bpmndi:BPMNEdge id="F_Festhalten_Bewerten_di" bpmnElement="F_Festhalten_Bewerten">
+        <di:waypoint x="320" y="190" />
+        <di:waypoint x="320" y="290" />
+        <di:waypoint x="410" y="290" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_abg_abw_di" bpmnElement="F_abg_abw">
-        <di:waypoint x="740" y="385" />
-        <di:waypoint x="740" y="190" />
+        <di:waypoint x="580" y="265" />
+        <di:waypoint x="580" y="190" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="747" y="280" width="23" height="14" />
+          <dc:Bounds x="587" y="220" width="23" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_Erklaeren_GwAbgleich_di" bpmnElement="F_Erklaeren_GwAbgleich">
-        <di:waypoint x="790" y="150" />
-        <di:waypoint x="860" y="150" />
-        <di:waypoint x="860" y="385" />
+        <di:waypoint x="630" y="150" />
+        <di:waypoint x="700" y="150" />
+        <di:waypoint x="700" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Bewerten_GwStatus_di" bpmnElement="F_Bewerten_GwStatus">
+        <di:waypoint x="510" y="290" />
+        <di:waypoint x="555" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_abg_ok_di" bpmnElement="F_abg_ok">
+        <di:waypoint x="605" y="290" />
+        <di:waypoint x="675" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="633" y="272" width="13" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_GwAbgleich_Abgleich_di" bpmnElement="F_GwAbgleich_Abgleich">
-        <di:waypoint x="885" y="410" />
-        <di:waypoint x="930" y="410" />
+        <di:waypoint x="725" y="290" />
+        <di:waypoint x="770" y="290" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_Abgleich_End_di" bpmnElement="F_Abgleich_End">
-        <di:waypoint x="1030" y="410" />
-        <di:waypoint x="1082" y="410" />
+        <di:waypoint x="870" y="290" />
+        <di:waypoint x="922" y="290" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

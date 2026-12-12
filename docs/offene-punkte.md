@@ -166,6 +166,12 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
     Nachfassen nach der Klärung durch die Prüfstelle gibt es nicht mehr.
   - Entfernte Teilprozesse: `T1_GegenstelleKontaktieren`, `T1_AufAntwortWarten`;
     `T1_RueckmeldungAuswerten` heißt jetzt `T1_Einreichen` (Übermitteln bis Rückmeldung auswerten).
+  - `T1_ErgebnisAbgleichen`: Frist und Prüfstellen-Kopie an „Ergebnis festhalten“ entfernt
+    (Teamauftrag 1 verlangt sie nicht, Auffangnetz ist die Vorgangsfrist).
+  - **Offen:** Im Hauptprozess führt `ABWEICHUNG` zu `ERFOLGLOS_ABGESCHLOSSEN`, also auch eine erklärte
+    Teilerstattung. Gegen die Endzustände im Handbuch prüfen.
+  - **Offen:** Abschlussansicht mit erwartetem und tatsächlichem Ergebnis (Teamauftrag 1, Abschnitt 8)
+    fehlt; `Ergebnisabgleich` wird nur geschrieben, es gibt keinen GET-Endpunkt.
 - Zu entscheiden: Bleibt es bei diesem Grundsatz, und braucht Team 3 die Ereignisse 6 und 8 noch an
   Team 1? Wann wird die Kundenfreigabe über Team 2 wieder eingebaut?
 - Danach Eintrag im `entscheidungsprotokoll.md`.

@@ -6,7 +6,7 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.erstattung.dto;
 
-/** Erwartetes und tatsaechliches Ergebnis mit Abgleichstatus aus T1_ErgebnisAbgleich. */
+// Erwartetes und tatsaechliches Ergebnis mit Abgleichstatus aus T1_ErgebnisAbgleich
 public record AbgleichAnfrage(String erwartetesErgebnis, Long erwarteterBetragCent, String tatsaechlichesErgebnis, Long betragErstattetCent,
                               String abgleichStatus, String abweichungsText) {
 }
