@@ -6,7 +6,7 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.erstattung.dto;
 
-/** Versandstatus von Team 3 (VERSANDT oder FEHLGESCHLAGEN); ruecknahme = Ruecknahme statt Einreichung. */
-public record VersandAnfrage(String versandStatus, String nachrichtId, boolean ruecknahme) {
+// Versandstatus der Einreichung (VERSANDT, sobald der Kommunikationsauftrag an Team 3 in der Queue liegt)
+public record VersandAnfrage(String versandStatus, String nachrichtId) {
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

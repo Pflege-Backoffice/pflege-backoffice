@@ -18,6 +18,7 @@ import de.thi.pflegebackoffice.team1.erstattung.dto.EinreichungAntwort;
 import de.thi.pflegebackoffice.team1.erstattung.dto.FreigabeAnfrage;
 import de.thi.pflegebackoffice.team1.erstattung.dto.RueckmeldungAnfrage;
 import de.thi.pflegebackoffice.team1.erstattung.dto.VersandAnfrage;
+import de.thi.pflegebackoffice.team1.erstattung.dto.VersandStandAntwort;
 import de.thi.pflegebackoffice.team1.erstattung.model.Abgleichstatus;
 import de.thi.pflegebackoffice.team1.erstattung.model.Antworttyp;
 import de.thi.pflegebackoffice.team1.erstattung.model.Einreichung;
@@ -115,18 +116,13 @@ public class EinreichungService {
         }
     }
 
-    // "Versand protokollieren" (Schritt 9): Versandnachweis oder Fehlschlag von Team 3
+    // "Uebermittlung protokollieren" (Schritt 9): Versandnachweis, sobald der Auftrag an Team 3 raus ist
     @Transactional
     public void versand(String vorgangId, VersandAnfrage a) {
         Vorgang v = vorgang(vorgangId);
         Einreichung e = letzte(v);
         Versandstatus status = Versandstatus.valueOf(a.versandStatus());
         boolean versandt = status == Versandstatus.VERSANDT;
-        if (a.ruecknahme()) {
-            e.ruecknahmeStatus = status;
-            e.zurueckgenommenAm = versandt ? Instant.now() : null;
-            return;
-        }
         e.versandStatus = status;
         e.nachrichtId = a.nachrichtId();
         e.versandtAm = versandt ? Instant.now() : null;
@@ -136,6 +132,13 @@ public class EinreichungService {
         } else {
             v.naechsteAktion = "System: Vorgang an die Klaerungsstelle uebergeben";
         }
+    }
+
+    // "Kunde bricht ab": muss Team 3 eine Ruecknahme schicken?
+    @Transactional
+    public VersandStandAntwort versandStand(String vorgangId) {
+        Vorgang v = vorgang(vorgangId);
+        return new VersandStandAntwort(Einreichung.fuerVorgang(v).stream().anyMatch(e -> e.versandtAm != null));
     }
 
     // "Rueckmeldung festhalten" (Schritt 10)

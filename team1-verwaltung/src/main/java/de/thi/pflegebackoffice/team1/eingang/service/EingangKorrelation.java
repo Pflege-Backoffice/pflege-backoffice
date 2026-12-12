@@ -33,7 +33,7 @@ import java.util.Map;
  *   <li>RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) -> ebenso.</li>
  *   <li>UNTERLAGEN_NICHT_VORHANDEN (Kunde; auch ueber {@code POST /api/v1/team1/unterlagen-nicht-vorhanden}) -> Nachricht UnterlagenNichtVorhanden an die wartende
  *       Anforderung (ueber {@code dokumentId} oder {@code bezugVorgangId} in den Nutzdaten).</li>
- *   <li>FREIGABE_ERTEILT_ODER_VERWEIGERT (Team 2), NACHRICHT_VERSANDT, ANTWORT_EINGEGANGEN, FRIST_ABGELAUFEN (Team 3)
+ *   <li>FREIGABE_ERTEILT_ODER_VERWEIGERT (Team 2), ANTWORT_EINGEGANGEN (Team 3)
  *       -> Nachricht an den wartenden Erstattungsvorgang (ueber {@code vorgangId}).</li>
  * </ul>
  * Jedes verarbeitete Ereignis kommt ins Ereignisprotokoll; ein schon bekanntes wird uebersprungen.
@@ -64,13 +64,9 @@ public class EingangKorrelation {
             case UNTERLAGEN_NICHT_VORHANDEN -> unterlagenNichtVorhanden(e);
             case FREIGABE_ERTEILT_ODER_VERWEIGERT -> anVorgang(e, Team1Konstanten.NACHRICHT_FREIGABE_EINGEGANGEN,
                     Map.of("freigabe", pflicht(e, "freigabe"), "kommentar", textOderLeer(e, "kommentar")));
-            case NACHRICHT_VERSANDT -> anVorgang(e, Team1Konstanten.NACHRICHT_VERSANDSTATUS_EINGEGANGEN,
-                    Map.of("versandStatus", pflicht(e, "versandStatus"), "nachrichtId", textOderLeer(e, "nachrichtId")));
             case ANTWORT_EINGEGANGEN -> anVorgang(e, Team1Konstanten.NACHRICHT_ANTWORT_EINGEGANGEN,
                     Map.of("antwortTyp", pflicht(e, "antwortTyp"), "rueckfrageText", textOderLeer(e, "text"),
                             "nachfassAnzahl", zahl(e, "nachfassAnzahl")));
-            case FRIST_ABGELAUFEN -> anVorgang(e, Team1Konstanten.NACHRICHT_KEINE_ANTWORT,
-                    Map.of("nachfassAnzahl", zahl(e, "nachfassAnzahl")));
             default -> throw new IllegalArgumentException(e.ereignistyp() + " ist keine Nachricht an Team 1");
         }
         if (e.pflegehaushaltId() != null && !e.pflegehaushaltId().isBlank()) {

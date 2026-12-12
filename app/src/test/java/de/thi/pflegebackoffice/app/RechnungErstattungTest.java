@@ -24,9 +24,12 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import org.apache.camel.ConsumerTemplate;
 import org.cibseven.bpm.engine.HistoryService;
+import org.cibseven.bpm.engine.ManagementService;
 import org.cibseven.bpm.engine.RuntimeService;
 import org.cibseven.bpm.engine.TaskService;
+import org.cibseven.bpm.engine.runtime.Job;
 import org.cibseven.bpm.engine.task.Task;
 import org.junit.jupiter.api.Test;
 
@@ -40,6 +43,7 @@ import static io.restassured.RestAssured.given;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** T1_RechnungErstattung von der Rechnung bis zum Abschluss; Team 2 und 3 ueber den Simulations-Endpunkt. */
 @QuarkusTest
@@ -54,6 +58,12 @@ class RechnungErstattungTest {
     @Inject
     TaskService taskService;
 
+    @Inject
+    ManagementService managementService;
+
+    @Inject
+    ConsumerTemplate consumer;
+
     @Test
     void erstattungLaeuftBisZumErfolgreichenAbschluss() {
         String h = haushalt();
@@ -67,7 +77,9 @@ class RechnungErstattungTest {
 
         // Schritte 7-8: Happy Path, der Kunde gibt immer frei
 
-        // Schritt 9: Happy Path, simulierte Uebermittlung wird direkt protokolliert
+        // Schritt 9: Kommunikationsauftrag an Team 3, danach ist die Einreichung protokolliert
+        String auftrag = nachrichtFuer("team1_Kommunikationsauftrag_team3", vorgangId);
+        assertTrue(auftrag.contains("\"auftrag\":\"einreichung\""), auftrag);
         // Schritt 10: Team 3 meldet die Antwort
         wartetAuf("AntwortEingegangen", vorgangId);
         simulieren("ANTWORT_EINGEGANGEN", h, vorgangId, Map.of("antwortTyp", "BESTAETIGUNG", "text", "Erstattung bewilligt"));
@@ -87,6 +99,59 @@ class RechnungErstattungTest {
             assertEquals(1, e.anlagen.size());
             assertEquals(1, Rueckmeldung.fuerEinreichung(e).size());
             assertEquals(Abgleichstatus.ENTSPRICHT, Ergebnisabgleich.fuerVorgang(v).orElseThrow().abgleichStatus);
+        });
+    }
+
+    @Test
+    void abgelaufeneAntwortfristGehtZurPruefstelle() {
+        String h = haushalt();
+        String pi = starten(h, rechnung(h));
+        String vorgangId = (String) await("Vorgang eroeffnet").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
+                .until(() -> runtimeService.getVariable(pi, "vorgangId"), v -> v != null);
+        aufgabeErledigen(vorgangId, "Ziel", Map.of("leistungsart", "pflegehilfsmittel", "erwartetesErgebnis", "erstattung",
+                "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
+        nachrichtFuer("team1_Kommunikationsauftrag_team3", vorgangId);
+
+        // Antwortfrist laeuft ab -> Timer-Randereignis an "Antwort von Team 3 abwarten"
+        Job timer = await("Antwortfrist").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
+                .until(() -> managementService.createJobQuery().timers().activityId("BndKeineAntwort")
+                        .processInstanceId(einreichenInstanz(vorgangId)).singleResult(), j -> j != null);
+        managementService.executeJob(timer.getId());
+        aufgabeErledigen(vorgangId, "Klaerung", Map.of("klaerungErgebnis", "uebergeben"));
+
+        await("Vorgang geschlossen").atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
+                .until(() -> historyService.createHistoricProcessInstanceQuery().processInstanceId(pi).finished().count() == 1);
+        QuarkusTransaction.requiringNew().run(() -> {
+            Vorgang v = Vorgang.findeMitKennung(vorgangId).orElseThrow();
+            assertEquals(Vorgangszustand.UEBERGEBEN, v.zustand);
+            assertEquals("KEINE_ANTWORT_DER_GEGENSTELLE", v.abschlussgrund);
+            Rueckmeldung r = Rueckmeldung.fuerEinreichung(Einreichung.fuerVorgang(v).get(0)).get(0);
+            assertEquals("KEINE_ANTWORT", r.antwortTyp.name());
+        });
+    }
+
+    @Test
+    void abbruchNachDemVersandSchicktRuecknahmeAnTeam3() {
+        String h = haushalt();
+        String pi = starten(h, rechnung(h));
+        String vorgangId = (String) await("Vorgang eroeffnet").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
+                .until(() -> runtimeService.getVariable(pi, "vorgangId"), v -> v != null);
+        aufgabeErledigen(vorgangId, "Ziel", Map.of("leistungsart", "pflegehilfsmittel", "erwartetesErgebnis", "erstattung",
+                "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
+        nachrichtFuer("team1_Kommunikationsauftrag_team3", vorgangId);
+        wartetAuf("AntwortEingegangen", vorgangId);
+
+        // Kunde bricht ab, waehrend die Phase auf die Antwort wartet
+        runtimeService.createMessageCorrelation("VorgangAbbrechen").processInstanceId(pi).correlate();
+
+        String ruecknahme = nachrichtFuer("team1_Kommunikationsauftrag_team3", vorgangId);
+        assertTrue(ruecknahme.contains("\"auftrag\":\"ruecknahme\""), ruecknahme);
+        await("Vorgang geschlossen").atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
+                .until(() -> historyService.createHistoricProcessInstanceQuery().processInstanceId(pi).finished().count() == 1);
+        QuarkusTransaction.requiringNew().run(() -> {
+            Vorgang v = Vorgang.findeMitKennung(vorgangId).orElseThrow();
+            assertEquals(Vorgangszustand.ABGEBROCHEN, v.zustand);
+            assertEquals("KUNDE_BRICHT_AB", v.abschlussgrund);
         });
     }
 
@@ -117,6 +182,19 @@ class RechnungErstattungTest {
                         "vorgangId", vorgangId, "schemaVersion", "1.0", "nutzdaten", nutzdaten))
                 .when().post("/api/v1/team1/simulation/ereignisse")
                 .then().statusCode(202);
+    }
+
+    private String einreichenInstanz(String vorgangId) {
+        var pi = runtimeService.createProcessInstanceQuery().processDefinitionKey("T1_Einreichen")
+                .variableValueEquals("vorgangId", vorgangId).singleResult();
+        return pi == null ? "-" : pi.getId();
+    }
+
+    private String nachrichtFuer(String queue, String vorgangId) {
+        String body = consumer.receiveBody("activemq:queue:" + queue + "?selector=vorgangId='" + vorgangId + "'",
+                Duration.ofSeconds(30).toMillis(), String.class);
+        assertNotNull(body, "keine Nachricht fuer " + vorgangId + " in " + queue);
+        return body;
     }
 
     private static String rechnung(String haushalt) {

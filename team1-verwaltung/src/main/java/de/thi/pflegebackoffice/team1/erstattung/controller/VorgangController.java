@@ -14,6 +14,7 @@ import de.thi.pflegebackoffice.team1.erstattung.dto.EroeffnenAnfrage;
 import de.thi.pflegebackoffice.team1.erstattung.dto.FreigabeAnfrage;
 import de.thi.pflegebackoffice.team1.erstattung.dto.RueckmeldungAnfrage;
 import de.thi.pflegebackoffice.team1.erstattung.dto.VersandAnfrage;
+import de.thi.pflegebackoffice.team1.erstattung.dto.VersandStandAntwort;
 import de.thi.pflegebackoffice.team1.erstattung.service.EinreichungService;
 import de.thi.pflegebackoffice.team1.erstattung.dto.NachweisPruefenAnfrage;
 import de.thi.pflegebackoffice.team1.erstattung.dto.NachweisPruefenAntwort;
@@ -25,6 +26,7 @@ import de.thi.pflegebackoffice.team1.erstattung.dto.SchliessenAnfrage;
 import de.thi.pflegebackoffice.team1.erstattung.service.VorgangService;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
@@ -80,10 +82,17 @@ public class VorgangController {
 
     @PUT
     @Path("/{vorgangId}/einreichung/versand")
-    @Operation(summary = "Versand protokollieren: Versandstatus von Team 3 (Einreichung oder Ruecknahme)")
+    @Operation(summary = "Uebermittlung protokollieren: Einreichung ist an Team 3 raus")
     public Erledigt versand(@PathParam("vorgangId") String vorgangId, VersandAnfrage anfrage) {
         einreichung.versand(vorgangId, anfrage);
         return Erledigt.JA;
+    }
+
+    @GET
+    @Path("/{vorgangId}/einreichung/versand")
+    @Operation(summary = "Versandstand: ist schon eine Einreichung an Team 3 raus (fuer die Ruecknahme beim Abbruch)")
+    public VersandStandAntwort versandStand(@PathParam("vorgangId") String vorgangId) {
+        return einreichung.versandStand(vorgangId);
     }
 
     @POST

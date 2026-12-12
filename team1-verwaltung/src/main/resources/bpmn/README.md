@@ -20,9 +20,7 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_NachweisePruefen` | Ziel und Gegenstelle festlegen, Nachweisbedarf (DMN), Nachweis in der Akte prüfen, fehlenden anfordern |
 | `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung, Änderungswunsch umsetzen |
 | `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern, auf Antwort oder Frist warten, Freigabe festhalten. **Derzeit nicht aufgerufen (Happy Path):** `T1_EinreichungFreigeben` hält direkt `freigegeben` fest |
-| `T1_GegenstelleKontaktieren` | Kommunikationsauftrag an Team 3, Versandstatus abwarten und protokollieren **Für die Einreichung derzeit nicht aufgerufen (Happy Path):** `T1_RechnungErstattung` protokolliert die simulierte Übermittlung direkt; nur die Rücknahme nutzt es noch |
-| `T1_RueckmeldungAuswerten` | Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
-| `T1_AufAntwortWarten` | Auf Antwort oder „keine Antwort“ von Team 3 warten, Rückmeldung festhalten |
+| `T1_Einreichen` | Einreichung an Team 3 übermitteln und protokollieren, auf Team 3s Antwort warten (Empfangsaufgabe, Timer-Randereignis „Antwortfrist abgelaufen“ → Prüfstelle), Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
 | `T1_ErgebnisAbgleichen` | Ergebnis festhalten (nach Frist: Prüfstelle), abgleichen (DMN), Abweichung erklären |
 | `T1_Nachweisbedarf.dmn` | Leistungsart → Nachweis nötig, Bezeichnung, Zweck (Projektannahmen) |
 | `T1_ErgebnisAbgleich.dmn` | Erwartetes und tatsächliches Ergebnis → Abgleichstatus |
@@ -63,8 +61,9 @@ die Engine wiederholt ihn (`failedJobRetryTimeCycle`) und legt danach einen Vorf
 | Nachweis in der Akte prüfen (Nachweise) | `POST …/vorgaenge/{vorgangId}/nachweis-pruefen` |
 | Einreichung vorbereiten (Freigeben) | `POST …/vorgaenge/{vorgangId}/einreichungen` |
 | Freigabe festhalten (Kundenentscheidung) | `PUT …/vorgaenge/{vorgangId}/einreichung/freigabe` |
-| Versand protokollieren (Kontaktieren) | `PUT …/vorgaenge/{vorgangId}/einreichung/versand` |
-| Rückmeldung festhalten (Auf Antwort warten) | `POST …/vorgaenge/{vorgangId}/rueckmeldungen` |
+| Übermittlung protokollieren (Einreichung übermitteln) | `PUT …/vorgaenge/{vorgangId}/einreichung/versand` |
+| Versandstand für die Rücknahme abfragen (Erstattung, Kunde bricht ab) | `GET …/vorgaenge/{vorgangId}/einreichung/versand` |
+| Rückmeldung festhalten (Einreichen) | `POST …/vorgaenge/{vorgangId}/rueckmeldungen` |
 | Abgleich festhalten (Ergebnis abgleichen) | `PUT …/vorgaenge/{vorgangId}/ergebnisabgleich` |
 | Anforderung erzeugen (liefert auch die endgültige Frist) / erfüllt / nicht beschaffbar | `POST …/akte/anforderungen`, `PUT …/akte/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
 
@@ -79,7 +78,7 @@ von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
 | Vorgang eröffnet an alle Teams melden (Erstattung) | `team1_VorgangEroeffnetGemeldet` |
 | Abschlussinformation an alle Teams (Schließen) | `team1_VorgangGeschlossen` |
 | Kundenentscheidung anfordern (Kundenentscheidung) → Team 2 | `team1_KundenentscheidungAnfordern` |
-| Kommunikationsauftrag: Einreichung, Rücknahme, erneutes Nachfassen (Kontaktieren, Auf Antwort warten) → Team 3 | `team1_Kommunikationsauftrag` |
+| Kommunikationsauftrag: Einreichung (Einreichen), Rücknahme (Erstattung) → Team 3, Frist und Nachfassen übernimmt Team 3; sobald die Nachricht raus ist, ist sie für Team 1 erledigt | `team1_Kommunikationsauftrag` |
 | Endereignis „Rechnung zur Erstattung übergeben“ | `team1_NeueRechnungZugeordnet` |
 | Erkennung beauftragen (Erkennen) | `team1.erkennungsauftrag` (Fall 3, Antwort über `team1.erkennungsergebnis`, siehe unten) |
 
@@ -121,13 +120,33 @@ Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Ac
   | Ereignis | Nutzdaten | Nachricht im Modell |
   |---|---|---|
   | `FREIGABE_ERTEILT_ODER_VERWEIGERT` (Team 2) | `freigabe` (freigegeben, aenderung, abgelehnt, nicht_berechtigt), `kommentar` | `FreigabeEingegangen` |
-  | `NACHRICHT_VERSANDT` (Team 3) | `versandStatus` (VERSANDT, FEHLGESCHLAGEN), `nachrichtId` | `VersandstatusEingegangen` |
   | `ANTWORT_EINGEGANGEN` (Team 3) | `antwortTyp` (BESTAETIGUNG, TEILRESULTAT, ABLEHNUNG, RUECKFRAGE, NACHFORDERUNG), `text`, `nachfassAnzahl` | `AntwortEingegangen` |
-  | `FRIST_ABGELAUFEN` (Team 3, keine Antwort trotz Nachfassen) | `nachfassAnzahl` | `KeineAntwortGemeldet` |
 
   **Simulation (Integrationspaket 7.5):** Solange Team 2 und 3 nicht liefern, spielt
   `POST /api/v1/team1/simulation/ereignisse` diese Ereignisse von Hand in `team1.eingang` ein. Die Modelle
   bleiben beim Austausch unverändert. Erst simulieren, wenn der Prozess auf die Nachricht wartet.
+
+  **Happy Path (vorläufig, OP-013):**
+  - *Kundenentscheidung:* wird nicht bei Team 2 angefordert. `T1_EinreichungFreigeben` hält direkt
+    `freigegeben` fest (`T1_Kundenentscheidung` bleibt deployt, wird aber nicht aufgerufen).
+  - *Einreichung:* `T1_Einreichen` legt den Kommunikationsauftrag in die Queue an Team 3 und
+    protokolliert danach `VERSANDT`. Auf einen Versandstatus von Team 3 wird nicht gewartet.
+  - *Antwort der Kasse:* wird nicht automatisch erzeugt. Der Vorgang wartet in „Antwort von Team 3
+    abwarten“ (Empfangsaufgabe), bis die Antwort eingespielt wird:
+
+    ```json
+    POST /api/v1/team1/simulation/ereignisse
+    {
+      "ereignisId": "EV-123", "ereignistyp": "ANTWORT_EINGEGANGEN",
+      "zeitpunkt": "2026-12-12T12:00:00Z", "quelle": "simulation",
+      "pflegehaushaltId": "PH-0001", "vorgangId": "<vorgangId>", "schemaVersion": "1.0",
+      "nutzdaten": { "antwortTyp": "BESTAETIGUNG", "text": "Erstattung bewilligt" }
+    }
+    ```
+  - *Keine Antwort:* Frist und Nachfassen bei der Kasse übernimmt Team 3. Team 1 hat nur einen eigenen
+    Timer an der Empfangsaufgabe (`pflege.team1.vorgaben.antwort-frist`, Standard `P7D`). Läuft er ab,
+    wird `KEINE_ANTWORT` festgehalten und an die Prüfstelle eskaliert (Teamauftrag 1, 4.1 und
+    Abschnitt 5). Im Happy Path greift er nicht.
 
 Posteingang: Das Backoffice legt einen Scan als XML-Datei (Ereignis `DOKUMENT_EINGEGANGEN`) in
 `pflege.team1.posteingang.verzeichnis`; Camel wandelt sie in JSON und legt sie in `team1.eingang`.

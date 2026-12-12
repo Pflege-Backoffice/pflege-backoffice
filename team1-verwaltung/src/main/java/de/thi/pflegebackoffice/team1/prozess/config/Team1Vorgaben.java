@@ -3,6 +3,7 @@
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt, Fristen der Vorgangsmodelle
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – maxKlaerungsRunden entfernt (kein erneutes Nachfassen nach der Klaerung)
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.prozess.config;
@@ -52,7 +53,7 @@ public class Team1Vorgaben {
     @ConfigProperty(name = "pflege.team1.vorgaben.vorgang-frist", defaultValue = "P90D")
     String vorgangFrist;
 
-    /** T1_NachweisePruefen, T1_RueckmeldungAuswerten: Frist fuer angeforderte Unterlagen. */
+    /** T1_NachweisePruefen, T1_Einreichen: Frist fuer angeforderte Unterlagen. */
     @ConfigProperty(name = "pflege.team1.vorgaben.nachweis-frist", defaultValue = "P3D")
     String nachweisFrist;
 
@@ -60,7 +61,7 @@ public class Team1Vorgaben {
     @ConfigProperty(name = "pflege.team1.vorgaben.freigabe-frist", defaultValue = "P7D")
     String freigabeFrist;
 
-    /** T1_AufAntwortWarten: Frist fuer die Antwort der Gegenstelle. */
+    /** T1_Einreichen: Antwortfrist im Kommunikationsauftrag an Team 3 und Timer an "Antwort von Team 3 abwarten". */
     @ConfigProperty(name = "pflege.team1.vorgaben.antwort-frist", defaultValue = "P7D")
     String antwortFrist;
 
@@ -68,11 +69,11 @@ public class Team1Vorgaben {
     @ConfigProperty(name = "pflege.team1.vorgaben.ergebnis-frist", defaultValue = "P7D")
     String ergebnisFrist;
 
-    /** T1_AufAntwortWarten: so oft wird bei der Gegenstelle nachgefasst. */
+    /** Kommunikationsauftrag an Team 3 (T1_Einreichen): so oft fasst Team 3 bei der Gegenstelle nach. */
     @ConfigProperty(name = "pflege.team1.vorgaben.max-nachfassen", defaultValue = "2")
     int maxNachfassen;
 
-    /** T1_RueckmeldungAuswerten: Rueckfrage-Runden je Vorgang. */
+    /** T1_Einreichen: Rueckfrage-Runden je Vorgang. */
     @ConfigProperty(name = "pflege.team1.vorgaben.max-rueckfragen", defaultValue = "2")
     int maxRueckfragen;
 
@@ -83,10 +84,6 @@ public class Team1Vorgaben {
     /** T1_NachweisePruefen: so oft wird ein Nachweis angefordert. */
     @ConfigProperty(name = "pflege.team1.vorgaben.max-nachweis-anforderungen", defaultValue = "2")
     int maxNachweisAnforderungen;
-
-    /** T1_RueckmeldungAuswerten: Klaerungsrunden der Pruefstelle je Vorgang. */
-    @ConfigProperty(name = "pflege.team1.vorgaben.max-klaerungs-runden", defaultValue = "2")
-    int maxKlaerungsRunden;
 
     public String getEingangFrist() {
         return eingangFrist;
@@ -150,10 +147,6 @@ public class Team1Vorgaben {
 
     public int getMaxNachweisAnforderungen() {
         return maxNachweisAnforderungen;
-    }
-
-    public int getMaxKlaerungsRunden() {
-        return maxKlaerungsRunden;
     }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

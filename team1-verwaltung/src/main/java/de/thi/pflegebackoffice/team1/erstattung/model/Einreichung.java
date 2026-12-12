@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude, Anthropic)
  * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @Jackson085 (KI-generiert, Claude Code) – ruecknahmeStatus/zurueckgenommenAm entfernt: Ruecknahme ist nur noch eine Nachricht an Team 3
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.erstattung.model;
@@ -121,15 +122,6 @@ public class Einreichung extends AkteEntitaet {
     /** = Versandnachweis */
     // EIGENER CODE START (@Johannes-01)
     public Instant versandtAm;
-    // EIGENER CODE ENDE (@Johannes-01)
-
-    /** Ruecknahme, wenn die Kundin/der Kunde nach dem Versand abbricht; null = keine Ruecknahme */
-    @Enumerated(EnumType.STRING)
-    @Column(length = 20)
-    // EIGENER CODE START (@Johannes-01)
-    public Versandstatus ruecknahmeStatus;
-
-    public Instant zurueckgenommenAm;
     // EIGENER CODE ENDE (@Johannes-01)
 
     public static List<Einreichung> fuerVorgang(Vorgang vorgang) {

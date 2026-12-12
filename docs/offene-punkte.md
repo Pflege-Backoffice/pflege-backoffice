@@ -2,6 +2,7 @@
   Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
   Verantwortlich: @Johannes-01
   Hauptautor: KI-generiert (Claude Code, Anthropic)
+  Geaendert: @Jackson085 (KI-generiert, Claude Code) – OP-013 Happy Path Einreichung
   KI-GENERIERT START (Claude Code, Anthropic)
 -->
 # Offene Punkte
@@ -146,4 +147,27 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
 - Verwandt: Die Prozessbausteine von Team 2/3 bleiben direkte Aufrufe statt Ereignisse, siehe
   [Geschäftsmodell, Abschnitt 10](geschaeftsmodell.md#10-bewusst-noch-nicht-enthalten).
 - **Betroffene Teams:** alle
+
+## OP-013: Happy Path der Einreichung und Kommunikation mit Team 2/3
+
+- Stand Team 1 (2026-12-12, vorläufig für den Happy Path, noch nicht mit Johannes, Hendran und
+  Team 2/3 abgestimmt):
+  - **Kundenfreigabe:** gilt immer als erteilt. `T1_EinreichungFreigeben` hält `freigegeben` per REST
+    fest; die Anforderung an Team 2 (`T1_Kundenentscheidung`, Ereignis 4/5) wird nicht aufgerufen.
+    Ablehnung und Änderungswunsch sind im Modell, werden aber nicht erreicht.
+  - **Grundsatz Kommunikation:** Team 1 spricht mit anderen Teams nur über Nachrichten. Sobald eine
+    Nachricht in der Queue liegt, ist sie für Team 1 erledigt. Das gilt für die Einreichung und für
+    die Rücknahme an Team 3 (Kommunikationsauftrag, `auftrag` = `einreichung` | `ruecknahme`).
+  - **`NACHRICHT_VERSANDT` (IP 6.4, Nr. 6) und `FRIST_ABGELAUFEN` (Nr. 8)** nimmt Team 1 nicht mehr an.
+    Team 1 protokolliert den Versand selbst und hat einen eigenen Timer (`antwortFrist`). Schickt
+    Team 3 diese Ereignisse, landen sie in `team1.eingang.fehler`.
+  - **Antwort:** Team 1 wartet nur auf `ANTWORT_EINGEGANGEN`. Frist und Nachfassen bei der Gegenstelle
+    sind Sache von Team 3 (Kommunikationsauftrag mit `antwortFrist` und `maxNachfassen`). Ein erneutes
+    Nachfassen nach der Klärung durch die Prüfstelle gibt es nicht mehr.
+  - Entfernte Teilprozesse: `T1_GegenstelleKontaktieren`, `T1_AufAntwortWarten`;
+    `T1_RueckmeldungAuswerten` heißt jetzt `T1_Einreichen` (Übermitteln bis Rückmeldung auswerten).
+- Zu entscheiden: Bleibt es bei diesem Grundsatz, und braucht Team 3 die Ereignisse 6 und 8 noch an
+  Team 1? Wann wird die Kundenfreigabe über Team 2 wieder eingebaut?
+- Danach Eintrag im `entscheidungsprotokoll.md`.
+- **Betroffene Teams:** Team 2, Team 3
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

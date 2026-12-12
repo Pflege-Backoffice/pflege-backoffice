@@ -39,7 +39,7 @@ import java.util.Set;
 public class SimulationController {
 
     private static final Set<Ereignistyp> ERLAUBT = Set.of(Ereignistyp.FREIGABE_ERTEILT_ODER_VERWEIGERT,
-            Ereignistyp.NACHRICHT_VERSANDT, Ereignistyp.ANTWORT_EINGEGANGEN, Ereignistyp.FRIST_ABGELAUFEN);
+            Ereignistyp.ANTWORT_EINGEGANGEN);
 
     @Inject
     EreignisVersand versand;
@@ -47,8 +47,8 @@ public class SimulationController {
     @POST
     @Path("/ereignisse")
     @Operation(summary = "SIMULATION: Antwort von Team 2 oder Team 3 einspielen",
-            description = "FREIGABE_ERTEILT_ODER_VERWEIGERT {freigabe, kommentar}; NACHRICHT_VERSANDT {versandStatus, nachrichtId}; "
-                    + "ANTWORT_EINGEGANGEN {antwortTyp, text, nachfassAnzahl}; FRIST_ABGELAUFEN {nachfassAnzahl}. Korrelation ueber vorgangId.")
+            description = "FREIGABE_ERTEILT_ODER_VERWEIGERT {freigabe, kommentar}; "
+                    + "ANTWORT_EINGEGANGEN {antwortTyp, text, nachfassAnzahl}. Korrelation ueber vorgangId.")
     public Response einspielen(@Valid @NotNull Ereignis<Map<String, Object>> ereignis) {
         if (!ERLAUBT.contains(ereignis.ereignistyp())) {
             throw new FachlicherFehler(400, "falscher-ereignistyp", "Falscher Ereignistyp", "Erlaubt: " + ERLAUBT + ".");
