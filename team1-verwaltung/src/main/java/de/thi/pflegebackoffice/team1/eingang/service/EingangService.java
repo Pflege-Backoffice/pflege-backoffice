@@ -27,7 +27,7 @@ import java.util.Map;
 
 /**
  * Nachrichten aus T1_Dokumenteingang an andere Prozesse und Teams: Ereignis DOKUMENTENZUORDNUNG_GEMELDET
- * bauen und den Vorgang Rechnung erstatten starten (immer {@code correlateWithResult}, E-008).
+ * bauen und den Vorgang Rechnung erstatten starten (immer {@code correlateWithResult}).
  */
 @ApplicationScoped
 public class EingangService {
@@ -41,10 +41,8 @@ public class EingangService {
     RuntimeService runtimeService;
 
     /**
-     * Datentransformation fuer die Route der Sendeaufgabe "Dokumentenzuordnung melden": Fachnachricht aus
-     * dem Modell (dokumentId, abschlussgrund, herkunft, pflegehaushaltId, bezugVorgangId,
-     * bestehenderVorgangId) -> gemeinsames Ereignis DOKUMENTENZUORDNUNG_GEMELDET. Das Eingangsergebnis
-     * folgt aus dem Abschlussgrund. Liest und schreibt die Akte nicht.
+     * Sendeaufgabe "Dokumentenzuordnung melden": macht aus der Fachnachricht des Modells das gemeinsame
+     * Ereignis DOKUMENTENZUORDNUNG_GEMELDET. Das Eingangsergebnis folgt aus dem Abschlussgrund.
      */
     public Ereignis<DokumentenzuordnungGemeldet> zuordnungAlsEreignis(Map<String, Object> nachricht) {
         String dokumentId = text(nachricht, "dokumentId");

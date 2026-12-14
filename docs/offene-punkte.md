@@ -57,12 +57,15 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
 - GitHub-Konten bzw. Teams in `.github/CODEOWNERS` eintragen (Team 1: @Johannes-01 eingetragen; Team 2, Team 3 und Integrationskreis noch auskommentiert).
 - In GitHub: Branch-Schutz für `main` (Pull Request + grüner Build + 1 Review).
 
-## OP-005: Technische Einschränkungen des Hello-Beispiels
+## OP-005: Technische Einschränkungen des Hello-Beispiels – **erledigt** (Hello-Prozess entfernt, E-009)
+
+Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
+
 
 - **Wettlauf beim Senden:** Die Sendeaufgabe legt die JMS-Nachricht noch innerhalb der
   Start-Transaktion auf die Queue. Antwortet ein Backend extrem schnell (bevor der Prozess am
   Ereignis-Gateway gespeichert ist), schlägt die Korrelation fehl und die Antwort landet in
-  `hello.antwort.fehler`. Für echte Prozesse: Sendeaufgabe mit `camunda:asyncAfter` o. Ä. absichern
+  der Fehler-Queue. Für echte Prozesse: Sendeaufgabe mit `camunda:asyncAfter` o. Ä. absichern
   oder Nachricht erst nach dem Commit senden.
 - **Esper-Zustand nur im Speicher:** Nach einem Neustart vergisst Esper laufende Zeitfenster; diese
   Prozesse warten dann ohne Zeitüberwachung. Für echte Fristen eher BPMN-Timer verwenden und Esper
@@ -77,13 +80,12 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
   das erste Exemplar unlesbar war), behält sie die `dokumentId` und ersetzt die Datei.
 - Siehe `geschaeftsmodell.md`, Abschnitt 6. **Betroffene Teams:** alle
 
-## OP-007: `Umschlag` durch `Ereignis` (IP 6.5) ablösen
+## OP-007: `Umschlag` durch `Ereignis` (IP 6.5) ablösen – **erledigt** (E-009)
 
 - `Ereignis<T>` liegt in `shared`; `Umschlag` ist bereits als veraltet (`@Deprecated`) markiert,
   funktioniert aber weiter.
 - Zu entscheiden: Ist die Ablösung für alle Teams in Ordnung?
-- Den Hello-Prozess, der `Umschlag` als Einziger nutzt, löschen wir vermutlich später ganz; ein
-  Umbau auf `Ereignis` ist daher nicht geplant.
+- Erledigt: `Umschlag` wurde zusammen mit dem Hello-Prozess, seinem einzigen Nutzer, entfernt.
 - **Betroffene Teams:** alle
 
 ## OP-008: Zusätzlicher Ereignistyp `VORGANGSSTAND_GEAENDERT`

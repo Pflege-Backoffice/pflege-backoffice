@@ -24,6 +24,21 @@ alten ersetzt).
 
 ---
 
+### E-009: Hello-Prozess und `Umschlag` entfernt
+
+- **Datum:** 2026-12-14
+- **Entscheidung:** Das Beispielmodul `hello-process` wird gelöscht, samt `HelloProzessTest`,
+  Postman-Collection, Beispiel-XML und Konfiguration. `Umschlag` (nur vom Hello-Prozess genutzt)
+  entfällt ebenfalls; gemeinsames Nachrichtenformat ist `Ereignis` (OP-007). Das Modul `cep-esper`
+  bleibt bestehen.
+- **Begründung:** Team 1 zeigt die Pflichtpunkte inzwischen mit echter Fachlogik (Zuordnung in
+  `architektur.md`); der Hello-Prozess folgte E-008 nicht mehr (Java-Delegates) und sollte laut
+  OP-007 ohnehin gelöscht statt umgebaut werden.
+- **Betroffene Teams:** alle (Vorlage für Team 2/3 ist jetzt `team1-verwaltung`)
+- **Offene Folgen:** Pflichtpunkt 7 (Esper) nutzt derzeit kein Prozess; `cep-esper` ist vorhanden.
+
+---
+
 ### E-008: Service-Tasks rufen REST, Sendeaufgaben legen in Queues, Ausdrücke mit Methodenaufrufen erlaubt (ersetzt E-006)
 
 - **Datum:** 2026-12-09

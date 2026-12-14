@@ -10,7 +10,7 @@ package de.thi.pflegebackoffice.team1.einreichung.model;
 
 import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 
-/** Entscheidung der Kundin/des Kunden ueber eine Einreichung. Werte liefert Team 2 – bitte bestaetigen (OP-009). */
+/** Entscheidung der Kundin/des Kunden ueber eine Einreichung. Werte liefert Team 2. */
 // EIGENER CODE START (@Johannes-01)
 public enum Freigabeergebnis implements BpmnWert {
     FREIGEGEBEN("freigegeben"),

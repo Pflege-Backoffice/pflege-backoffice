@@ -24,11 +24,10 @@ import org.cibseven.bpm.engine.DecisionService;
 import org.cibseven.bpm.engine.variable.Variables;
 
 /**
- * Integration der Sendeaufgaben (Vorlesung 07, Fall 2 "keine Rueckantwort"): Die Sendeaufgabe legt ihre
- * Nachricht als JSON in die Queue {@code team1_<Nachricht>}. Die Routen hier lesen die Queue und ermitteln
- * die Empfaenger aus der Routing-Tabelle T1_Nachrichtenrouting (DMN), eine Queue je Tripel Sender,
- * Nachricht, Empfaenger (Recipient List). Die Team-1-Empfaenger liegen in {@code eingang/camel/ZustellungRouten},
- * die Queues fuer Team 2 und 3 lesen diese Teams selbst.
+ * Verteilt die Nachrichten der Sendeaufgaben (Vorlesung 07, Fall 2 "keine Rueckantwort"): Die Sendeaufgabe
+ * legt ihre Nachricht als JSON in die Queue {@code team1_<Nachricht>}, die Empfaenger-Queues (eine je Sender,
+ * Nachricht, Empfaenger) liefert die Routing-Tabelle T1_Nachrichtenrouting. Team-1-Empfaenger bedient
+ * {@code eingang/camel/ZustellungRouten}, die Queues fuer Team 2 und 3 lesen diese Teams selbst.
  */
 @ApplicationScoped
 public class AusgangRouten extends RouteBuilder {
@@ -64,7 +63,7 @@ public class AusgangRouten extends RouteBuilder {
                     .setHeader("dokumentId", simple("${body[dokumentId]}"))
                     .setHeader("vorgangId", simple("${body[vorgangId]}"));
             if (nachricht.equals(Team1Konstanten.AUSGANG_DOKUMENTENZUORDNUNG)) {
-                // Datentransformation: Fachnachricht aus dem Modell -> gemeinsames Ereignisformat (OP-011)
+                // Datentransformation: Fachnachricht aus dem Modell -> gemeinsames Ereignisformat
                 route.bean(eingangDienst, "zuordnungAlsEreignis");
             }
             if (nachricht.equals(Team1Konstanten.AUSGANG_VORGANG_EROEFFNET)) {

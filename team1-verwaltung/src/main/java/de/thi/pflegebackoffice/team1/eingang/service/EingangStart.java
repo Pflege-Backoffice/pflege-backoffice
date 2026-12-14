@@ -22,13 +22,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Nimmt ein eingegangenes Dokument an und startet dafuer einen Dokumenteingang (T1_Dokumenteingang).
+ * Startet fuer ein eingegangenes Dokument den Dokumenteingang, genau einen je dokumentId (Business Key).
  * Ein Vorgang entsteht erst, wenn der Eingang eine neue Rechnung zuordnet (Geschaeftsmodell 5.2).
- * Business Key der Eingangsinstanz ist die dokumentId: ein Eingang je Dokument.
- * <p>
- * Wartet der Eingang dieses Dokuments gerade auf eine neue Kopie ("Erneute Bereitstellung anfordern"),
- * ist das Dokument genau diese Kopie: Sie behaelt die Dokumentnummer (E-T1-018) und setzt die wartende
- * Anforderung fort, statt einen zweiten Eingang zu starten.
+ * Wartet der Eingang auf eine neue Kopie ("Erneute Bereitstellung anfordern"), ist das Dokument diese
+ * Kopie: Sie behaelt die Dokumentnummer und setzt die Anforderung fort.
  */
 @ApplicationScoped
 public class EingangStart {

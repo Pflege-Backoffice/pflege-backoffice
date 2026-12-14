@@ -11,7 +11,7 @@ package de.thi.pflegebackoffice.team1.einreichung.model;
 import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 
 // KI-GENERIERT START (Claude, Anthropic)
-/** Art der Antwort der Gegenstelle. Werte liefert Team 3 – bitte bestaetigen (OP-009). */
+/** Art der Antwort der Gegenstelle. Werte liefert Team 3. */
 // KI-GENERIERT ENDE (Claude, Anthropic)
 public enum Antworttyp implements BpmnWert {
     BESTAETIGUNG,

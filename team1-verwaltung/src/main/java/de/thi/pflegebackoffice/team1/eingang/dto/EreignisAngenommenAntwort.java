@@ -8,11 +8,10 @@
 package de.thi.pflegebackoffice.team1.eingang.dto;
 
 /**
- * Antwort auf ein angenommenes Ereignis (HTTP 202): Es liegt in der Queue {@code team1.eingang}, Camel
- * verarbeitet es asynchron. Den Stand des Dokuments verfolgt der Aufrufer ueber die {@code dokumentId}.
+ * Antwort auf ein angenommenes Ereignis (HTTP 202); verarbeitet wird es asynchron ueber die Queue
+ * team1.eingang. Den Stand verfolgt der Aufrufer ueber die dokumentId.
  *
- * @param ereignisId Kennung des Ereignisses (Grundlage der Dublettenerkennung)
- * @param dokumentId betroffenes Dokument, falls angegeben
+ * @param ereignisId Grundlage der Erkennung doppelt zugestellter Ereignisse
  */
 public record EreignisAngenommenAntwort(String ereignisId, String dokumentId) {
 }

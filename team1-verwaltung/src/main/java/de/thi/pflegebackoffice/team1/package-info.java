@@ -7,16 +7,13 @@
 /**
  * Team 1 – Verwaltung und Erstattung: Rechnungen/Belege bis zum bestaetigten Ergebnis; gemeinsame
  * Pflegehaushalts- und Vorgangsakte, Dokumentzuordnung, teamuebergreifende Vorgangsuebersicht.
- * <ul>
- *   <li>{@code akte} – gemeinsame Akte fuer alle Teams (Tabellen {@code akte_*}): Pflegehaushalt,
- *       Person, Vorgang, Prozessinstanz, Dokument, Ergebnis, Ereignisprotokoll, Kennungszaehler.</li>
- *   <li>nur Team 1 (Tabellen {@code t1_*}), je fachlichem Gegenstand ein Paket:
- *       {@code vorgang} (eroeffnen, schliessen, uebergeben), {@code nachweis} (Nachweisbedarf),
- *       {@code anforderung} (Unterlagen beim Kunden anfordern), {@code einreichung} (Einreichung,
- *       Rueckmeldung), {@code abgleich} (Ergebnisabgleich).</li>
- *   <li>{@code eingang}, {@code erkennung}, {@code camel} – Integration ueber Queues und Camel;
- *       {@code prozess} – Deployment, Vorgaben, Aufgaben, Simulation.</li>
- * </ul>
+ * - {@code akte}: gemeinsame Akte fuer alle Teams (Tabellen akte_*): Pflegehaushalt, Person, Vorgang,
+ *   Prozessinstanz, Dokument, Ergebnis, Ereignisprotokoll, Kennungszaehler.
+ * - nur Team 1 (Tabellen t1_*), je fachlichem Gegenstand ein Paket: vorgang (eroeffnen, schliessen,
+ *   uebergeben), nachweis (Nachweisbedarf), anforderung (Unterlagen beim Kunden anfordern), einreichung
+ *   (Einreichung, Rueckmeldung), abgleich (Ergebnisabgleich).
+ * - eingang, erkennung, camel: Integration ueber Queues und Camel; prozess: Deployment, Vorgaben,
+ *   Aufgaben, Simulation.
  * Datenmodell und Begruendung: docs/geschaeftsmodell.md. REST-Pfade beginnen mit /api/v1/team1/...
  */
 package de.thi.pflegebackoffice.team1;

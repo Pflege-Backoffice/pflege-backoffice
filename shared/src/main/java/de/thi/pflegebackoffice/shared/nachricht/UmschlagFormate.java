@@ -15,21 +15,17 @@ import org.apache.camel.component.jackson.JacksonDataFormat;
 import org.apache.camel.component.jacksonxml.JacksonXMLDataFormat;
 
 /**
- * Einheitliche JSON- und XML-Darstellung des {@link Umschlag}s und des {@link Ereignis}ses.
- * <p>
- * Die Camel-Datenformate werden in Routen mit {@code .marshal(...)} (Objekt -> Text) und
- * {@code .unmarshal(...)} (Text -> Objekt) verwendet. Damit ist die Umwandlung
- * JSON -> XML und XML -> JSON jeweils nur zwei Zeilen in einer Route.
+ * Einheitliche JSON- und XML-Darstellung des {@link Ereignis}ses, damit alle Teams
+ * dasselbe Nachrichtenformat schreiben und lesen. Beim Einlesen werden die Nutzdaten zu einer Map.
  */
 public final class UmschlagFormate {
 
-    /** JSON-Mapper: Zeitstempel als ISO-8601-Text, nicht als Zahl. */
+    /** Zeitstempel als ISO-8601-Text, nicht als Zahl (gilt ebenso fuer den XML-Mapper). */
     public static final ObjectMapper JSON_MAPPER = JsonMapper.builder()
             .addModule(new JavaTimeModule())
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             .build();
 
-    /** XML-Mapper mit denselben Regeln wie der JSON-Mapper. */
     public static final XmlMapper XML_MAPPER = XmlMapper.builder()
             .addModule(new JavaTimeModule())
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
@@ -38,22 +34,10 @@ public final class UmschlagFormate {
     private UmschlagFormate() {
     }
 
-    /** Camel-Datenformat: Umschlag <-> JSON. Nutzdaten werden beim Einlesen zu einer Map. */
-    public static JacksonDataFormat json() {
-        return new JacksonDataFormat(JSON_MAPPER, Umschlag.class);
-    }
-
-    /** Camel-Datenformat: Umschlag <-> XML. Nutzdaten werden beim Einlesen zu einer Map. */
-    public static JacksonXMLDataFormat xml() {
-        return new JacksonXMLDataFormat(XML_MAPPER, Umschlag.class);
-    }
-
-    /** Camel-Datenformat: Ereignis <-> JSON. Nutzdaten werden beim Einlesen zu einer Map. */
     public static JacksonDataFormat ereignisJson() {
         return new JacksonDataFormat(JSON_MAPPER, Ereignis.class);
     }
 
-    /** Camel-Datenformat: Ereignis <-> XML. Nutzdaten werden beim Einlesen zu einer Map. */
     public static JacksonXMLDataFormat ereignisXml() {
         return new JacksonXMLDataFormat(XML_MAPPER, Ereignis.class);
     }

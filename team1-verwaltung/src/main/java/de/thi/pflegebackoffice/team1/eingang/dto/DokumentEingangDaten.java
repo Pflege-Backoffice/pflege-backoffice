@@ -15,11 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * Nutzdaten der Nachricht DokumentEingegangen (Upload im Kundenportal oder Erfassung im Posteingang).
- * Aufbau nach Vorlage HelloStartDaten.
- *
- * @param dokumentId Kennung des eingegangenen Dokuments (Pflichtfeld)
- * @param herkunft   Upload oder Erfassung; fehlt der Wert, setzt der Prozess "Upload"
- * @param dateiname  Name der hochgeladenen Datei (optional)
+ * Fehlt die herkunft, setzt der Prozess "Upload".
  */
 public record DokumentEingangDaten(
         @Schema(description = "Kennung des eingegangenen Dokuments", example = "DK-0001")

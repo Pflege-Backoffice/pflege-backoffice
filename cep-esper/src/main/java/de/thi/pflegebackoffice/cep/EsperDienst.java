@@ -27,12 +27,9 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Duenne Huelle um die Esper-Engine. Andere Module benutzen NUR diese Klasse,
- * nie Esper direkt – so bleibt die GPL-Abhaengigkeit an einer Stelle gekapselt
- * und koennte spaeter ausgetauscht werden.
- * <p>
- * Ereignisse sind einfache Maps (Name -> Wert); ihr Aufbau wird im EPL mit
- * {@code create schema ...} beschrieben.
+ * Duenne Huelle um die Esper-Engine. Andere Module benutzen nur diese Klasse, nie Esper direkt,
+ * damit die GPL-Abhaengigkeit an einer Stelle gekapselt bleibt und austauschbar ist.
+ * Ereignisse sind einfache Maps, ihr Aufbau steht im EPL ({@code create schema ...}).
  */
 @ApplicationScoped
 public class EsperDienst {

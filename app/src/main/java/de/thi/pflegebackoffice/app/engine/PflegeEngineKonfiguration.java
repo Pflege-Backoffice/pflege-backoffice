@@ -25,20 +25,9 @@ import org.cibseven.connect.plugin.impl.ConnectProcessEnginePlugin;
 import org.cibseven.spin.plugin.impl.SpinProcessEnginePlugin;
 
 /**
- * Eigene Konfiguration der Process Engine fuer alle Teams (Entscheidung E-008).
- * <p>
- * Die Quarkus-Erweiterung holt sich die Engine-Konfiguration als CDI-Bean vom Typ
- * {@link QuarkusProcessEngineConfiguration}; diese Klasse ersetzt die Standard-Bean und aendert zwei Dinge:
- * <ol>
- *   <li><b>Plugins:</b> HTTP-Connector ({@code camunda:connector} mit {@code http-connector}), damit
- *       Service-Tasks direkt aus dem BPMN REST-Endpunkte aufrufen, und Spin ({@code S(response)},
- *       {@code JSON(map)}), um JSON in Ausdruecken zu bauen und zu lesen.</li>
- *   <li><b>Ausdruecke:</b> Der Resolver der CDI-Integration ({@code CdiResolver}) leitet jeden Methodenaufruf
- *       in einem Ausdruck, z. B. {@code ${execution.setVariable('x', 1)}}, an
- *       {@code BeanManager.getELResolver()} weiter. Den gibt es unter Quarkus (ArC) nicht
- *       ({@code UnsupportedOperationException}). Hier fragt der {@link BeanNamenElResolver} CDI nur nach
- *       Bean-<i>Namen</i> ({@code ${meineBean}}); Methodenaufrufe uebernimmt der normale {@link BeanELResolver}.</li>
- * </ol>
+ * Engine-Konfiguration fuer alle Teams: HTTP-Connector und Spin, damit Service-Tasks
+ * REST-Endpunkte direkt aus dem BPMN aufrufen. Ausserdem ein eigener Expression-Manager, weil der
+ * CDI-Standard unter Quarkus bei Methodenaufrufen in Ausdruecken scheitert.
  */
 @Singleton
 public class PflegeEngineKonfiguration extends QuarkusProcessEngineConfiguration {
@@ -47,16 +36,11 @@ public class PflegeEngineKonfiguration extends QuarkusProcessEngineConfiguration
         super();
         getProcessEnginePlugins().add(new ConnectProcessEnginePlugin());
         getProcessEnginePlugins().add(new SpinProcessEnginePlugin());
-        // Objekte in Prozessvariablen (z. B. die Map "anfrage", aus der ein Service-Task den JSON-Rumpf
-        // seines REST-Aufrufs baut) als JSON speichern; Java-Serialisierung ist in der Engine abgeschaltet.
+        // Objekte in Prozessvariablen als JSON speichern; Java-Serialisierung ist abgeschaltet.
         setDefaultSerializationFormat(Variables.SerializationDataFormats.JSON.getName());
     }
 
-    /**
-     * Ersetzt {@code CdiJtaProcessEngineConfiguration#initExpressionManager}, das immer einen
-     * {@code CdiExpressionManager} anlegt. Die vier Funktionen registriert die Engine sonst in
-     * {@code ProcessEngineConfigurationImpl#initExpressionManager} (gleiche Namen, gleiche Klassen).
-     */
+    /** Wie der Standard der Engine, nur mit {@link QuarkusTauglicherExpressionManager}. */
     @Override
     protected void initExpressionManager() {
         JuelExpressionManager manager = new QuarkusTauglicherExpressionManager();

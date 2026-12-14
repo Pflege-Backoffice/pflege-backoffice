@@ -9,7 +9,7 @@ package de.thi.pflegebackoffice.team1.erkennung.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/** Queue team1.erkennungsergebnis (E-T1-020). Dokumentdaten nur bei VORSCHLAG. */
+/** Queue team1.erkennungsergebnis. Dokumentdaten nur bei VORSCHLAG. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Erkennungsergebnis(String dokumentId, String erkennungStatus, String absender, String datum,
                                  Long betragCent, String zeitraum, String dokumentart, String bezugsperson,

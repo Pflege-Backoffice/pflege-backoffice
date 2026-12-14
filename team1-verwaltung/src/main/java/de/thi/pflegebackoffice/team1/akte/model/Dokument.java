@@ -26,12 +26,10 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Ein eingegangenes Dokument. Wir speichern nur Infos dazu, nicht die Datei selbst.
- * Team 1 prueft und ordnet jedes eingehende Dokument zuerst fuer sich ein (Dokumenteingang), erst
- * eine neue Rechnung eroeffnet einen Vorgang. Wie der Eingang ausgegangen ist, steht direkt hier:
- * {@link #zuordnungsstatus}, {@link #vorgang}, {@link #dokumentart} und {@link #abschlussgrund},
- * siehe docs/geschaeftsmodell.md, Abschnitt 4.1. Vorschlag (OP-006): Eine neue Kopie, z. B. weil das
- * erste Exemplar unlesbar war, behaelt die dokumentId und ersetzt die Datei.
+ * Ein eingegangenes Dokument (nur Metadaten, nicht die Datei). Jedes Dokument durchlaeuft zuerst den
+ * Dokumenteingang; erst eine neue Rechnung eroeffnet einen Vorgang. Das Ergebnis des Eingangs steht in
+ * zuordnungsstatus, vorgang, dokumentart und abschlussgrund (docs/geschaeftsmodell.md, Abschnitt 4.1).
+ * Eine neue Kopie, z. B. nach unlesbarem Erstexemplar, behaelt die dokumentId.
  */
 @Entity
 @Table(name = "akte_dokument")

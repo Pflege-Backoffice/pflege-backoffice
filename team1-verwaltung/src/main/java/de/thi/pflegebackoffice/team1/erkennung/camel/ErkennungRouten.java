@@ -21,7 +21,7 @@ import org.apache.camel.builder.RouteBuilder;
 import org.apache.camel.component.jackson.JacksonDataFormat;
 import org.cibseven.bpm.engine.MismatchingMessageCorrelationException;
 
-/** Camel-Routen der Dokumenterkennung (E-T1-020, Folie 07 Fall 3). */
+/** Camel-Routen der Dokumenterkennung (Folie 07 Fall 3). */
 @ApplicationScoped
 public class ErkennungRouten extends RouteBuilder {
 
@@ -33,7 +33,7 @@ public class ErkennungRouten extends RouteBuilder {
 
     @Override
     public void configure() {
-        // Ergebnis kann vor dem wartenden Prozess ankommen: wiederholen, danach verwerfen (kann auftreten, wenn der circuitBreaker auf ist!)
+        // Ergebnis kann vor dem wartenden Prozess ankommen (z. B. bei offenem Circuit Breaker): wiederholen, danach verwerfen
         onException(MismatchingMessageCorrelationException.class)
                 .maximumRedeliveries(10)
                 .redeliveryDelay(1000)

@@ -36,9 +36,8 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 
 /**
- * Akte-Service von Team 1: Dokumente als REST-Endpunkte. Aufgerufen werden sie aus den
- * BPMN-Modellen per HTTP-Connector (Serviceaufgaben, E-008), nicht von Benutzern. Jeder Endpunkt antwortet
- * mit JSON; die Modelle lesen die Felder mit {@code S(response).prop(...)}.
+ * Akte-Endpunkte von Team 1. Aufgerufen werden sie von Service-Tasks der BPMN-Modelle per HTTP-Connector,
+ * nicht von Benutzern.
  */
 @Path("/api/v1/team1/akte")
 @Tag(name = "Team 1 - Akte (vom BPMN aufgerufen)")

@@ -21,11 +21,9 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Ein gestarteter Hauptprozess in der Engine. Er gehoert entweder zu einem Vorgang (bei Team 1 z. B.
- * die Erstattung) oder zu einem Dokument: Team 1 startet fuer jedes eingehende Dokument einen eigenen
- * Prozess, der es prueft und zuordnet (Dokumenteingang). Dabei gibt es noch keinen Vorgang.
- * Genau eins von beiden ist gesetzt. Unterprozesse speichern wir hier nicht, die holt die
- * Uebersicht direkt aus der Engine.
+ * Ein gestarteter Hauptprozess. Er gehoert genau zu einem Vorgang (z. B. Erstattung) oder zu einem
+ * Dokument (Dokumenteingang, bei dem es noch keinen Vorgang gibt). Unterprozesse liest die Uebersicht
+ * direkt aus der Engine.
  */
 @Entity
 @Table(name = "akte_prozessinstanz")

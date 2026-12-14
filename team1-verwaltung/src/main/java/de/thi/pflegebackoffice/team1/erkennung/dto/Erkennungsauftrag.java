@@ -7,7 +7,7 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.erkennung.dto;
 
-/** Queue team1.erkennungsauftrag (E-T1-020). */
+/** Queue team1.erkennungsauftrag. */
 public record Erkennungsauftrag(String dokumentId) {
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

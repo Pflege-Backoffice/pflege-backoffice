@@ -160,7 +160,6 @@ public class AkteService {
         return new SuchenAntwort(Zuordnungsergebnis.UNKLAR, haushaltId, "", hinweis, "");
     }
 
-    /** Haengt das Dokument an einen laufenden Vorgang. */
     @Transactional
     public void vorgangAnhaengen(String dokumentId, VorgangAnhaengenAnfrage a) {
         Dokument d = AkteSuche.dokument(dokumentId);
@@ -175,11 +174,7 @@ public class AkteService {
     @Transactional
     public void nachweisAblegen(String dokumentId, NachweisAnfrage a) {
         Dokument d = AkteSuche.dokument(dokumentId);
-
-        // 1. an den Haushalt haengen
         AkteSuche.haushalt(a.pflegehaushaltId()).ifPresent(h -> d.pflegehaushalt = h);
-
-        // 2. als zugeordnet markieren
         d.zuordnungsstatus = Zuordnungsstatus.ZUGEORDNET;
     }
 

@@ -14,7 +14,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Basisadresse der Team-1-REST-API fuer die BPMN-Modelle: Service-Tasks rufen
- * {@code ${team1Api.basisUrl}/akte/...} per HTTP-Connector auf (E-008).
+ * {@code ${team1Api.basisUrl}/akte/...} per HTTP-Connector auf.
  * Konfiguriert in {@code pflege.team1.api-basis-url}.
  */
 @Singleton

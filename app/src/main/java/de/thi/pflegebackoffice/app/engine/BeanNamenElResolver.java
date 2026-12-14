@@ -16,9 +16,8 @@ import java.util.Collections;
 import java.util.Iterator;
 
 /**
- * Loest in BPMN-Ausdruecken nur Namen von CDI-Beans auf, z. B. {@code ${team1Api}} oder
- * {@code ${anfrageSendenDelegate}}. Alles andere (Methodenaufrufe, Eigenschaften) laesst er unbearbeitet,
- * damit es der naechste Resolver der Kette erledigt. Grund siehe {@link PflegeEngineKonfiguration}.
+ * Loest in BPMN-Ausdruecken nur Bean-Namen auf, z. B. {@code ${team1Api}}; Methodenaufrufe und
+ * Eigenschaften uebernimmt der naechste Resolver. Grund siehe {@link PflegeEngineKonfiguration}.
  */
 public class BeanNamenElResolver extends ELResolver {
 

@@ -19,7 +19,6 @@ import jakarta.transaction.Transactional;
 @ApplicationScoped
 public class AbgleichService {
 
-    // "Abgleich festhalten" (Schritt 12): erwartet, tatsaechlich, Abweichung
     @Transactional
     public void abgleich(String vorgangId, AbgleichAnfrage a) {
         Vorgang v = vorgang(vorgangId);

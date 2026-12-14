@@ -27,7 +27,6 @@
     <modules>
         <module>shared</module>
         <module>cep-esper</module>
-        <module>hello-process</module>
         <module>team1-verwaltung</module>
         <module>team2-material</module>
         <module>team3-abwesenheit</module>
@@ -129,11 +128,6 @@
             <dependency>
                 <groupId>de.thi.pflegebackoffice</groupId>
                 <artifactId>cep-esper</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>de.thi.pflegebackoffice</groupId>
-                <artifactId>hello-process</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

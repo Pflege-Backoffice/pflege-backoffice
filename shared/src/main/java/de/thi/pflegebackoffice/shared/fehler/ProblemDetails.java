@@ -12,12 +12,9 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Einheitliche Fehlerantwort nach RFC 9457 ("Problem Details for HTTP APIs"),
- * Medientyp {@code application/problem+json}.
- * <p>
- * Die Felder type, title, status, detail und instance sind im RFC definiert.
- * fehlerId, zeitstempel und verletzungen sind Erweiterungen dieses Projekts:
- * Die fehlerId steht auch im Server-Log, damit jeder Fehler nachvollziehbar ist.
+ * Einheitliche Fehlerantwort nach RFC 9457 ("Problem Details for HTTP APIs").
+ * fehlerId, zeitstempel und verletzungen sind Erweiterungen dieses Projekts; die fehlerId steht
+ * auch im Server-Log, damit sich jeder Fehler nachvollziehen laesst.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ProblemDetails(
@@ -32,7 +29,6 @@ public record ProblemDetails(
 
     public static final String MEDIENTYP = "application/problem+json";
 
-    /** Ein einzelner Validierungsfehler (Feld + Meldung). */
     public record Verletzung(String feld, String meldung) {
     }
 }

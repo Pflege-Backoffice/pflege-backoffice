@@ -7,5 +7,5 @@
 # BPMN-Modelle: Team 2 – Materialversorgung
 
 Hier liegen die `.bpmn`-Dateien dieses Teams. Deployment wie in
-`hello-process/src/main/java/de/thi/pflegebackoffice/hello/prozess/HelloProzessDeployment.java`.
+`team1-verwaltung/src/main/java/de/thi/pflegebackoffice/team1/prozess/config/Team1ProzessDeployment.java`.
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

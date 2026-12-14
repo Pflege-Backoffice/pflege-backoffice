@@ -20,23 +20,20 @@ Gemeinsames Starter-Repository für das Projekt „Pflege-Backoffice MVP“ im K
 | Team 2 | Materialversorgung (Nachbestellung von Verbrauchsmaterial) | Kundenfreigaben, Benachrichtigungen, konfigurierbare Berechtigungsgrenzen | `team2-material` |
 | Team 3 | Geplante Abwesenheit (Ersatzpflege) | Externe Ansprechpartner, Kontakt, Fristen und Wiedervorlagen | `team3-abwesenheit` |
 
-Das Repository enthält noch **keine Fachlogik**, sondern einen lauffähigen Beispielprozess
-(„Hello-Prozess“), der alle geforderten Techniken zeigt. **Alle Daten sind synthetisch** – keine
-echten Namen, Gesundheits- oder Pflegedaten verwenden!
+**Alle Daten sind synthetisch** – keine echten Namen, Gesundheits- oder Pflegedaten verwenden!
 
 ## Inhalt
 
 1. [Technik und Versionen](#technik-und-versionen)
 2. [Voraussetzungen](#voraussetzungen)
 3. [Schnellstart](#schnellstart)
-4. [Hello-Prozess durchspielen](#hello-prozess-durchspielen)
-5. [Tests](#tests)
-6. [Modulübersicht](#modulübersicht)
-7. [Entwicklungsumgebung einrichten](#entwicklungsumgebung-einrichten)
-8. [Kennzeichnung der Autorenschaft](#kennzeichnung-der-autorenschaft)
-9. [Zusammenarbeit: Branches und Pull Requests](#zusammenarbeit-branches-und-pull-requests)
-10. [Fehlerbehebung](#fehlerbehebung)
-11. [Weitere Dokumentation](#weitere-dokumentation)
+4. [Tests](#tests)
+5. [Modulübersicht](#modulübersicht)
+6. [Entwicklungsumgebung einrichten](#entwicklungsumgebung-einrichten)
+7. [Kennzeichnung der Autorenschaft](#kennzeichnung-der-autorenschaft)
+8. [Zusammenarbeit: Branches und Pull Requests](#zusammenarbeit-branches-und-pull-requests)
+9. [Fehlerbehebung](#fehlerbehebung)
+10. [Weitere Dokumentation](#weitere-dokumentation)
 
 ## Technik und Versionen
 
@@ -70,7 +67,7 @@ git --version
 ```
 
 Maven muss **nicht** installiert werden – der Maven Wrapper (`./mvnw` bzw. `mvnw.cmd`) lädt die
-richtige Version automatisch. Optional: [Postman](https://www.postman.com/downloads/) für die Beispiel-Requests.
+richtige Version automatisch.
 
 ## Schnellstart
 
@@ -170,71 +167,6 @@ ORDER BY v.CREATE_TIME_ DESC LIMIT 20;
 Port 8091 ist nur auf dem eigenen Rechner erreichbar. Änderungen in phpMyAdmin wirken sofort auf
 die laufende Anwendung, deshalb nur lesen. Stoppen: `docker compose --profile db down`.
 
-## Hello-Prozess durchspielen
-
-Der Hello-Prozess zeigt alle Pflichtpunkte in einem Durchlauf (Details und Diagramm:
-[docs/architektur.md](docs/architektur.md)):
-
-```
-REST start ─► BPMN Sendeaufgabe ─► JMS hello.anfrage ─► Camel (inhaltsbasiert) ─► XML-Datei | DB-Tabelle
-                     │
-                     ▼ wartet am Ereignis-Gateway auf …
-   … Backend-Antwort:  REST/Datei ─► JMS hello.antwort ─► Camel ─► Korrelation (Business Key)
-   … oder Esper:       keine Antwort im Zeitfenster (120 s) ─► Nachricht "HelloKeineAntwort"
-```
-
-### Mit Postman (empfohlen, auch unter Windows)
-
-1. In Postman **Import** → beide Dateien aus [`postman/`](postman/) importieren.
-2. Oben rechts die Umgebung **„Pflege-Backoffice lokal“** wählen.
-3. Requests **1 → 2 → 3 → 4** nacheinander senden. Schritt 1 erzeugt automatisch eine neue Vorgangskennung.
-
-### Mit curl (macOS/Linux, Git Bash unter Windows)
-
-```bash
-VK=V-DEMO-$(date +%s)
-TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-
-# 1) Prozess starten. kanal = DATEI  -> Camel legt XML-Datei ab
-#                     kanal = DATENBANK -> Camel speichert in Tabelle hello_ausgangsnachricht
-curl -i -X POST http://localhost:8080/api/v1/hello/vorgaenge \
-  -H 'Content-Type: application/json' \
-  -d "{\"vorgangskennung\":\"$VK\",\"pflegehaushaltskennung\":\"H-DEMO-0001\",\"zeitstempel\":\"$TS\",\"absender\":\"curl\",\"nutzdaten\":{\"text\":\"Hallo Backend\",\"kanal\":\"DATEI\"}}"
-# -> 201, "status":"WARTET_AUF_ANTWORT", "aktiveSchritte":["AufAntwortWarten"]
-
-# 2) Ergebnis der Camel-Route ansehen (JSON wurde in XML umgewandelt)
-cat app/target/hello/ausgang/$VK.xml
-
-# 3) Backend simulieren: Antwort auf die Queue hello.antwort legen (innerhalb von 120 s!)
-curl -i -X POST http://localhost:8080/api/v1/hello/backend-antworten \
-  -H 'Content-Type: application/json' \
-  -d "{\"vorgangskennung\":\"$VK\",\"pflegehaushaltskennung\":\"H-DEMO-0001\",\"zeitstempel\":\"$TS\",\"absender\":\"backend-simulator\",\"nutzdaten\":{\"text\":\"Hallo Prozess\"}}"
-# -> 202
-
-# 4) Status abfragen
-curl http://localhost:8080/api/v1/hello/vorgaenge/$VK
-# -> "status":"ABGESCHLOSSEN", "antwort":"Hallo Prozess", "prozessAktiv":false
-```
-
-**Variante Backend als Datei (XML → JSON):** statt Schritt 3 die Datei
-[`beispieldaten/backend-antwort.xml`](beispieldaten/backend-antwort.xml) kopieren, darin die
-`vorgangskennung` anpassen und nach `app/target/hello/backend-eingang/` legen. Camel liest sie,
-wandelt sie in JSON um und legt sie auf `hello.antwort`; verarbeitete Dateien landen in `.verarbeitet/`.
-
-**Variante Esper (keine Antwort):** Schritt 3 weglassen. Nach 120 s meldet Esper die fehlende
-Antwort an den Prozess, der Status wird `KEINE_ANTWORT`. Das Zeitfenster lässt sich mit
-`hello.esper.timeout-sekunden` in `application.properties` ändern.
-
-**Fehlerformat ansehen:** `curl -i http://localhost:8080/api/v1/hello/vorgaenge/GIBT-ES-NICHT`
-→ `404` mit `application/problem+json` (RFC 9457) und `fehlerId`, die auch im Log steht.
-
-**Datenbank ansehen:**
-
-```bash
-docker exec -it pflege-mysql mysql -upflege -ppflege-dev pflege_backoffice \
-  -e "select vorgangskennung, status, antwort from hello_vorgang;"
-```
-
 ## Tests
 
 ```bash
@@ -242,9 +174,8 @@ docker compose up -d     # Tests brauchen MySQL und ActiveMQ
 ./mvnw verify            # Windows: mvnw.cmd verify
 ```
 
-- `shared`: Unit-Test der JSON ↔ XML-Umwandlung (ohne Infrastruktur).
-- `app`: Ende-zu-Ende-Tests des Hello-Prozesses (`HelloProzessTest`): beide Routing-Ziele,
-  Backend per REST und per XML-Datei, Esper-Zeitüberschreitung (im Test 3 s), Fehlerformat.
+- `shared`: Unit-Tests der Nachrichtenformate (JSON ↔ XML, ohne Infrastruktur).
+- `app`: Ende-zu-Ende-Tests der Team-1-Prozesse (Dokumenteingang, Erstattung, Nachweise, Akte).
 - GitHub Actions führt `./mvnw verify` mit JDK 17 bei jedem Push und Pull Request aus
   ([.github/workflows/build.yml](.github/workflows/build.yml)).
 
@@ -253,15 +184,8 @@ docker compose up -d     # Tests brauchen MySQL und ActiveMQ
 ```
 pflege-backoffice/
 ├── pom.xml                 Eltern-POM: Versionen (BOMs), Java 17, Modulliste
-├── shared/                 Gemeinsam: Umschlag (Nachrichtenformat), JSON/XML, RFC-9457-Fehler
+├── shared/                 Gemeinsam: Ereignis (Nachrichtenformat), JSON/XML, RFC-9457-Fehler
 ├── cep-esper/              Kapselung der Esper-Engine (nur hier com.espertech-Klassen!)
-├── hello-process/          Beispielprozess = Vorlage für die Teams
-│   ├── api/                REST-Ressource und DTOs
-│   ├── camel/              Camel-Routen, Korrelation
-│   ├── cep/                Esper-Regel "keine Antwort"
-│   ├── domain/             Panache-Entities (MySQL)
-│   ├── prozess/            BPMN-Delegates, Deployment, Fachdienst
-│   └── resources/bpmn/     hello-process.bpmn
 ├── team1-verwaltung/       Team 1: Akte, Dokumenteingang (BPMN, REST, Camel)
 │   ├── <fachthema>/        akte, eingang, erkennung, erstattung, prozess; darin je nach Bedarf:
 │   │                       controller/ (REST), service/, model/ (Entities, Enums), dto/,
@@ -271,7 +195,6 @@ pflege-backoffice/
 ├── team3-abwesenheit/      Team 3 (noch leer)
 ├── app/                    Die EINE Quarkus-Anwendung: application.properties, E2E-Tests
 ├── docs/                   Architektur, API-Konventionen, Entscheidungen, offene Punkte
-├── postman/                Postman-Collection und Umgebung
 ├── beispieldaten/          Synthetische Beispieldateien
 └── docker-compose.yml      MySQL + ActiveMQ (Zugangsdaten aus .env)
 ```
@@ -395,8 +318,7 @@ So setzen wir das um:
   `// KI-GENERIERT START (GitHub Copilot)`.
 - Andere Dateitypen nutzen ihre eigene Kommentarsyntax: `<!-- … -->` (XML, BPMN, Markdown),
   `# …` (Properties, YAML, `.gitignore`).
-- Ausnahmen: JSON erlaubt keine Kommentare – die Angaben stehen bei den Postman-Dateien im Feld
-  `description` bzw. `_kommentar`. Unverändert übernommene Fremddateien (`LICENSE`, `mvnw`,
+- Ausnahmen: JSON erlaubt keine Kommentare – dort steht die Angabe in einem Feld `_kommentar`. Unverändert übernommene Fremddateien (`LICENSE`, `mvnw`,
   `mvnw.cmd`, `.mvn/wrapper/`) bekommen keinen Kopf.
 
 ## Zusammenarbeit: Branches und Pull Requests
@@ -421,14 +343,13 @@ Einfaches Modell (GitHub Flow):
 | `Cannot connect to the Docker daemon` | Docker Desktop starten. |
 | `./mvnw: Permission denied` (macOS/Linux) | `chmod +x mvnw` |
 | `bad interpreter: /bin/sh^M` | Zeilenenden wurden zu CRLF – mit `git config core.autocrlf false` neu auschecken; `.gitattributes` sorgt danach für LF. |
-| Status bleibt `WARTET_AUF_ANTWORT` | Stimmt die `vorgangskennung` der Antwort? Antworten ohne wartenden Prozess landen in der Queue `hello.antwort.fehler` (ActiveMQ-Konsole). |
 | CIB-seven-Oberfläche zeigt Prozess nicht | Die Quarkus-Anwendung muss das Modell einmal deployt haben (`./mvnw quarkus:dev` starten). Cockpit lädt Listen nicht automatisch neu – Seite aktualisieren. |
 | Prozessänderung wird nicht übernommen | Nach Änderungen an `.bpmn`-Dateien Quarkus neu starten (`s` im Dev-Modus-Terminal). |
 
 ## Weitere Dokumentation
 
 - [docs/architektur.md](docs/architektur.md) – Aufbau, Diagramm (Mermaid), Zuordnung der Pflichtpunkte
-- [docs/api-konventionen.md](docs/api-konventionen.md) – **Vorschlag** für REST, Umschlag, Fehlerformat, JMS
+- [docs/api-konventionen.md](docs/api-konventionen.md) – **Vorschlag** für REST, Ereignis, Fehlerformat, JMS
 - [docs/entscheidungsprotokoll.md](docs/entscheidungsprotokoll.md) – getroffene Entscheidungen + Vorlage
 - [docs/offene-punkte.md](docs/offene-punkte.md) – offene Entscheidungen (u. a. Esper-Lizenz)
 - [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) – Lizenzen aller Abhängigkeiten

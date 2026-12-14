@@ -20,7 +20,7 @@ import java.util.Map;
 
 /**
  * Eine Nachricht von einem Team an ein anderes (per JMS oder REST): wer, was, wann, zu welchem
- * Vorgang, plus der eigentliche Inhalt. Soll spaeter {@link Umschlag} ersetzen.
+ * Vorgang, plus der eigentliche Inhalt.
  * Noch ein Vorschlag, mit den anderen Teams nicht abgestimmt.
  *
  * @param ereignisId       vom Sender erzeugt ({@code ER-<UUID>}), Grundlage der Dublettenerkennung
@@ -28,11 +28,10 @@ import java.util.Map;
  * @param zeitpunkt        Erzeugungszeitpunkt (UTC)
  * @param quelle           sendendes Modul, z. B. {@code team1-verwaltung}, {@code backend-simulator}
  * @param pflegehaushaltId Kennung des Pflegehaushalts, z. B. {@code PH-0001}
- * @param vorgangId        Vorgang des <b>Senders</b>: schickt Team 3, steht hier {@code VG-T3-...}, schickt
+ * @param vorgangId        Vorgang des Senders: schickt Team 3, steht hier {@code VG-T3-...}, schickt
  *                         Team 1, {@code VG-T1-...}. Der Vorgang der Gegenseite steht, falls es ihn gibt,
  *                         als {@code bezugVorgangId} in den Nutzdaten. Darf nur bei Ereignissen fehlen,
  *                         die es vor jedem Vorgang gibt (siehe {@link Ereignistyp#ohneVorgangMoeglich()}).
- *                         Noch nicht abgestimmt (siehe docs/offene-punkte.md, OP-012).
  * @param korrelationsId   nur bei Anfrage/Antwort, sonst {@code null}
  * @param schemaVersion    Version des Nutzdaten-Schemas, Standard {@code 1.0}
  * @param nutzdaten        fachlicher Inhalt
@@ -80,14 +79,13 @@ public record Ereignis<T>(
     public static final String SCHEMA_VERSION = "1.0";
     // EIGENER CODE ENDE (@Johannes-01)
 
-    /** Erzeugt ein neues Ereignis mit neuer ereignisId, aktuellem Zeitpunkt und Schema-Version 1.0. */
     public static <T> Ereignis<T> neu(Ereignistyp ereignistyp, String quelle, String pflegehaushaltId,
                                       String vorgangId, String korrelationsId, T nutzdaten) {
         return new Ereignis<>(Kennungen.neueEreignisId(), ereignistyp, Instant.now(), quelle,
                 pflegehaushaltId, vorgangId, korrelationsId, SCHEMA_VERSION, nutzdaten);
     }
 
-    /** Wie {@link Umschlag#nutzdatenFeld(String)}: Feld lesen, wenn die Nutzdaten als Map vorliegen. */
+    /** Liest ein Feld aus den Nutzdaten, wenn sie untypisiert als Map eingelesen wurden (z. B. in Camel-Routen). */
     public Object nutzdatenFeld(String name) {
         return nutzdaten instanceof Map<?, ?> map ? map.get(name) : null;
     }

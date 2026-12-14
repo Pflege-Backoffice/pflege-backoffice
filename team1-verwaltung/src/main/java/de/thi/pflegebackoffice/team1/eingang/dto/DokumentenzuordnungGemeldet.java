@@ -9,7 +9,7 @@
 package de.thi.pflegebackoffice.team1.eingang.dto;
 
 /**
- * Nutzdaten von DOKUMENTENZUORDNUNG_GEMELDET (Vorschlag, OP-011).
+ * Nutzdaten von DOKUMENTENZUORDNUNG_GEMELDET.
  *
  * @param vorgangId Team-1-Vorgang, dem das Dokument angehaengt wurde, sonst {@code null}
  */

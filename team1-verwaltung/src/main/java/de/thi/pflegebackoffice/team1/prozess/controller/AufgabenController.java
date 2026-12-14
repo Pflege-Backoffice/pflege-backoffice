@@ -21,7 +21,7 @@ import org.cibseven.bpm.engine.task.Task;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-/** Benutzeraufgaben der Engine, aufgerufen aus den Fristen der BPMN-Modelle (HTTP-Connector, E-008). */
+/** Benutzeraufgaben der Engine, aufgerufen aus den Fristen der BPMN-Modelle (HTTP-Connector). */
 @Path("/api/v1/team1/aufgaben")
 @Tag(name = "Team 1 - Aufgaben (vom BPMN aufgerufen)")
 @Produces(MediaType.APPLICATION_JSON)

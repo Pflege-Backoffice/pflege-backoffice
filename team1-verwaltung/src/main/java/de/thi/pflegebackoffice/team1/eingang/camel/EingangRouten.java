@@ -46,8 +46,7 @@ public class EingangRouten extends RouteBuilder {
                 .log("team1.eingang: ${body.ereignistyp} ${body.ereignisId}")
                 .bean(korrelation, "verarbeiten");
 
-        // Posteingang: Das Backoffice legt ein gescanntes Dokument als XML-Datei ab (Ereignis
-        // DOKUMENT_EINGEGANGEN). Camel wandelt es in JSON und legt es in die Eingangs-Queue.
+        // Posteingang: gescanntes Dokument als XML-Datei (DOKUMENT_EINGEGANGEN) -> als JSON in die Eingangs-Queue
         from("file:{{pflege.team1.posteingang.verzeichnis}}?include=.*\\.xml&move=.verarbeitet")
                 .routeId("team1-posteingang-datei")
                 .unmarshal(UmschlagFormate.ereignisXml())

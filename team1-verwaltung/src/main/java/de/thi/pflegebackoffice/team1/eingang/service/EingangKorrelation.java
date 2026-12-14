@@ -24,19 +24,15 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Ordnet eine Nachricht aus der Queue {@code team1.eingang} dem passenden Prozess zu. Immer
- * {@code correlateWithResult}: Genau ein Prozess muss passen, sonst geht die Nachricht in die Fehler-Queue.
- * <ul>
- *   <li>DOKUMENT_EINGEGANGEN (Kundenportal, Posteingang; auch ueber {@code POST /api/v1/team1/dokumente}):
- *       T1_Dokumenteingang starten. Wartet der Eingang dieser Dokumentnummer auf eine neue Kopie, ist es
- *       diese Kopie -> Nachricht UnterlagenEingegangen an die wartende Anforderung (E-T1-018).</li>
- *   <li>RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) -> ebenso.</li>
- *   <li>UNTERLAGEN_NICHT_VORHANDEN (Kunde; auch ueber {@code POST /api/v1/team1/unterlagen-nicht-vorhanden}) -> Nachricht UnterlagenNichtVorhanden an die wartende
- *       Anforderung (ueber {@code dokumentId} oder {@code bezugVorgangId} in den Nutzdaten).</li>
- *   <li>FREIGABE_ERTEILT_ODER_VERWEIGERT (Team 2), ANTWORT_EINGEGANGEN (Team 3)
- *       -> Nachricht an den wartenden Erstattungsvorgang (ueber {@code vorgangId}).</li>
- * </ul>
- * Jedes verarbeitete Ereignis kommt ins Ereignisprotokoll; ein schon bekanntes wird uebersprungen.
+ * Ordnet eine Nachricht aus der Queue team1.eingang dem passenden Prozess zu. Genau ein Prozess muss
+ * passen, sonst geht die Nachricht in die Fehler-Queue.
+ * - DOKUMENT_EINGEGANGEN (Kunde, Posteingang) und RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) starten
+ *   T1_Dokumenteingang; wartet der Eingang derselben Dokumentnummer auf eine neue Kopie, setzt das
+ *   Dokument stattdessen diese Anforderung fort.
+ * - UNTERLAGEN_NICHT_VORHANDEN geht an die wartende Anforderung (ueber dokumentId oder bezugVorgangId).
+ * - FREIGABE_ERTEILT_ODER_VERWEIGERT (Team 2) und ANTWORT_EINGEGANGEN (Team 3) gehen an den wartenden
+ *   Erstattungsvorgang (ueber vorgangId).
+ * Jedes Ereignis kommt ins Ereignisprotokoll; ein schon bekanntes wird uebersprungen.
  */
 @ApplicationScoped
 public class EingangKorrelation {
@@ -92,7 +88,7 @@ public class EingangKorrelation {
         }
         String herkunft = text(e, "herkunft");               // JSON: TEAM2 -> BPMN: Team2
         String bpmnHerkunft = herkunft == null ? quellTeam(e) : herkunftWert(herkunft);
-        // vorgangId ist der Vorgang des Senders (Team 2/3) -> fuer uns der Bezugsvorgang (OP-012)
+        // vorgangId ist der Vorgang des Senders (Team 2/3) -> fuer uns der Bezugsvorgang
         String bezug = text(e, "bezugVorgangId") != null ? text(e, "bezugVorgangId") : e.vorgangId();
         eingangStart.annehmen(Team1Konstanten.NACHRICHT_DOKUMENT_UEBERGEBEN, pflicht(e, "dokumentId"),
                 bpmnHerkunft, e.pflegehaushaltId(), bezug, weitere);
@@ -124,7 +120,7 @@ public class EingangKorrelation {
 
     /**
      * "Wartende Anforderung fortsetzen": Nachricht UnterlagenEingegangen an die Anforderung des Vorgangs.
-     * Die Anforderung wartet waehrend ihrer ganzen Laufzeit (Empfangsaufgabe, Erinnerung parallel; E-T1-019),
+     * Die Anforderung wartet waehrend ihrer ganzen Laufzeit (Empfangsaufgabe, Erinnerung parallel),
      * eine erneute Zustellung ist deshalb nicht noetig. Wartet keine, liefert die Methode false.
      */
     public boolean anforderungFortsetzen(String vorgangId, FortsetzenAnfrage a) {

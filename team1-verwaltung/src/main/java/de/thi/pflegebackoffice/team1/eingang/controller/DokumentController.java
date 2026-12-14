@@ -31,10 +31,8 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 /**
- * REST-Eingang von Team 1 fuer Oberflaechen (Kundenportal, Posteingang im Backoffice). Die Endpunkte
- * pruefen das {@link Ereignis} und legen es in die Queue {@code team1.eingang}; von dort startet Camel
- * den Dokumenteingang bzw. korreliert an das wartende Nachrichten-Zwischenereignis. Andere Systeme
- * und Teams schicken dieselben Ereignisse direkt in die Queue.
+ * REST-Eingang fuer Oberflaechen (Kundenportal, Posteingang im Backoffice): prueft das Ereignis und legt
+ * es in die Queue team1.eingang. Andere Systeme und Teams schicken dieselben Ereignisse direkt in die Queue.
  */
 @Path("/api/v1/team1")
 @Tag(name = "Team 1 - Verwaltung und Erstattung")

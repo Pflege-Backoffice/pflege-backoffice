@@ -32,36 +32,32 @@ public enum Ereignistyp {
     // KI-GENERIERT START (Claude, Anthropic)
     /**
      * Team 2 oder 3 meldet den aktuellen Stand eines Vorgangs fuer die gemeinsame Uebersicht.
-     * Haben wir selbst ergaenzt, noch nicht abgestimmt (siehe docs/offene-punkte.md, OP-008).
+     * Haben wir selbst ergaenzt, noch nicht abgestimmt.
      */
     // KI-GENERIERT ENDE (Claude, Anthropic)
     VORGANGSSTAND_GEAENDERT,
     // KI-GENERIERT START (Claude, Anthropic)
     /**
      * Team 1 an alle: was aus einem Dokument geworden ist, wenn der Eingang ohne neuen Vorgang endet.
-     * Haben wir selbst ergaenzt, noch nicht abgestimmt (OP-011).
+     * Haben wir selbst ergaenzt, noch nicht abgestimmt.
      */
     // KI-GENERIERT ENDE (Claude, Anthropic)
     DOKUMENTENZUORDNUNG_GEMELDET,
     // KI-GENERIERT START (Claude, Anthropic)
-    /** Kundin/Kunde meldet, dass angeforderte Unterlagen nicht vorhanden sind. Noch nicht abgestimmt (OP-011). */
+    /** Kundin/Kunde meldet, dass angeforderte Unterlagen nicht vorhanden sind. */
     // KI-GENERIERT ENDE (Claude, Anthropic)
     UNTERLAGEN_NICHT_VORHANDEN,
     // KI-GENERIERT START (Claude, Anthropic)
-    /** Ruecknahme einer versandten Einreichung an die Gegenstelle. Noch nicht abgestimmt (OP-011). */
+    /** Ruecknahme einer versandten Einreichung an die Gegenstelle. */
     // KI-GENERIERT ENDE (Claude, Anthropic)
     EINREICHUNG_ZURUECKGENOMMEN;
     // EIGENER CODE ENDE (@Johannes-01)
 
     // KI-GENERIERT START (Claude, Anthropic)
     /**
-     * Ob das Ereignis ohne vorgangId kommen darf. Das gilt nur fuer Dokumente, die noch keinem
-     * Vorgang zugeordnet sind: ein neu eingegangenes Dokument (z. B. Upload der Kundin/des Kunden)
-     * und die Meldung, was aus einem Dokument ohne neuen Vorgang geworden ist. Dann reicht die
-     * dokumentId in den Nutzdaten. Ebenso die Rueckmeldung des Kunden, dass angeforderte Unterlagen
-     * nicht vorhanden sind: Der Kunde hat keinen eigenen Vorgang, und im Dokumenteingang gilt die
-     * Anforderung einem Dokument (dokumentId), sonst steht der Vorgang als bezugVorgangId in den
-     * Nutzdaten. Noch nicht abgestimmt (OP-012).
+     * Ob das Ereignis ohne vorgangId kommen darf: bei Dokumenten, die noch keinem Vorgang zugeordnet
+     * sind (dann reicht die dokumentId in den Nutzdaten), und bei der Kundenmeldung, dass Unterlagen
+     * nicht vorhanden sind, weil die Kundin/der Kunde keinen eigenen Vorgang hat.
      */
     public boolean ohneVorgangMoeglich() {
         return this == DOKUMENT_EINGEGANGEN || this == DOKUMENTENZUORDNUNG_GEMELDET

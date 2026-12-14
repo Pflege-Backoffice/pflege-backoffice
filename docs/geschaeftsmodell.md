@@ -423,9 +423,7 @@ zum Routen, weil sie nicht eindeutig einem Team gehört.
 **Enums im JSON:** immer der Name (`TEAM3`, `NACHWEIS`). Die kleingeschriebenen Werte aus den
 BPMN-Formularen (`Team3`, `nachweis`) braucht nur der Prozess; dafür gibt es `wert()` und `vonWert()`.
 
-Der bisherige `Umschlag` bleibt nutzbar (Hello-Prozess), ist aber bereits als veraltet markiert.
-Ob die Ablösung für alle in Ordnung ist, entscheidet der Integrationskreis (OP-007). Den
-Hello-Prozess löschen wir vermutlich später ganz.
+Der frühere `Umschlag` ist mit dem Hello-Prozess entfernt (E-009, OP-007).
 
 ## 8. Was Team 2 und Team 3 tun müssen
 
@@ -445,7 +443,7 @@ Hello-Prozess löschen wir vermutlich später ganz.
 | Nr. | Frage | Vorschlag von Team 1 | OP |
 |---|---|---|---|
 | 9.1 | Wer vergibt `PH` und `DK` für Dokumente anderer Teams? | Team 1 (Akte); Team 2/3 dürfen eine eigene `DK` mitschicken. | OP-006 |
-| 9.2 | Ist es in Ordnung, dass `Ereignis` den `Umschlag` ablöst? `Umschlag` ist schon als veraltet markiert. | Ja; der Hello-Prozess wird vermutlich später gelöscht statt umgebaut. | OP-007 |
+| 9.2 | Ist es in Ordnung, dass `Ereignis` den `Umschlag` ablöst? | Erledigt: `Umschlag` ist mit dem Hello-Prozess entfernt (E-009). | OP-007 |
 | 9.3 | Zusätzliches Ereignis `VORGANGSSTAND_GEAENDERT`? | Ja, sonst kann die Übersicht Team 2/3 nicht aktuell zeigen. | OP-008 |
 | 9.4 | Werte `Freigabeergebnis` (`freigegeben`, `aenderung`, `abgelehnt`, `nicht_berechtigt`, `keine_entscheidung`) und `Antworttyp` (`BESTAETIGUNG`, `TEILRESULTAT`, `ABLEHNUNG`, `RUECKFRAGE`, `NACHFORDERUNG`, `KEINE_ANTWORT`, `UNBEKANNT`) | bitte bestätigen oder korrigieren | OP-009 |
 | 9.5 | Wer verschickt Benachrichtigungen an den Kunden (fehlende Unterlagen, Rückfrage, Erinnerung, Abschluss)? Team 1 liefert den Text und erfährt nur, ob der Kunde informiert wurde. Die Unterlagen nennen mal Team 2, mal Team 3. | klären (betrifft dieses Modell nicht direkt) | OP-010 |

@@ -60,9 +60,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Prueft, dass Hibernate die Tabellen akte_* und t1_* anlegt und die Leitgeschichte
- * (Haushalt -> Vorgang -> Dokument -> Nachweisbedarf -> Einreichung -> Rueckmeldung -> Ergebnis)
- * speicherbar ist. Nur synthetische Testdaten (Testhaushalt aus Integrationspaket 8.1).
+ * Prueft, dass die Leitgeschichte (Haushalt -> Vorgang -> Dokument -> Nachweisbedarf -> Einreichung
+ * -> Rueckmeldung -> Ergebnis) in den Tabellen akte_* und t1_* speicherbar ist. Nur synthetische Testdaten (Testhaushalt aus Integrationspaket 8.1).
  */
 @QuarkusTest
 class GeschaeftsobjekteTest {

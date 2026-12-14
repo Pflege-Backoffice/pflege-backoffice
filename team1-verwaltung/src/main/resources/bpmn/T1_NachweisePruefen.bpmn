@@ -85,7 +85,7 @@
     <bpmn:exclusiveGateway id="GwBedarf" name="Nachweis erforderlich?" default="F_bedarf_ja" />
     <bpmn:exclusiveGateway id="GwNachweisPruefen" />
     <bpmn:serviceTask id="NachweisSuchen" name="Nachweis in der Akte pruefen" camunda:asyncBefore="true">
-      <bpmn:documentation>Teamauftrag 1, Schritt 5: Der Nachweis ist vorhanden oder als fehlend erkannt. Die Akte sucht ihn in dieser Reihenfolge: der Rechnung beigefuegt, an den Vorgang nachgereicht (Anforderung beantwortet) oder vor der Rechnung abgelegt (gleicher Haushalt, gleiche Leistungsart, noch keinem Vorgang zugeordnet - dann haengt sie ihn an den Vorgang). Das Ergebnis steht als Nachweisbedarf mit Status und Herkunft am Vorgang (Teamauftrag 1, Abschnitt 6; Vollstaendigkeitsansicht). Nach dem Nachreichen wird erneut geprueft, so faellt auch ein unpassender Nachweis auf. Umsetzung (E-008, Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector, POST /vorgaenge/{vorgangId}/nachweis-pruefen.</bpmn:documentation>
+      <bpmn:documentation>Teamauftrag 1, Schritt 5: Der Nachweis ist vorhanden oder als fehlend erkannt. Die Akte sucht ihn in dieser Reihenfolge: der Rechnung beigefuegt, an den Vorgang nachgereicht (Anforderung beantwortet) oder vor der Rechnung abgelegt (gleicher Haushalt, gleiche Leistungsart, noch keinem Vorgang zugeordnet - dann haengt sie ihn an den Vorgang). Das Ergebnis steht als Nachweisbedarf mit Status und Herkunft am Vorgang (Teamauftrag 1, Abschnitt 6; Vollstaendigkeitsansicht). Nach dem Nachreichen wird erneut geprueft, so faellt auch ein unpassender Nachweis auf. Umsetzung (Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector, POST /vorgaenge/{vorgangId}/nachweis-pruefen.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -128,7 +128,7 @@
     <bpmn:exclusiveGateway id="GwNachweis" name="Nachweis vorhanden?" default="F_nachweis_fehlt" />
     <bpmn:exclusiveGateway id="GwNwLimit" name="Weitere Anforderung erlaubt?" default="F_nachweis_limit" />
     <bpmn:callActivity id="Nachweise" name="Fehlenden Nachweis anfordern" calledElement="T1_InformationAnfordern">
-      <bpmn:documentation>Teamauftrag 1, Abschnitt 5 (Benoetigter Nachweis fehlt): Anforderung mit konkreter Bezeichnung, Zweck und Frist (wiederverwendbarer Teilprozess Information anfordern, Handbuch 7.4). dokumentId wird leer uebergeben: Die Anforderung wartet auf einen Nachweis, nicht auf die Rechnung (E-T1-018). Der Dokumenteingang haengt den nachgereichten Nachweis an den Vorgang.</bpmn:documentation>
+      <bpmn:documentation>Teamauftrag 1, Abschnitt 5 (Benoetigter Nachweis fehlt): Anforderung mit konkreter Bezeichnung, Zweck und Frist (wiederverwendbarer Teilprozess Information anfordern, Handbuch 7.4). dokumentId wird leer uebergeben: Die Anforderung wartet auf einen Nachweis, nicht auf die Rechnung. Der Dokumenteingang haengt den nachgereichten Nachweis an den Vorgang.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;nachweisAnforderungen&#39;, nachweisAnforderungen + 1)}" event="start" />
         <camunda:in variables="all" />

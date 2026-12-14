@@ -53,9 +53,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * Ende-zu-Ende-Tests des Team-1-Dokumenteingangs gegen die echte Infrastruktur (MySQL, ActiveMQ):
- * REST-Eingang (legt in die Queue), Camel-Korrelation, Erkennung ueber Queue/Camel/KI-Mock, HTTP-Connectoren der
- * Service-Tasks, Akte, DMN und correlateWithResult. Kennungen sind zufaellig, weil die Engine-Tabellen zwischen Laeufen bestehen bleiben.
+ * Ende-zu-Ende-Tests des Team-1-Dokumenteingangs gegen MySQL und ActiveMQ, vom Upload ueber Erkennung
+ * und Zuordnung bis zur Akte. Kennungen sind zufaellig, weil die Engine-Tabellen zwischen Laeufen bestehen bleiben.
  */
 @QuarkusTest
 class Team1DokumenteingangTest {
@@ -190,7 +189,7 @@ class Team1DokumenteingangTest {
                     .eventName("UnterlagenEingegangen").count() == 1 ? pi.getId() : null;
         });
 
-        // Posteingang schickt die neue Kopie direkt in die Queue - gleiche Dokumentnummer (E-T1-018)
+        // Posteingang schickt die neue Kopie direkt in die Queue - gleiche Dokumentnummer
         producer.sendBody("activemq:queue:team1.eingang", """
                 {"ereignisId":"ER-%s","ereignistyp":"DOKUMENT_EINGEGANGEN","zeitpunkt":"%s",
                  "quelle":"posteingang","pflegehaushaltId":"%s","schemaVersion":"1.0",
@@ -307,7 +306,7 @@ class Team1DokumenteingangTest {
         assertEquals("PT12S", warte("endgueltige Frist",
                 () -> (String) runtimeService.getVariable(anforderung, "anforderungEndFrist")));
 
-        // Review A4: Nach der Erinnerung wartet die Empfangsaufgabe weiter, die Unterlage geht nicht verloren
+        // Nach der Erinnerung wartet die Empfangsaufgabe weiter, die Unterlage geht nicht verloren
         warte("Erinnerung versandt", () -> historyService.createHistoricActivityInstanceQuery()
                 .processInstanceId(anforderung).activityId("Erinnern").finished().count() >= 1 ? true : null);
         assertEquals(1L, runtimeService.createEventSubscriptionQuery().processInstanceId(anforderung)

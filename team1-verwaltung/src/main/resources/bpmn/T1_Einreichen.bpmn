@@ -48,7 +48,7 @@
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:callActivity id="Rueckfrage" name="Unterlagen zur Rueckfrage / Nach­forderung beschaffen" calledElement="T1_InformationAnfordern">
-      <bpmn:documentation>Wiederverwendung des Teilprozesses Information anfordern (Teamauftrag 4.1): Kunde wird benachrichtigt, Frist und Erinnerung laufen, Eingang oder Nichtbeschaffbarkeit wird dokumentiert. Die Sachbearbeitung prueft danach, ob die Unterlagen die Rueckfrage beantworten (Review A5); erst dann wird die Nachreichung zusammen mit der ueberarbeiteten Einreichung (Einreichung vorbereiten) erneut zur Freigabe vorgelegt. dokumentId wird an die Anforderung leer uebergeben: Sie wartet auf ein anderes Dokument als die Rechnung, und eine neue Kopie, die ueber dokumentId zugeordnet wird, darf nur den Dokumenteingang treffen (E-T1-018).</bpmn:documentation>
+      <bpmn:documentation>Wiederverwendung des Teilprozesses Information anfordern (Teamauftrag 4.1): Kunde wird benachrichtigt, Frist und Erinnerung laufen, Eingang oder Nichtbeschaffbarkeit wird dokumentiert. Die Sachbearbeitung prueft danach, ob die Unterlagen die Rueckfrage beantworten (Review A5); erst dann wird die Nachreichung zusammen mit der ueberarbeiteten Einreichung (Einreichung vorbereiten) erneut zur Freigabe vorgelegt. dokumentId wird an die Anforderung leer uebergeben: Sie wartet auf ein anderes Dokument als die Rechnung, und eine neue Kopie, die ueber dokumentId zugeordnet wird, darf nur den Dokumenteingang treffen.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:in variables="all" />
         <camunda:in sourceExpression="${&#39;&#39;}" target="dokumentId" />
