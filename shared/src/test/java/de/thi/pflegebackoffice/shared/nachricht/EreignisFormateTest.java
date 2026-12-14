@@ -35,20 +35,20 @@ class EreignisFormateTest {
         Ereignis<Map<String, Object>> original = Ereignis.neu(Ereignistyp.DOKUMENT_EINGEGANGEN,
                 "team1-verwaltung", "PH-0001", "VG-T1-0001", "KO-test", Map.of("dokumentId", "DK-0001"));
 
-        String json = UmschlagFormate.JSON_MAPPER.writeValueAsString(original);
+        String json = NachrichtenFormate.JSON_MAPPER.writeValueAsString(original);
         assertTrue(json.contains("\"ereignistyp\":\"DOKUMENT_EINGEGANGEN\""), json);
-        Ereignis<?> ausJson = UmschlagFormate.JSON_MAPPER.readValue(json, Ereignis.class);
+        Ereignis<?> ausJson = NachrichtenFormate.JSON_MAPPER.readValue(json, Ereignis.class);
 
-        String xml = UmschlagFormate.XML_MAPPER.writeValueAsString(ausJson);
+        String xml = NachrichtenFormate.XML_MAPPER.writeValueAsString(ausJson);
         assertTrue(xml.startsWith("<ereignis>"), xml);
         assertTrue(xml.contains("<dokumentId>DK-0001</dokumentId>"), xml);
 
-        Ereignis<?> ausXml = UmschlagFormate.XML_MAPPER.readValue(xml, Ereignis.class);
+        Ereignis<?> ausXml = NachrichtenFormate.XML_MAPPER.readValue(xml, Ereignis.class);
         assertEquals(original.ereignisId(), ausXml.ereignisId());
         assertEquals(original.zeitpunkt(), ausXml.zeitpunkt());
         assertEquals(Ereignistyp.DOKUMENT_EINGEGANGEN, ausXml.ereignistyp());
         assertEquals("DK-0001", ausXml.nutzdatenFeld("dokumentId"));
-        assertEquals(json, UmschlagFormate.JSON_MAPPER.writeValueAsString(ausXml));
+        assertEquals(json, NachrichtenFormate.JSON_MAPPER.writeValueAsString(ausXml));
         assertFalse(json.contains("vorgangIdPassend"), "Pruefregel darf nicht ins JSON: " + json);
     }
 

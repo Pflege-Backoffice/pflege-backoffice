@@ -18,7 +18,7 @@ import org.apache.camel.component.jacksonxml.JacksonXMLDataFormat;
  * Einheitliche JSON- und XML-Darstellung des {@link Ereignis}ses, damit alle Teams
  * dasselbe Nachrichtenformat schreiben und lesen. Beim Einlesen werden die Nutzdaten zu einer Map.
  */
-public final class UmschlagFormate {
+public final class NachrichtenFormate {
 
     /** Zeitstempel als ISO-8601-Text, nicht als Zahl (gilt ebenso fuer den XML-Mapper). */
     public static final ObjectMapper JSON_MAPPER = JsonMapper.builder()
@@ -31,7 +31,7 @@ public final class UmschlagFormate {
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             .build();
 
-    private UmschlagFormate() {
+    private NachrichtenFormate() {
     }
 
     public static JacksonDataFormat ereignisJson() {

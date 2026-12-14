@@ -10,7 +10,6 @@ package de.thi.pflegebackoffice.shared.nachricht;
 // KI-GENERIERT START (Claude, Anthropic)
 /**
  * Welche Ereignisse sich die Teams gegenseitig schicken koennen.
- * Noch ein Vorschlag, mit den anderen Teams nicht abgestimmt.
  */
 // KI-GENERIERT ENDE (Claude, Anthropic)
 public enum Ereignistyp {
@@ -32,14 +31,14 @@ public enum Ereignistyp {
     // KI-GENERIERT START (Claude, Anthropic)
     /**
      * Team 2 oder 3 meldet den aktuellen Stand eines Vorgangs fuer die gemeinsame Uebersicht.
-     * Haben wir selbst ergaenzt, noch nicht abgestimmt.
+     * Haben wir selbst ergaenzt.
      */
     // KI-GENERIERT ENDE (Claude, Anthropic)
     VORGANGSSTAND_GEAENDERT,
     // KI-GENERIERT START (Claude, Anthropic)
     /**
      * Team 1 an alle: was aus einem Dokument geworden ist, wenn der Eingang ohne neuen Vorgang endet.
-     * Haben wir selbst ergaenzt, noch nicht abgestimmt.
+     * Haben wir selbst ergaenzt.
      */
     // KI-GENERIERT ENDE (Claude, Anthropic)
     DOKUMENTENZUORDNUNG_GEMELDET,

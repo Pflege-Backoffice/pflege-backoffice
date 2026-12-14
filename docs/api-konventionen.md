@@ -39,8 +39,8 @@
 
 Jede Nachricht **zwischen Teams** (REST-Body und JMS-Nachricht) verwendet den Ereignisrahmen
 `Ereignis<T>` aus `shared` (IP 6.5); Felder und Regeln stehen in `geschaeftsmodell.md`, Abschnitt 7.
-JSON und XML (z. B. für Dateischnittstellen) erzeugen `UmschlagFormate.ereignisJson()` und
-`UmschlagFormate.ereignisXml()`.
+JSON und XML (z. B. für Dateischnittstellen) erzeugen `NachrichtenFormate.ereignisJson()` und
+`NachrichtenFormate.ereignisXml()`.
 
 ## 4. Einheitliches Fehlerformat (RFC 9457)
 

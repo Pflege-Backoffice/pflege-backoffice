@@ -10,7 +10,7 @@ package de.thi.pflegebackoffice.team1.eingang.camel;
 
 import de.thi.pflegebackoffice.team1.eingang.service.EingangService;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
-import de.thi.pflegebackoffice.shared.nachricht.UmschlagFormate;
+import de.thi.pflegebackoffice.shared.nachricht.NachrichtenFormate;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import de.thi.pflegebackoffice.team1.akte.service.AkteService;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -49,18 +49,18 @@ public class ZustellungRouten extends RouteBuilder {
         // Akte: Ergebnis des Eingangs festhalten. Inhaltsbasiert: Wurde das Dokument an die
         // Klaerungsstelle uebergeben, bekommt sie es zusaetzlich als XML-Datei.
         from(QUEUE + "team1_DokumentenzuordnungGemeldet_akte").routeId("team1-zuordnung-akte")
-                .unmarshal(UmschlagFormate.ereignisJson())
+                .unmarshal(NachrichtenFormate.ereignisJson())
                 .bean(akteDienst, "zuordnungFesthalten")
                 .choice()
                     .when(e -> "UEBERGEBEN".equals(e.getMessage().getBody(Ereignis.class).nutzdatenFeld("eingangErgebnis")))
-                        .marshal(UmschlagFormate.ereignisXml())
+                        .marshal(NachrichtenFormate.ereignisXml())
                         .to("file:{{pflege.team1.klaerungsstelle.verzeichnis}}?fileName=${header.dokumentId}.xml")
                         .log("Dokument ${header.dokumentId} als XML an die Klaerungsstelle uebergeben")
                 .end();
 
         // Zugeordnete Rechnung startet den Vorgang Rechnung erstatten
         from(QUEUE + "team1_NeueRechnungZugeordnet_team1").routeId("team1-neue-rechnung")
-                .unmarshal(new JacksonDataFormat(UmschlagFormate.JSON_MAPPER, Map.class))
+                .unmarshal(new JacksonDataFormat(NachrichtenFormate.JSON_MAPPER, Map.class))
                 .bean(eingangDienst, "rechnungUebergeben");
     }
 }

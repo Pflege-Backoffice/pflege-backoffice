@@ -9,7 +9,7 @@ package de.thi.pflegebackoffice.shared.fachmodell;
 import com.fasterxml.jackson.core.type.TypeReference;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignistyp;
-import de.thi.pflegebackoffice.shared.nachricht.UmschlagFormate;
+import de.thi.pflegebackoffice.shared.nachricht.NachrichtenFormate;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -29,14 +29,14 @@ class NachrichtenRecordsTest {
                 new DokumentUebergabe("DK-0001", Herkunft.TEAM3, Dokumentart.NACHWEIS,
                         "Liefernachweis", "VG-T1-0001", "liefernachweis.pdf"));
 
-        String json = UmschlagFormate.JSON_MAPPER.writeValueAsString(original);
+        String json = NachrichtenFormate.JSON_MAPPER.writeValueAsString(original);
         assertTrue(json.contains("\"herkunft\":\"TEAM3\""), json);
-        assertEquals(original, UmschlagFormate.JSON_MAPPER.readValue(json,
+        assertEquals(original, NachrichtenFormate.JSON_MAPPER.readValue(json,
                 new TypeReference<Ereignis<DokumentUebergabe>>() { }));
 
-        String xml = UmschlagFormate.XML_MAPPER.writeValueAsString(original);
+        String xml = NachrichtenFormate.XML_MAPPER.writeValueAsString(original);
         assertTrue(xml.startsWith("<ereignis>"), xml);
-        assertEquals(original, UmschlagFormate.XML_MAPPER.readValue(xml,
+        assertEquals(original, NachrichtenFormate.XML_MAPPER.readValue(xml,
                 new TypeReference<Ereignis<DokumentUebergabe>>() { }));
     }
 
@@ -45,8 +45,8 @@ class NachrichtenRecordsTest {
         Abschlussinformation original = new Abschlussinformation(Vorgangszustand.ERFOLGREICH_ABGESCHLOSSEN,
                 "ERSTATTET", "Die Pflegekasse hat 123,45 EUR erstattet.", "VG-T3-0042",
                 Instant.parse("2026-12-01T10:00:00Z"));
-        String json = UmschlagFormate.JSON_MAPPER.writeValueAsString(original);
-        assertEquals(original, UmschlagFormate.JSON_MAPPER.readValue(json, Abschlussinformation.class));
+        String json = NachrichtenFormate.JSON_MAPPER.writeValueAsString(original);
+        assertEquals(original, NachrichtenFormate.JSON_MAPPER.readValue(json, Abschlussinformation.class));
     }
 
     @Test
@@ -55,8 +55,8 @@ class NachrichtenRecordsTest {
                 Prozessbereich.TEAM1_ERSTATTUNG, "Erstattung Verhinderungspflege",
                 Vorgangszustand.WARTET_AUF_KUNDE, "Rechnung freigeben", "Pflegeperson",
                 Instant.parse("2026-12-08T00:00:00Z"), null, Instant.parse("2026-12-01T10:00:00Z"));
-        String json = UmschlagFormate.JSON_MAPPER.writeValueAsString(original);
-        assertEquals(original, UmschlagFormate.JSON_MAPPER.readValue(json, VorgangsuebersichtEintrag.class));
+        String json = NachrichtenFormate.JSON_MAPPER.writeValueAsString(original);
+        assertEquals(original, NachrichtenFormate.JSON_MAPPER.readValue(json, VorgangsuebersichtEintrag.class));
     }
 }
 // KI-GENERIERT ENDE (Claude, Anthropic)

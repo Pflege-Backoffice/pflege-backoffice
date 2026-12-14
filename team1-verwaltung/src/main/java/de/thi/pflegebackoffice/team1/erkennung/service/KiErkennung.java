@@ -12,7 +12,7 @@ import de.thi.pflegebackoffice.team1.erkennung.dto.Erkennungsergebnis;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import de.thi.pflegebackoffice.shared.nachricht.UmschlagFormate;
+import de.thi.pflegebackoffice.shared.nachricht.NachrichtenFormate;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -171,21 +171,21 @@ public class KiErkennung {
         Map<String, Object> rumpf = Map.of(
                 "model", modell,
                 "stream", false,
-                "format", UmschlagFormate.JSON_MAPPER.readTree(SCHEMA),
+                "format", NachrichtenFormate.JSON_MAPPER.readTree(SCHEMA),
                 "options", Map.of("temperature", 0),
                 "messages", List.of(Map.of("role", "user", "content", PROMPT, "images", bilder)));
         return HttpRequest.newBuilder(URI.create(ollamaUrl + "/api/chat"))
                 .timeout(Duration.ofSeconds(timeoutSekunden))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(UmschlagFormate.JSON_MAPPER.writeValueAsString(rumpf)))
+                .POST(HttpRequest.BodyPublishers.ofString(NachrichtenFormate.JSON_MAPPER.writeValueAsString(rumpf)))
                 .build();
     }
 
     private Erkennungsergebnis auswerten(String dokumentId, String antwort) {
         ModellAntwort a;
         try {
-            JsonNode inhalt = UmschlagFormate.JSON_MAPPER.readTree(antwort).path("message").path("content");
-            a = UmschlagFormate.JSON_MAPPER.readValue(inhalt.asText(), ModellAntwort.class);
+            JsonNode inhalt = NachrichtenFormate.JSON_MAPPER.readTree(antwort).path("message").path("content");
+            a = NachrichtenFormate.JSON_MAPPER.readValue(inhalt.asText(), ModellAntwort.class);
         } catch (JsonProcessingException e) {
             LOG.warnf("Erkennung: Antwort des Modells fuer %s unbrauchbar: %s", dokumentId, antwort);
             return Erkennungsergebnis.ohneDaten(dokumentId, "NICHT_MASCHINENLESBAR", "Antwort des Modells unbrauchbar.");

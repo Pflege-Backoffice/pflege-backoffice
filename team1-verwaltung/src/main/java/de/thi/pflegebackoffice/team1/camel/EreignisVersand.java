@@ -8,7 +8,7 @@ package de.thi.pflegebackoffice.team1.camel;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
-import de.thi.pflegebackoffice.shared.nachricht.UmschlagFormate;
+import de.thi.pflegebackoffice.shared.nachricht.NachrichtenFormate;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.apache.camel.ProducerTemplate;
@@ -22,7 +22,7 @@ public class EreignisVersand {
 
     public void senden(String ziel, Ereignis<?> ereignis) {
         try {
-            producer.sendBody(ziel, UmschlagFormate.JSON_MAPPER.writeValueAsString(ereignis));
+            producer.sendBody(ziel, NachrichtenFormate.JSON_MAPPER.writeValueAsString(ereignis));
         } catch (JsonProcessingException e) {
             throw new IllegalArgumentException("Ereignis nicht als JSON darstellbar: " + ereignis.ereignisId(), e);
         }

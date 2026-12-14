@@ -9,7 +9,7 @@ package de.thi.pflegebackoffice.team1.eingang.camel;
 
 import de.thi.pflegebackoffice.team1.eingang.service.EingangKorrelation;
 import de.thi.pflegebackoffice.shared.fehler.FachlicherFehler;
-import de.thi.pflegebackoffice.shared.nachricht.UmschlagFormate;
+import de.thi.pflegebackoffice.shared.nachricht.NachrichtenFormate;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -42,15 +42,15 @@ public class EingangRouten extends RouteBuilder {
                 .to(Team1Konstanten.QUEUE_EINGANG_FEHLER);
 
         from(Team1Konstanten.QUEUE_EINGANG).routeId("team1-eingang")
-                .unmarshal(UmschlagFormate.ereignisJson())
+                .unmarshal(NachrichtenFormate.ereignisJson())
                 .log("team1.eingang: ${body.ereignistyp} ${body.ereignisId}")
                 .bean(korrelation, "verarbeiten");
 
         // Posteingang: gescanntes Dokument als XML-Datei (DOKUMENT_EINGEGANGEN) -> als JSON in die Eingangs-Queue
         from("file:{{pflege.team1.posteingang.verzeichnis}}?include=.*\\.xml&move=.verarbeitet")
                 .routeId("team1-posteingang-datei")
-                .unmarshal(UmschlagFormate.ereignisXml())
-                .marshal(UmschlagFormate.ereignisJson())
+                .unmarshal(NachrichtenFormate.ereignisXml())
+                .marshal(NachrichtenFormate.ereignisJson())
                 .convertBodyTo(String.class)
                 .log("Posteingang: ${header." + Exchange.FILE_NAME + "} in die Eingangs-Queue gelegt")
                 .to(Team1Konstanten.QUEUE_EINGANG);

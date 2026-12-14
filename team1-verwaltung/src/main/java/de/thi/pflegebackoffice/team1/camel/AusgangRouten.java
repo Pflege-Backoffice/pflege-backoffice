@@ -8,7 +8,7 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.camel;
 
-import de.thi.pflegebackoffice.shared.nachricht.UmschlagFormate;
+import de.thi.pflegebackoffice.shared.nachricht.NachrichtenFormate;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import de.thi.pflegebackoffice.team1.eingang.service.EingangService;
 import de.thi.pflegebackoffice.team1.vorgang.service.VorgangService;
@@ -59,7 +59,7 @@ public class AusgangRouten extends RouteBuilder {
                 Team1Konstanten.AUSGANG_KUNDENENTSCHEIDUNG, Team1Konstanten.AUSGANG_KOMMUNIKATIONSAUFTRAG)) {
             var route = from(QUEUE + "team1_" + nachricht).routeId("team1-ausgang-" + nachricht)
                     .setHeader("nachricht", constant(nachricht))
-                    .unmarshal(new JacksonDataFormat(UmschlagFormate.JSON_MAPPER, Map.class))
+                    .unmarshal(new JacksonDataFormat(NachrichtenFormate.JSON_MAPPER, Map.class))
                     .setHeader("dokumentId", simple("${body[dokumentId]}"))
                     .setHeader("vorgangId", simple("${body[vorgangId]}"));
             if (nachricht.equals(Team1Konstanten.AUSGANG_DOKUMENTENZUORDNUNG)) {
@@ -72,7 +72,7 @@ public class AusgangRouten extends RouteBuilder {
             if (nachricht.equals(Team1Konstanten.AUSGANG_VORGANG_GESCHLOSSEN)) {
                 route.bean(vorgangDienst, "geschlossenAlsEreignis");
             }
-            route.marshal(new JacksonDataFormat(UmschlagFormate.JSON_MAPPER, Object.class))
+            route.marshal(new JacksonDataFormat(NachrichtenFormate.JSON_MAPPER, Object.class))
                     .convertBodyTo(String.class)
                     .setHeader("empfaenger", method(this, "empfaenger(${header.nachricht})"))
                     .log("${header.nachricht} ${header.dokumentId} -> ${header.empfaenger}")

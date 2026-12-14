@@ -11,7 +11,7 @@ package de.thi.pflegebackoffice.team1.akte.model;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignistyp;
-import de.thi.pflegebackoffice.shared.nachricht.UmschlagFormate;
+import de.thi.pflegebackoffice.shared.nachricht.NachrichtenFormate;
 import io.quarkus.panache.common.Sort;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -97,7 +97,7 @@ public class Ereignisprotokoll extends AkteEntitaet {
         p.korrelationsId = e.korrelationsId();
         p.schemaVersion = e.schemaVersion();
         try {
-            p.nutzdatenJson = UmschlagFormate.JSON_MAPPER.writeValueAsString(e.nutzdaten());
+            p.nutzdatenJson = NachrichtenFormate.JSON_MAPPER.writeValueAsString(e.nutzdaten());
         } catch (JsonProcessingException ex) {
             throw new IllegalArgumentException("Nutzdaten nicht als JSON darstellbar: " + e.ereignisId(), ex);
         }

@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 /**
  * Wie unsere IDs aussehen (PH-0001, VG-T1-0001, DK-0001, ...) und wie neue entstehen.
  * Fortlaufende Nummern vergibt Team 1. Ereignis- und Korrelations-IDs sind zufaellige UUIDs,
- * die jeder Absender selbst erzeugt. Noch ein Vorschlag, mit den anderen Teams nicht abgestimmt.
+ * die jeder Absender selbst erzeugt.
  */
 public final class Kennungen {
 

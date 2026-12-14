@@ -21,7 +21,6 @@ import java.util.Map;
 /**
  * Eine Nachricht von einem Team an ein anderes (per JMS oder REST): wer, was, wann, zu welchem
  * Vorgang, plus der eigentliche Inhalt.
- * Noch ein Vorschlag, mit den anderen Teams nicht abgestimmt.
  *
  * @param ereignisId       vom Sender erzeugt ({@code ER-<UUID>}), Grundlage der Dublettenerkennung
  * @param ereignistyp      eines der gemeinsamen Ereignisse
