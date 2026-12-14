@@ -4,7 +4,7 @@
     <bpmn:participant id="P_ErgebnisAbgleichen" name="Ergebnis abgleichen" processRef="T1_ErgebnisAbgleichen" />
   </bpmn:collaboration>
   <bpmn:process id="T1_ErgebnisAbgleichen" name="Team 1 - Teilprozess: Ergebnis abgleichen" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Teamauftrag 1, Schritt 12: Das tatsaechliche Ergebnis wird mit dem erwarteten verglichen, eine Abweichung wird erklaert, der Abgleich steht in der Akte. Ergebnis: abgleichStatus (ENTSPRICHT | ABWEICHUNG | NEGATIV), tatsaechlichesErgebnis, betragErstattetCent, abweichungsText.</bpmn:documentation>
+    <bpmn:documentation>Teamauftrag 1, Schritt 12: Das tatsaechliche Ergebnis wird mit dem erwarteten verglichen, eine Abweichung erklaert und der Abgleich in der Akte festgehalten. Ergebnis: abgleichStatus (ENTSPRICHT | ABWEICHUNG | NEGATIV), tatsaechlichesErgebnis, betragErstattetCent, abweichungsText.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_T1_ErgebnisAbgleichen">
       <bpmn:lane id="L_System" name="System">
         <bpmn:flowNodeRef>Bewerten</bpmn:flowNodeRef>
@@ -21,7 +21,7 @@
     </bpmn:laneSet>
     <bpmn:startEvent id="Start" name="Rueckmeldung liegt vor" />
     <bpmn:userTask id="Festhalten" name="Ergebnis festhalten" camunda:candidateGroups="backoffice">
-      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Antwort der Gegenstelle liegt vor (oder die Pruefstelle hat ein Ergebnis direkt geklaert). Eingaben (schreibgeschuetzt): Antwort der Gegenstelle (Typ und Text), erwartetes Ergebnis und Betrag, Rechnungsbetrag; das Ergebnis ist aus dem Antworttyp vorbelegt (BESTAETIGUNG = erstattung, TEILRESULTAT = teilerstattung, ABLEHNUNG = ablehnung) und wird bestaetigt oder korrigiert. Ergebnis: festgestelltes Ergebnis und erstatteter Betrag. Frist: keine eigene, Auffangnetz ist die Vorgangsfrist im Hauptprozess.</bpmn:documentation>
+      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Antwort der Gegenstelle liegt vor (oder die Pruefstelle hat ein Ergebnis direkt geklaert). Eingaben (schreibgeschuetzt): Antwort der Gegenstelle (Typ und Text), erwartetes Ergebnis und Betrag, Rechnungsbetrag; das Ergebnis ist aus dem Antworttyp vorbelegt (BESTAETIGUNG = ERSTATTUNG, TEILRESULTAT = TEILERSTATTUNG, ABLEHNUNG = ABLEHNUNG) und wird bestaetigt oder korrigiert. Ergebnis: festgestelltes Ergebnis und erstatteter Betrag. Frist: keine eigene, Auffangnetz ist die Vorgangsfrist im Hauptprozess.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="antwortTyp" label="Antwort der Gegenstelle (Typ)" type="string">
@@ -105,7 +105,7 @@
       </bpmn:extensionElements>
     </bpmn:userTask>
     <bpmn:businessRuleTask id="Bewerten" name="Erwartetes und festgestelltes Ergebnis abgleichen (DMN)" camunda:asyncBefore="true" camunda:resultVariable="abgleichStatus" camunda:decisionRef="T1_ErgebnisAbgleich" camunda:mapDecisionResult="singleEntry">
-      <bpmn:documentation>Entscheidungstabelle T1_ErgebnisAbgleich (Projektannahme) vergleicht Ergebnisart und Betrag: erstatteter Betrag &gt;= erwarteter Betrag (leer = Rechnungsbetrag) -&gt; ENTSPRICHT; ablehnung -&gt; NEGATIV; geringerer Betrag oder sonstiges -&gt; ABWEICHUNG.</bpmn:documentation>
+      <bpmn:documentation>Entscheidungstabelle T1_ErgebnisAbgleich (Projektannahme) vergleicht Ergebnisart und Betrag: erstatteter Betrag &gt;= erwarteter Betrag (leer = Rechnungsbetrag) -&gt; ENTSPRICHT; ABLEHNUNG -&gt; NEGATIV; geringerer Betrag oder SONSTIGES -&gt; ABWEICHUNG.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
       </bpmn:extensionElements>
@@ -113,7 +113,7 @@
     <bpmn:exclusiveGateway id="GwStatus" name="Entspricht erwartetem Ergebnis?" default="F_abg_abw" />
     <bpmn:exclusiveGateway id="GwAbgleich" />
     <bpmn:serviceTask id="Abgleich" name="Abgleich festhalten" camunda:asyncBefore="true">
-      <bpmn:documentation>Teamauftrag 1, Abschnitt 6 (Ergebnis: erwartet und tatsaechlich, Abweichung) und Schritt 12. REST per HTTP-Connector (Fall 1): PUT /vorgaenge/{vorgangId}/ergebnisabgleich.</bpmn:documentation>
+      <bpmn:documentation>Haelt den Abgleich an der Einreichung fest (Teamauftrag 1, Abschnitt 6 und Schritt 12): erwartetes und tatsaechliches Ergebnis, Abweichung.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">

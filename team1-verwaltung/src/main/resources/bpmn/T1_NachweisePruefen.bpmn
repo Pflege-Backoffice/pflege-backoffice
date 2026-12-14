@@ -7,7 +7,7 @@
     <bpmn:messageFlow id="MF_NachweisEingang" name="Nachweis (ueber Dokumenteingang und Zuordnung) oder: nicht vorhanden" sourceRef="P_Person" targetRef="Nachweise" />
   </bpmn:collaboration>
   <bpmn:process id="T1_NachweisePruefen" name="Team 1 - Teilprozess: Nachweise vervollstaendigen" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Teamauftrag 1, Schritte 4-6: Bearbeitungsziel und Gegenstelle festlegen, Vollstaendigkeit pruefen, fehlende Informationen beschaffen. Ablauf: Die Sachbearbeitung legt Ziel und Gegenstelle fest und bestaetigt die erkannten Rechnungsdaten; T1_Nachweisbedarf ermittelt den benoetigten Nachweis; die Akte prueft, ob er vorhanden ist; fehlt er, wird er beim Kunden angefordert und danach erneut geprueft. Rueckgabe ueber phasenStatus: WEITER (Nachweise vollstaendig) oder ENDE (endzustand und abschlussgrund gesetzt): nicht beschaffbar = ABGEBROCHEN (Handbuch 7.2: wegen fehlender Voraussetzungen beendet), nach maxNachweisAnforderungen weiter unpassend = UEBERGEBEN (eine Person muss pruefen). Naechste Aktion und Zustand fuer die Vorgangsuebersicht setzt die Akte.</bpmn:documentation>
+    <bpmn:documentation>Phase Nachweise vervollstaendigen (Teamauftrag 1, Schritte 4-6): Die Sachbearbeitung legt Ziel und Gegenstelle fest und bestaetigt die Rechnungsdaten; T1_Nachweisbedarf ermittelt den benoetigten Nachweis; die Akte prueft, ob er vorhanden ist; fehlt er, wird er beim Kunden angefordert und erneut geprueft. Rueckgabe phasenStatus: WEITER oder ENDE: nicht beschaffbar = ABGEBROCHEN (Handbuch 7.2), nach maxNachweisAnforderungen weiter unpassend = UEBERGEBEN.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_T1_NachweisePruefen">
       <bpmn:lane id="L_System" name="System">
         <bpmn:flowNodeRef>Nachweisbedarf</bpmn:flowNodeRef>
@@ -85,7 +85,7 @@
     <bpmn:exclusiveGateway id="GwBedarf" name="Nachweis erforderlich?" default="F_bedarf_ja" />
     <bpmn:exclusiveGateway id="GwNachweisPruefen" />
     <bpmn:serviceTask id="NachweisSuchen" name="Nachweis in der Akte pruefen" camunda:asyncBefore="true">
-      <bpmn:documentation>Teamauftrag 1, Schritt 5: Der Nachweis ist vorhanden oder als fehlend erkannt. Die Akte sucht ihn in dieser Reihenfolge: der Rechnung beigefuegt, an den Vorgang nachgereicht (Anforderung beantwortet) oder vor der Rechnung abgelegt (gleicher Haushalt, gleiche Leistungsart, noch keinem Vorgang zugeordnet - dann haengt sie ihn an den Vorgang). Das Ergebnis steht als Nachweisbedarf mit Status und Herkunft am Vorgang (Teamauftrag 1, Abschnitt 6; Vollstaendigkeitsansicht). Nach dem Nachreichen wird erneut geprueft, so faellt auch ein unpassender Nachweis auf. Umsetzung (Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector, POST /vorgaenge/{vorgangId}/nachweis-pruefen.</bpmn:documentation>
+      <bpmn:documentation>Teamauftrag 1, Schritt 5: Die Akte sucht den Nachweis in dieser Reihenfolge: der Rechnung beigefuegt, an den Vorgang nachgereicht oder vor der Rechnung abgelegt (gleicher Haushalt, gleiche Leistungsart, noch keinem Vorgang zugeordnet; dann haengt sie ihn an den Vorgang). Das Ergebnis steht als Nachweisbedarf mit Status und Herkunft am Vorgang (Teamauftrag 1, Abschnitt 6). Nach dem Nachreichen wird erneut geprueft, so faellt auch ein unpassender Nachweis auf.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">

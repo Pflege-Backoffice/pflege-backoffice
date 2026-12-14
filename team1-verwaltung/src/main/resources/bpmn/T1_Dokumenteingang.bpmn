@@ -20,7 +20,7 @@
     <bpmn:messageFlow id="MF_Zuordnung" name="Dokumentenzuordnung" sourceRef="Melden" targetRef="P_Teams" />
   </bpmn:collaboration>
   <bpmn:process id="T1_Dokumenteingang" name="Team 1 - Dokumenteingang bearbeiten" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Dokumenteingang (Teamauftrag Schritte 1-3; Review A1): Jedes eingehende Dokument - Upload/Erfassung durch die pflegende Person oder Uebergabe durch Team 2/3 - wird hier erfasst, erkannt, auf Lesbarkeit geprueft und zugeordnet. Eine Instanz gehoert zu genau einem Dokument, nicht zu einem Vorgang; deshalb ist der Eingang ein eigener Prozess und eroeffnet selbst keinen Vorgang (Handbuch 5.2). Nur eine neue, zugeordnete Rechnung startet per Nachricht NeueRechnungZugeordnet den Vorgang Rechnung erstatten (T1_RechnungErstattung). Gehoert das Dokument zu einem laufenden Vorgang, haengt der Eingang es in der Akte an und setzt eine dort wartende Anforderung per UnterlagenEingegangen fort. Alle Enden ausser der neuen Rechnung laufen ueber Eingang abschliessen: Kunden informieren (Team 2) und Dokumentenzuordnung an alle Teams melden. Ist ein Dokument nicht lesbar oder unvollstaendig, wird automatisch eine neue Kopie angefordert (Teamauftrag 5, hoechstens team1Vorgaben.maxBereitstellungen Mal); kommt keine verwertbare Kopie, wird der Eingang an die Klaerungsstelle uebergeben. Unklare Zuordnungen entscheidet die Sachbearbeitung; deren Fristen eskalieren nicht unterbrechend an die Pruefstelle (Review A6). Auffangnetz: Eingangsfrist (Handbuch 5.4). Jedes Ende setzt am benannten Zwischenereignis den abschlussgrund (z. B. NACHWEIS_ABGELEGT, DUBLETTE_VERWORFEN, DOKUMENT_NICHT_LESBAR); das Eingangsergebnis fuer die anderen Teams leitet die Integration daraus ab. Integration (Vorlesung 07): Serviceaufgaben rufen die eigene Team-1-API per REST (Fall 1); Sendeaufgaben und das Nachrichten-Endereignis legen ihre Nachricht in eine JMS-Queue (Fall 2), Camel verteilt sie nach T1_Nachrichtenrouting. Diese Uebergaenge sind farbig markiert.</bpmn:documentation>
+    <bpmn:documentation>Dokumenteingang (Teamauftrag Schritte 1-3): Jedes eingehende Dokument, ob Upload, Erfassung im Posteingang oder Uebergabe durch Team 2/3, wird erfasst, erkannt, auf Lesbarkeit geprueft und zugeordnet. Eine Instanz gehoert zu genau einem Dokument; der Eingang eroeffnet keinen Vorgang (Handbuch 5.2). Nur eine neue, zugeordnete Rechnung startet T1_RechnungErstattung. Ein Dokument zu einem laufenden Vorgang wird dort angehaengt und setzt eine wartende Anforderung fort. Nicht lesbare Dokumente werden neu angefordert (Teamauftrag 5), unklare Zuordnungen entscheidet die Sachbearbeitung. Alle anderen Enden informieren den Kunden und melden die Dokumentenzuordnung an alle Teams; den abschlussgrund setzt jeweils das benannte Zwischenereignis. Auffangnetz: Eingangsfrist (Handbuch 5.4).</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_Eingang">
       <bpmn:lane id="L_System" name="System">
         <bpmn:flowNodeRef>GwErgebnis</bpmn:flowNodeRef>
@@ -76,16 +76,16 @@
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="StartUpload" name="Dokument eingegangen">
-      <bpmn:documentation>Gemeinsames Ereignis Nr. 1 "Dokument eingegangen" (Handbuch 7.3, Integrationspaket 6.4), Nachricht DokumentEingegangen. Teamauftrag 1, Abschnitt 3: Die pflegende Person uebergibt ein Dokument - (a) Upload im Kundenportal (herkunft = Upload) oder (b) Erfassung im Posteingang des Backoffice nach Post oder E-Mail (herkunft = Erfassung). Nutzdaten: dokumentId (Dokumentnummer, vom Absender vergeben), pflegehaushaltId (falls bekannt), herkunft; optional Fristen und Zaehler fuer den spaeteren Vorgang. Feedback aus der Praesentation am 09.11.2026: Nachrichten-Startereignis (PR #6). Umsetzung: Kundenportal und Posteingang rufen POST /api/v1/team1/dokumente auf, das legt das Ereignis in die JMS-Queue team1.eingang; andere Systeme schicken direkt in die Queue. Apache Camel startet den Eingang. Wartet der Eingang derselben Dokumentnummer gerade auf eine neue Kopie, ist das Dokument diese Kopie und setzt die Anforderung fort, statt einen zweiten Eingang zu starten.</bpmn:documentation>
+      <bpmn:documentation>Gemeinsames Ereignis Nr. 1 "Dokument eingegangen" (Handbuch 7.3, Integrationspaket 6.4): Die pflegende Person laedt ein Dokument im Kundenportal hoch (herkunft = UPLOAD) oder das Backoffice erfasst es nach Post oder E-Mail im Posteingang (herkunft = ERFASSUNG) (Teamauftrag 1, Abschnitt 3). Nutzdaten: dokumentId, pflegehaushaltId (falls bekannt), herkunft. Wartet der Eingang derselben Dokumentnummer auf eine neue Kopie, setzt das Dokument diese Anforderung fort, statt einen zweiten Eingang zu starten.</bpmn:documentation>
       <bpmn:messageEventDefinition id="StartUpload_med" messageRef="Msg_DokumentEingegangen" />
     </bpmn:startEvent>
     <bpmn:startEvent id="StartMsg" name="Rechnung / Nachweis uebergeben (Team 2/3)">
-      <bpmn:documentation>Gemeinsames Ereignis Nr. 13 "Rechnung oder Nachweis uebergeben": Team 2 (Rechnung, Bestellbeleg, Liefernachweis) oder Team 3 (Rechnung/Nachweis zum Abwesenheitsvorgang). Nutzdaten: pflegehaushaltId, dokumentId, herkunft und die Vorgangskennung des abgebenden Teams (vorgangId bzw. bezugVorgangId, Teamauftrag 7). Nachrichtenname und Nutzdaten sind unveraendert - fuer Team 2 und 3 aendert sich durch den eigenen Eingangsprozess nichts.</bpmn:documentation>
+      <bpmn:documentation>Gemeinsames Ereignis Nr. 13 "Rechnung oder Nachweis uebergeben": Team 2 (Rechnung, Bestellbeleg, Liefernachweis) oder Team 3 (Rechnung oder Nachweis zum Abwesenheitsvorgang). Nutzdaten: pflegehaushaltId, dokumentId, herkunft und die Vorgangskennung des abgebenden Teams als bezugVorgangId (Teamauftrag 7).</bpmn:documentation>
       <bpmn:messageEventDefinition id="StartMsg_med" messageRef="Msg_DokumentUebergeben" />
     </bpmn:startEvent>
     <bpmn:exclusiveGateway id="GwStart" />
     <bpmn:serviceTask id="Erfassen" name="Eingang erfassen" camunda:asyncBefore="true">
-      <bpmn:documentation>Legt den Eingang in der Akte an (Kennung ist die Dokumentnummer dokumentId, eine Eingangsinstanz je Dokument; Integrationspaket 6.2). Fehlt die Nummer, vergibt die Akte eine eigene (DK-....). Es wird KEIN Vorgang eroeffnet: Erst wenn eine neue Rechnung zugeordnet ist, startet der Vorgang Rechnung erstatten (Handbuch 5.2, Review A1). Bringt Team 2/3 seine Vorgangskennung mit, steht sie als bezugVorgangId im Eingang (das setzt die Camel-Korrelation). Fristen und Grenzen des Eingangs sind Konfiguration (team1Vorgaben), keine Prozessvariablen. Umsetzung (Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector an die Team-1-API, POST /akte/dokumente.</bpmn:documentation>
+      <bpmn:documentation>Legt den Eingang in der Akte an; Kennung ist die Dokumentnummer, fehlt sie, vergibt die Akte eine (DK-....). Es wird kein Vorgang eroeffnet (Handbuch 5.2). Eine mitgebrachte Vorgangskennung von Team 2/3 steht als bezugVorgangId im Eingang.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -125,7 +125,7 @@
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="GwErkennen" />
     <bpmn:callActivity id="DatenErkennen" name="Dokumentdaten erkennen und pruefen" calledElement="T1_DokumentdatenErkennen">
-      <bpmn:documentation>Teilprozess T1_DokumentdatenErkennen (Teamauftrag Schritt 2): lokale KI-Erkennung mit Rueckfallweg (Teamauftrag 10), danach immer menschliche Pruefung und Erfassung. Rueckgabe: die erfassten Dokumentdaten sowie erkennungStatus, erkennungHinweis und erkennungVersuche.</bpmn:documentation>
+      <bpmn:documentation>Teilprozess T1_DokumentdatenErkennen (Teamauftrag Schritt 2): KI-Erkennung mit Rueckfallweg (Teamauftrag 10), danach immer menschliche Pruefung. Rueckgabe: erfasste Dokumentdaten, erkennungStatus, erkennungHinweis, erkennungVersuche.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:in source="dokumentId" target="dokumentId" />
         <camunda:out source="lesbar" target="lesbar" />
@@ -144,7 +144,7 @@
       </bpmn:extensionElements>
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GwLesbar" name="Lesbar und verwertbar?" default="F_lesbar_limit">
-      <bpmn:documentation>Verwertbar = lesbar und vollstaendig; eine Rechnung braucht zusaetzlich einen erfassten Betrag &gt; 0 (Projektannahme). Nur hier wird die Lesbarkeit geprueft (Review A2). Sonst wird automatisch eine neue Kopie angefordert (Teamauftrag 5: erneute Bereitstellung anfordern, keine erfundenen Werte), hoechstens team1Vorgaben.maxBereitstellungen Mal; danach Uebergabe an die Klaerungsstelle.</bpmn:documentation>
+      <bpmn:documentation>Verwertbar = lesbar und vollstaendig; eine Rechnung braucht zusaetzlich einen Betrag &gt; 0 (Projektannahme). Nur hier wird die Lesbarkeit geprueft. Sonst wird eine neue Kopie angefordert (Teamauftrag 5), hoechstens team1Vorgaben.maxBereitstellungen Mal; danach Uebergabe an die Klaerungsstelle.</bpmn:documentation>
     </bpmn:exclusiveGateway>
     <bpmn:callActivity id="Zuordnen" name="Dokument zuordnen" calledElement="T1_DokumentZuordnen">
       <bpmn:documentation>Teilprozess T1_DokumentZuordnen (Teamauftrag Schritt 3): Akte-Suche, bei Unsicherheit Zuordnung klaeren, bei Dublettenverdacht Dublette pruefen. Ergebnis zuordnungsStatus: ZUGEORDNET, BESTEHENDER_VORGANG, VERWORFEN oder NICHT_ZUORDENBAR.</bpmn:documentation>
@@ -169,7 +169,7 @@
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GwZuordnung" name="Zuordnungsergebnis?" default="F_zuordnung_nicht" />
     <bpmn:serviceTask id="AkteAnhaengen" name="Dokument dem Vorgang in der Akte hinzufuegen" camunda:asyncBefore="true">
-      <bpmn:documentation>Haengt das Dokument in der Akte an den laufenden Vorgang bestehenderVorgangId an. Ein Nachweis wird zusaetzlich unter Pflegehaushalt + Prozessbezug abgelegt, damit die Akte-Suche des Vorgangs ihn findet. Der Vorgang bekommt dafuer keine eigene Nachricht. Umsetzung (Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector an die Team-1-API. PUT /akte/dokumente/{dokumentId}/vorgang.</bpmn:documentation>
+      <bpmn:documentation>Haengt das Dokument in der Akte an den laufenden Vorgang bestehenderVorgangId an. Ein Nachweis wird zusaetzlich unter Pflegehaushalt und Prozessbezug abgelegt, damit die Nachweissuche des Vorgangs ihn findet.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -203,7 +203,7 @@
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:sendTask id="Fortsetzen" name="Wartende Anforderung fortsetzen" camunda:asyncBefore="true">
-      <bpmn:documentation>Sendet UnterlagenEingegangen an den Vorgang (Korrelation ueber vorgangId = bestehenderVorgangId, Muster aus Vorlesung 08b). Wartet dort gerade eine Anforderung (fehlender Nachweis, Rueckfrage-Unterlagen - auch innerhalb einer Phase), wird sie fortgesetzt; das Dokument wurde hier bereits erkannt, geprueft und zugeordnet. Mit der Nachricht gehen Dokumentart und Leistungsart mit (nachgereichteDokumentart, nachgereichteLeistungsart), damit der Vorgang pruefen kann, ob das Angeforderte gekommen ist (Review A5). correlateAllWithResult: Wartet nichts, gibt es keinen Fehler; anforderungFortgesetzt haelt fest, ob eine Anforderung getroffen wurde. Review A4: Eine laufende Anforderung wartet ohne Unterbrechung (Empfangsaufgabe, Erinnerung als nicht unterbrechendes Randereignis in T1_InformationAnfordern); ein erneutes Senden ist deshalb nicht noetig. Der Eingang selbst hat keine vorgangId und wird nicht getroffen.</bpmn:documentation>
+      <bpmn:documentation>Setzt eine im Vorgang wartende Anforderung fort (Nachricht UnterlagenEingegangen, Korrelation ueber vorgangId = bestehenderVorgangId). Dokumentart und Leistungsart gehen mit (nachgereichteDokumentart, nachgereichteLeistungsart), damit der Vorgang pruefen kann, ob das Angeforderte gekommen ist. Wartet keine Anforderung, ist das kein Fehler: anforderungFortgesetzt = false.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -262,7 +262,7 @@
       <bpmn:linkEventDefinition id="LinkAbschliessen_led" name="Eingang abschliessen" />
     </bpmn:intermediateCatchEvent>
     <bpmn:businessRuleTask id="Kundentext" name="Grund verstaendlich formulieren" camunda:asyncBefore="true" camunda:resultVariable="grundKundentext" camunda:decisionRef="T1_AbschlussgrundKundentext" camunda:mapDecisionResult="singleEntry">
-      <bpmn:documentation>Gemeinsamer Abschluss aller Eingangsenden ohne Vorgang (Review A1: Bestehend, Dublette und Nachweis enden im Eingang ohne Vorgangsabschluss). Den abschlussgrund setzt das benannte Zwischenereignis vor dem jeweiligen Link-Ereignis. Die Entscheidungstabelle T1_AbschlussgrundKundentext uebersetzt den Fachcode in Alltagssprache (Teamauftrag 8).</bpmn:documentation>
+      <bpmn:documentation>Gemeinsamer Abschluss aller Eingangsenden ohne neuen Vorgang. T1_AbschlussgrundKundentext uebersetzt den abschlussgrund in einen Satz in Alltagssprache (Teamauftrag 8).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
         <camunda:inputOutput>
@@ -271,7 +271,7 @@
       </bpmn:extensionElements>
     </bpmn:businessRuleTask>
     <bpmn:sendTask id="Info" name="Kunden ueber das Ergebnis informieren" camunda:asyncBefore="true">
-      <bpmn:documentation>Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8). Umsetzung (Fall 2 der Vorlesung 07): Die Sendeaufgabe legt die Nachricht KundeInformieren in die Queue team1_KundeInformieren; Camel leitet sie nach T1_Nachrichtenrouting an Team 2 weiter (team1_KundeInformieren_team2). Den Wortlaut der Mitteilung formuliert Team 2 aus Anlass, Abschlussgrund und dem Satz fuer den Kunden (grundKundentext).</bpmn:documentation>
+      <bpmn:documentation>Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8). Den Wortlaut formuliert Team 2 aus Anlass, Abschlussgrund und grundKundentext.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -307,7 +307,7 @@
       </bpmn:extensionElements>
     </bpmn:sendTask>
     <bpmn:sendTask id="Melden" name="Dokumentenzuordnung an alle Teams melden" camunda:asyncBefore="true">
-      <bpmn:documentation>Teamauftrag 7 / Integrationspaket 7.1 (Team 1 an alle Teams): Nachricht DokumentenzuordnungGemeldet, damit das abgebende Team 2/3 erfaehrt, was aus seinem Dokument geworden ist, auch wenn kein Vorgang entsteht. Neue Schnittstelle, im Integrationskreis abzustimmen. Umsetzung (Fall 2 der Vorlesung 07): Die Sendeaufgabe legt die Fachnachricht in die Queue team1_DokumentenzuordnungGemeldet. Camel wandelt sie in das gemeinsame Ereignisformat und verteilt sie nach T1_Nachrichtenrouting: an Team 2 und 3 und an die Akte. Die Akte haelt das Ergebnis fest; ein an die Klaerungsstelle uebergebenes Dokument geht ausserdem als XML-Datei an die Klaerungsstelle (inhaltsbasiertes Routing).</bpmn:documentation>
+      <bpmn:documentation>Meldet DokumentenzuordnungGemeldet an alle Teams (Teamauftrag 7, Integrationspaket 7.1), damit das abgebende Team erfaehrt, was aus seinem Dokument geworden ist, auch wenn kein Vorgang entsteht. Die Akte haelt das Ergebnis fest; ein an die Klaerungsstelle uebergebenes Dokument geht ausserdem als XML-Datei an die Klaerungsstelle. Neue Schnittstelle, im Integrationskreis abzustimmen.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -345,7 +345,7 @@
     </bpmn:sendTask>
     <bpmn:endEvent id="EndAbschluss" name="Uebergeben an Klaerungsstelle (Kunde informiert, Grund dokumentiert)" />
     <bpmn:callActivity id="Erneut" name="Erneute Bereitstellung anfordern" calledElement="T1_InformationAnfordern">
-      <bpmn:documentation>Fordert eine lesbare und vollstaendige Kopie an (Teamauftrag 5). Korrelation der Antwort UnterlagenEingegangen bzw. UnterlagenNichtVorhanden ueber dokumentId (es gibt noch keine vorgangId; die neue Kopie behaelt die Dokumentnummer). Frist und Erinnerungen aus der Konfiguration (team1Vorgaben). Kommt nichts, wird der Eingang an die Klaerungsstelle uebergeben (DOKUMENT_NICHT_LESBAR).</bpmn:documentation>
+      <bpmn:documentation>Fordert eine lesbare und vollstaendige Kopie an (Teamauftrag 5). Die neue Kopie behaelt die Dokumentnummer; die Antwort korreliert deshalb ueber dokumentId. Kommt nichts, wird der Eingang an die Klaerungsstelle uebergeben (DOKUMENT_NICHT_LESBAR).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:in source="dokumentId" target="dokumentId" />
         <camunda:in source="pflegehaushaltId" target="pflegehaushaltId" />
@@ -434,7 +434,7 @@
     <bpmn:endEvent id="EndAbschlussBestehend" name="Dem laufenden Vorgang zugeordnet (Kunde informiert)" />
     <bpmn:endEvent id="EndAbschlussDublette" name="Dublette verworfen (Kunde informiert)" />
     <bpmn:subProcess id="ES_Eingangsfrist" name="Eingangsfrist ueberschritten" triggeredByEvent="true">
-      <bpmn:documentation>Auffangnetz (Handbuch 5.4: nichts bleibt unbemerkt offen; Review A6): Ist ein Eingang laenger als team1Vorgaben.eingangFrist (P30D, deutlich ueber der Summe der Einzelfristen) offen - z. B. weil eine eskalierte Aufgabe trotzdem liegen bleibt -, werden alle offenen Aufgaben und Teilprozesse abgebrochen, der Eingang mit dokumentiertem Grund an die Klaerungsstelle uebergeben, der Kunde informiert und die Dokumentenzuordnung gemeldet.</bpmn:documentation>
+      <bpmn:documentation>Auffangnetz (Handbuch 5.4): Ist ein Eingang laenger als team1Vorgaben.eingangFrist offen, etwa weil eine eskalierte Aufgabe liegen bleibt, werden alle offenen Aufgaben abgebrochen, der Eingang mit Grund an die Klaerungsstelle uebergeben, der Kunde informiert und die Dokumentenzuordnung gemeldet. Die Frist liegt deutlich ueber der Summe der Einzelfristen.</bpmn:documentation>
       <bpmn:startEvent id="ES_Eingangsfrist_Start" name="Eingangsfrist ueberschritten">
         <bpmn:timerEventDefinition id="ES_Eingangsfrist_ted">
           <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.eingangFrist}</bpmn:timeDuration>
@@ -472,7 +472,7 @@
         </bpmn:extensionElements>
       </bpmn:serviceTask>
       <bpmn:sendTask id="ES_Eingangsfrist_Info" name="Kunden ueber die Fristueberschreitung informieren" camunda:asyncBefore="true">
-        <bpmn:documentation>Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8). Umsetzung (Fall 2 der Vorlesung 07): Die Sendeaufgabe legt die Nachricht KundeInformieren in die Queue team1_KundeInformieren; Camel leitet sie nach T1_Nachrichtenrouting an Team 2 weiter (team1_KundeInformieren_team2). Den Wortlaut der Mitteilung formuliert Team 2 aus Anlass, Abschlussgrund und dem Satz fuer den Kunden (grundKundentext).</bpmn:documentation>
+        <bpmn:documentation>Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8). Den Wortlaut formuliert Team 2 aus Anlass, Abschlussgrund und grundKundentext.</bpmn:documentation>
         <bpmn:extensionElements>
           <camunda:inputOutput>
             <camunda:inputParameter name="nachricht">
@@ -508,7 +508,7 @@
         </bpmn:extensionElements>
       </bpmn:sendTask>
       <bpmn:sendTask id="ES_Eingangsfrist_Melden" name="Dokumentenzuordnung nach Fristueberschreitung melden" camunda:asyncBefore="true">
-        <bpmn:documentation>Teamauftrag 7 / Integrationspaket 7.1 (Team 1 an alle Teams): Nachricht DokumentenzuordnungGemeldet, damit das abgebende Team 2/3 erfaehrt, was aus seinem Dokument geworden ist, auch wenn kein Vorgang entsteht. Neue Schnittstelle, im Integrationskreis abzustimmen. Umsetzung (Fall 2 der Vorlesung 07): Die Sendeaufgabe legt die Fachnachricht in die Queue team1_DokumentenzuordnungGemeldet. Camel wandelt sie in das gemeinsame Ereignisformat und verteilt sie nach T1_Nachrichtenrouting: an Team 2 und 3 und an die Akte. Die Akte haelt das Ergebnis fest; ein an die Klaerungsstelle uebergebenes Dokument geht ausserdem als XML-Datei an die Klaerungsstelle (inhaltsbasiertes Routing).</bpmn:documentation>
+        <bpmn:documentation>Meldet DokumentenzuordnungGemeldet an alle Teams (Teamauftrag 7, Integrationspaket 7.1), damit das abgebende Team erfaehrt, was aus seinem Dokument geworden ist. Das Dokument geht ausserdem als XML-Datei an die Klaerungsstelle.</bpmn:documentation>
         <bpmn:extensionElements>
           <camunda:inputOutput>
             <camunda:inputParameter name="nachricht">
@@ -563,10 +563,10 @@
     <bpmn:sequenceFlow id="F_Fortsetzen_EndBestehend" sourceRef="GwFortgesetztMerge" targetRef="EndBestehend" />
     <bpmn:sequenceFlow id="F_EndBestehend_Link" sourceRef="EndBestehend" targetRef="EndBestehend_Link" />
     <bpmn:exclusiveGateway id="GwArt" name="Rechnung oder Nachweis?" default="F_art_unklar">
-      <bpmn:documentation>Projektannahme, Quelle Integrationspaket 8.2 Schritt 5 (Liefernachweis wird an Team 1 uebergeben -&gt; Dokument eingegangen und zugeordnet) und Teamauftrag 1 Abschnitt 9 (nur die Rechnung geht an die Kasse): Ein Nachweis, zu dem noch keine Rechnung laeuft, wird nur abgelegt - es entsteht kein Vorgang. Gehoert er zu einem laufenden Vorgang, wurde er bereits als bestehender Vorgang weitergeleitet. Review A7: Rechnung und Nachweis brauchen eine ausdrueckliche Dokumentart; jeder andere oder fehlende Wert wird nicht als Rechnung behandelt, sondern mit DOKUMENTART_UNKLAR an die Klaerungsstelle uebergeben (kein Vorgang auf Verdacht).</bpmn:documentation>
+      <bpmn:documentation>Rechnung und Nachweis brauchen eine ausdrueckliche Dokumentart. Ein Nachweis ohne laufende Rechnung wird nur abgelegt, es entsteht kein Vorgang (Projektannahme nach Integrationspaket 8.2 Schritt 5 und Teamauftrag 1, Abschnitt 9). Jeder andere oder fehlende Wert geht mit DOKUMENTART_UNKLAR an die Klaerungsstelle; kein Vorgang auf Verdacht.</bpmn:documentation>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="EndRechnung" name="Rechnung zur Erstattung uebergeben">
-      <bpmn:documentation>Neue Rechnung, eindeutig zugeordnet: Der Eingang startet per Nachricht NeueRechnungZugeordnet den Prozess Rechnung erstatten (T1_RechnungErstattung), der den Vorgang eroeffnet (gemeinsames Ereignis Nr. 2 "Vorgang eroeffnet"). Review A1: nur dieser Fall eroeffnet einen Vorgang. Nutzdaten: Dokumentnummer, Herkunft, Pflegehaushalt, Bezugsvorgang und die geprueften Dokumentdaten; Fristen und Grenzen setzt der Vorgang selbst. Umsetzung: Das Endereignis legt die Nachricht in die Queue team1_NeueRechnungZugeordnet; Camel verteilt sie nach T1_Nachrichtenrouting, vermerkt die Rechnung in der Akte und startet den Vorgang. Den Kunden informiert der Vorgang.</bpmn:documentation>
+      <bpmn:documentation>Neue, eindeutig zugeordnete Rechnung: startet mit NeueRechnungZugeordnet den Prozess T1_RechnungErstattung, der den Vorgang eroeffnet. Nur dieser Fall eroeffnet einen Vorgang. Nutzdaten: Dokumentnummer, Herkunft, Pflegehaushalt, Bezugsvorgang und die geprueften Dokumentdaten. Den Kunden informiert der Vorgang.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -617,7 +617,7 @@
       </bpmn:messageEventDefinition>
     </bpmn:endEvent>
     <bpmn:serviceTask id="NachweisAblegen" name="Nachweis in der Akte ablegen" camunda:asyncBefore="true">
-      <bpmn:documentation>Legt den Nachweis in der Akte des Pflegehaushalts ab. Mit Prozessbezug (bezugVorgangId, z. B. Bestellung VG-T2-... oder Abwesenheitsvorgang VG-T3-...) unter dem Schluessel Pflegehaushalt + Bezugsvorgang, damit die spaeter eingehende Rechnung zum selben Bezug ihn findet (Passenden Nachweis in der Akte suchen). Ohne Prozessbezug ordnet das Backoffice ihn bei der Rechnung selbst zu (keine geratene Zuordnung). Umsetzung (Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector an die Team-1-API. PUT /akte/dokumente/{dokumentId}/nachweis.</bpmn:documentation>
+      <bpmn:documentation>Legt den Nachweis in der Akte des Pflegehaushalts ab. Mit Prozessbezug (bezugVorgangId, z. B. VG-T2-... oder VG-T3-...) unter Pflegehaushalt und Bezugsvorgang, damit die spaetere Rechnung zum selben Bezug ihn findet. Ohne Prozessbezug ordnet das Backoffice ihn bei der Rechnung zu.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -690,7 +690,7 @@
       <bpmn:outgoing>F_Fortsetzen_EndBestehend</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="HinweisSetzen" name="Hinweis im Vorgang setzen" camunda:asyncBefore="true">
-      <bpmn:documentation>Antwort des Dozenten auf das Review: Kommt ein Dokument zu einem laufenden Vorgang, ohne dass dort gerade eine Anforderung wartet (z. B. korrigierte Rechnung waehrend der Freigabe), haengt es nur in der Akte. Damit die Sachbearbeitung des Vorgangs davon erfaehrt, setzt der Eingang im laufenden Vorgang (T1_RechnungErstattung, gesucht ueber vorgangId = bestehenderVorgangId) die Variable vorgangHinweis; sie erscheint in der Vorgangsuebersicht. Mehrere Hinweise werden angehaengt. Der Vorgang selbst laeuft unveraendert weiter; was zu tun ist, entscheidet die Sachbearbeitung. Laeuft kein Vorgang mit dieser Kennung (mehr), wird kein Hinweis gesetzt (vorgangHinweisGesetzt = false); das Dokument liegt trotzdem in der Akte.</bpmn:documentation>
+      <bpmn:documentation>Das Dokument gehoert zu einem laufenden Vorgang, dort wartet aber keine Anforderung (z. B. korrigierte Rechnung waehrend der Freigabe). Der Eingang haengt es in der Akte an und setzt im Vorgang vorgangHinweis; der Hinweis erscheint in der Vorgangsuebersicht, mehrere werden angehaengt. Was zu tun ist, entscheidet die Sachbearbeitung. Laeuft kein Vorgang mit dieser Kennung mehr, bleibt vorgangHinweisGesetzt = false.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -730,7 +730,7 @@
     <bpmn:sequenceFlow id="F_fortgesetzt_nein" name="nein" sourceRef="GwFortgesetzt" targetRef="HinweisSetzen" />
     <bpmn:sequenceFlow id="F_Hinweis_Merge" sourceRef="HinweisSetzen" targetRef="GwFortgesetztMerge" />
     <bpmn:serviceTask id="NwVorgangSuchen" name="Geschlossenen Vorgang zum Nachweis suchen" camunda:asyncBefore="true">
-      <bpmn:documentation>Antwort des Dozenten auf das Review (Sonderfall): Kommt ein Nachweis erst, nachdem sein Vorgang wegen des fehlenden Nachweises geschlossen wurde, merkt sonst niemand, dass die Rechnung jetzt eingereicht werden koennte. Akte-Service per HTTP-Connector: POST /akte/dokumente/{dokumentId}/geschlossener-vorgang sucht alle Vorgaenge zum selben Bezug (bezugVorgangId) im selben Haushalt, die mit NACHWEIS_NICHT_BESCHAFFBAR oder NACHWEIS_NICHT_PASSEND geschlossen wurden; Treffer -&gt; Sachbearbeitung prueft.</bpmn:documentation>
+      <bpmn:documentation>Sonderfall: Ein Nachweis kommt erst, nachdem sein Vorgang wegen des fehlenden Nachweises geschlossen wurde. Die Akte sucht im selben Haushalt Vorgaenge zum selben Bezug (bezugVorgangId), die mit NACHWEIS_NICHT_BESCHAFFBAR oder NACHWEIS_NICHT_PASSEND geschlossen wurden. Treffer -&gt; Sachbearbeitung prueft.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -785,7 +785,7 @@
       <bpmn:linkEventDefinition id="EndNachweisGeschlossen_Link_led" name="Eingang abschliessen" />
     </bpmn:intermediateThrowEvent>
     <bpmn:userTask id="NwPruefen" name="Nachweis zu geschlossenem Vorgang pruefen" camunda:candidateGroups="backoffice">
-      <bpmn:documentation>Rolle: Sachbearbeitung (Pflege-Backoffice). Anlass: Ein Nachweis ist eingegangen, dessen Vorgang bereits wegen des fehlenden Nachweises geschlossen wurde (Antwort des Dozenten auf das Review). Eingaben: Hinweis mit Vorgangskennung, Abschlussgrund und Dokumentkennung (schreibgeschuetzt). Die Sachbearbeitung entscheidet ausserhalb dieses Eingangs, ob die Rechnung wieder aufgenommen oder neu eingereicht wird (ein geschlossener Vorgang kann in der Engine nicht wieder geoeffnet werden), und haelt im Vermerk fest, was veranlasst wurde. Der Nachweis bleibt in der Akte abgelegt. Frist: keine eigene; Auffangnetz ist die Eingangsfrist.</bpmn:documentation>
+      <bpmn:documentation>Rolle: Sachbearbeitung. Anlass: Nachweis zu einem Vorgang, der wegen des fehlenden Nachweises bereits geschlossen ist. Eingaben: Vorgangskennung, Abschlussgrund und Dokumentkennung (schreibgeschuetzt). Ergebnis: Vermerk, was veranlasst wurde; ob die Rechnung neu eingereicht wird, entscheidet die Sachbearbeitung ausserhalb des Eingangs, denn ein geschlossener Vorgang wird nicht wieder geoeffnet. Der Nachweis bleibt in der Akte. Frist: keine eigene, Auffangnetz Eingangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="geschlossenerVorgangHinweis" label="Hinweis zum geschlossenen Vorgang" type="string">

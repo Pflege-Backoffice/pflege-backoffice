@@ -14,7 +14,7 @@
   </bpmn:collaboration>
   <bpmn:message id="Msg_AntwortEingegangen" name="AntwortEingegangen" />
   <bpmn:process id="T1_Einreichen" name="Team 1 - Teilprozess: Einreichen" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Phase 4 (Teamauftrag 1, Schritte 9-11): uebermittelt die freigegebene Einreichung (Sendeaufgabe an Team 3) und protokolliert sie; sobald die Nachricht in der Queue liegt, ist sie fuer Team 1 erledigt. Danach (Schritte 10-11; frueher zusammen mit Teilprozess T1_RueckmeldungVerfolgen): wartet auf die Antwort der Gegenstelle, die Team 3 meldet (Frist und Nachfassen bei Team 3); bleibt sie aus, ist sie nicht auswertbar oder ist das Rueckfrage-Limit erreicht, klaert die Pruefstelle. Bei einer Rueckfrage/Nachforderung werden die Unterlagen beim Kunden beschafft und von der Sachbearbeitung geprueft (passen sie nicht, wird mit Hinweis erneut angefordert, Limit maxNachweisAnforderungen). Auch die Nachreichung nach einer Rueckfrage laeuft ueber diese Phase und wird erneut uebermittelt. Rueckgabe ueber phasenStatus: ERGEBNIS (weiter mit Ergebnis abgleichen), NACHREICHEN (Unterlagen erhalten, Hauptprozess ruft die Phase Einreichung wieder auf) oder ENDE (Uebergabe; endzustand und abschlussgrund sind gesetzt). Zustand und naechste Aktion fuer die Vorgangsuebersicht setzt die Akte in den REST-Services der Phase.</bpmn:documentation>
+    <bpmn:documentation>Phase Einreichen (Teamauftrag 1, Schritte 9-11): uebermittelt die freigegebene Einreichung ueber Team 3, protokolliert sie und wartet auf die Antwort der Gegenstelle, die Team 3 meldet. Bleibt sie aus, ist sie nicht auswertbar oder ist das Rueckfrage-Limit erreicht, klaert die Pruefstelle. Bei einer Rueckfrage werden die Unterlagen beim Kunden beschafft und von der Sachbearbeitung geprueft. Rueckgabe phasenStatus: ERGEBNIS (weiter mit Ergebnis abgleichen), NACHREICHEN (Einreichung erneut freigeben und uebermitteln) oder ENDE (endzustand und abschlussgrund gesetzt).</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_T1_Einreichen">
       <bpmn:lane id="L_Pruefstelle" name="Pruefstelle">
         <bpmn:flowNodeRef>GwKlaerIn</bpmn:flowNodeRef>
@@ -48,7 +48,7 @@
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:callActivity id="Rueckfrage" name="Unterlagen zur Rueckfrage / Nach­forderung beschaffen" calledElement="T1_InformationAnfordern">
-      <bpmn:documentation>Wiederverwendung des Teilprozesses Information anfordern (Teamauftrag 4.1): Kunde wird benachrichtigt, Frist und Erinnerung laufen, Eingang oder Nichtbeschaffbarkeit wird dokumentiert. Die Sachbearbeitung prueft danach, ob die Unterlagen die Rueckfrage beantworten (Review A5); erst dann wird die Nachreichung zusammen mit der ueberarbeiteten Einreichung (Einreichung vorbereiten) erneut zur Freigabe vorgelegt. dokumentId wird an die Anforderung leer uebergeben: Sie wartet auf ein anderes Dokument als die Rechnung, und eine neue Kopie, die ueber dokumentId zugeordnet wird, darf nur den Dokumenteingang treffen.</bpmn:documentation>
+      <bpmn:documentation>Teilprozess Information anfordern (Teamauftrag 4.1) fuer die Rueckfrage der Gegenstelle. Danach prueft die Sachbearbeitung, ob die Unterlagen die Rueckfrage beantworten; erst dann wird die Nachreichung erneut zur Freigabe vorgelegt. dokumentId bleibt leer: Die Anforderung wartet auf ein anderes Dokument als die Rechnung.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:in variables="all" />
         <camunda:in sourceExpression="${&#39;&#39;}" target="dokumentId" />
@@ -76,10 +76,10 @@
     <bpmn:endEvent id="EndErgebnis" name="Ergebnis liegt vor" />
     <bpmn:endEvent id="EndNachreichen" name="Unterlagen erhalten: Nachreichung vorbereiten" />
     <bpmn:receiveTask id="Warten" name="Antwort von Team 3 abwarten" messageRef="Msg_AntwortEingegangen">
-      <bpmn:documentation>Teamauftrag 1, Schritt 10: Frist und Nachfassen bei der Gegenstelle uebernimmt Team 3 (Teamauftrag 3, 2.2; Integrationspaket 7.1: Antwort, Zeitueberschreitung, Nachfassen oder dokumentierter Abbruch). Team 1 wartet nur auf Team 3s Meldung: ANTWORT_EINGEGANGEN (antwortTyp, text, nachfassAnzahl) ueber die Queue team1.eingang, Korrelation ueber vorgangId. Kein eigener Timer: Auffangnetz ist die Vorgangsfrist im Hauptprozess. Auffangnetz ist die Vorgangsfrist im Hauptprozess. Bis Team 3 liefert: POST /api/v1/team1/simulation/ereignisse.</bpmn:documentation>
+      <bpmn:documentation>Teamauftrag 1, Schritt 10: Frist und Nachfassen bei der Gegenstelle uebernimmt Team 3 (Teamauftrag 3, 2.2; Integrationspaket 7.1). Team 1 wartet auf die Meldung ANTWORT_EINGEGANGEN (antwortTyp, text, nachfassAnzahl), Korrelation ueber vorgangId. Kein eigener Timer, Auffangnetz ist die Vorgangsfrist im Hauptprozess.</bpmn:documentation>
     </bpmn:receiveTask>
     <bpmn:serviceTask id="Festhalten" name="Rueckmeldung festhalten" camunda:asyncBefore="true">
-      <bpmn:documentation>Teamauftrag 1, Abschnitt 6 (Rueckmeldung) und Schritt 10: Antworttyp, Text der Gegenstelle (z. B. ihre Rueckfrage) und Zahl der Nachfassversuche an der Einreichung. Unbekannte Antworttypen werden als UNBEKANNT gespeichert und von der Pruefstelle geklaert. REST per HTTP-Connector (Fall 1): POST /vorgaenge/{vorgangId}/rueckmeldungen.</bpmn:documentation>
+      <bpmn:documentation>Haelt die Rueckmeldung an der Einreichung fest (Teamauftrag 1, Abschnitt 6 und Schritt 10): Antworttyp, Text der Gegenstelle und Zahl der Nachfassversuche. Unbekannte Antworttypen werden als UNBEKANNT gespeichert und von der Pruefstelle geklaert.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -116,7 +116,7 @@
     <bpmn:sequenceFlow id="F_festhalten_antwort" sourceRef="Festhalten" targetRef="GwAntwort" />
     <bpmn:exclusiveGateway id="GwAntwort" name="Antworttyp?" default="F_klaerung" />
     <bpmn:userTask id="Klaerung" name="Klaerung durch Pruefstelle" camunda:candidateGroups="pruefstelle">
-      <bpmn:documentation>Rolle: Menschliche Pruefstelle. Anlass: Team 3 meldet keine Antwort der Gegenstelle (antwortTyp KEINE_ANTWORT), die Antwort ist nicht auswertbar (antwortTyp UNBEKANNT) oder das Rueckfrage-Limit ist erreicht. Eingaben (schreibgeschuetzt angezeigt): Anlass/Eskalationsstufe (klaerungAnlass), Gegenstelle, letzte Antwort, Zahl der Nachfassversuche (von Team 3) und Rueckfragen; dazu der Verlauf in der Akte. Ergebnis: ergebnis_liegt_vor (Pruefstelle hat das Ergebnis z. B. telefonisch geklaert, weiter zum Ergebnisabgleich) | uebergeben (Vorgang wird mit dokumentiertem Grund uebergeben). Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
+      <bpmn:documentation>Rolle: Pruefstelle. Anlass: keine Antwort der Gegenstelle (KEINE_ANTWORT), Antwort nicht auswertbar (UNBEKANNT) oder Rueckfrage-Limit erreicht. Eingaben (schreibgeschuetzt): klaerungAnlass, Gegenstelle, letzte Antwort, Nachfassversuche und Rueckfragen; dazu der Verlauf in der Akte. Ergebnis: ERGEBNIS_LIEGT_VOR (z. B. telefonisch geklaert, weiter zum Ergebnisabgleich) | UEBERGEBEN (mit dokumentiertem Grund). Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;klaerungAnlass&#39;, (antwortTyp == &#39;KEINE_ANTWORT&#39; ? &#39;Eskalation: laut Team 3 keine Antwort der Gegenstelle innerhalb der Antwortfrist (&#39;.concat(team1Vorgaben.antwortFrist).concat(&#39;)&#39;) : (antwortTyp == &#39;UNBEKANNT&#39; ? &#39;Eskalation: Antwort der Gegenstelle ist nicht auswertbar&#39; : &#39;Eskalation: Rueckfrage-Limit erreicht (&#39;.concat(rueckfrageAnzahl).concat(&#39; Rueckfragen)&#39;))))}" event="start" />
         <camunda:formData>
@@ -190,7 +190,7 @@
     <bpmn:sequenceFlow id="F_rueckinfo_nein" name="Nicht beschaffbar (dokumentiert)" sourceRef="GwRueckInfo" targetRef="GwNichtMerge" />
     <bpmn:sequenceFlow id="LinkRueckfrage_ZumLink" sourceRef="LinkRueckfrage" targetRef="LinkRueckfrage_PhaseEnde" />
     <bpmn:sendTask id="Uebermitteln" name="Einreichung an Team 3 uebermitteln" camunda:asyncBefore="true">
-      <bpmn:documentation>Teamauftrag 1, Schritt 9 und Abschnitt 7 (zu Team 3: Gegenstelle kontaktieren); Integrationspaket 7.1 (Kommunikationsauftrag mit Gegenstelle, Nachricht, Antwortfrist und Nachfassregel). Auch fuer die Nachreichung nach einer Rueckfrage. Team 3 uebermittelt simuliert an die Gegenstelle (keine echte Einreichung, Teamauftrag 1, 3.2). Sobald die Nachricht in der Queue liegt, ist die Uebermittlung fuer Team 1 erledigt; auf einen Versandstatus von Team 3 wird nicht gewartet. Fall 2 der Vorlesung 07: POST in die Queue team1_Kommunikationsauftrag, Camel verteilt an Team 3.</bpmn:documentation>
+      <bpmn:documentation>Beauftragt Team 3, die Einreichung an die Gegenstelle zu uebermitteln (Teamauftrag 1, Schritt 9 und Abschnitt 7; Integrationspaket 7.1: Gegenstelle, Nachricht, Antwortfrist, Nachfassregel), auch fuer eine Nachreichung. Team 3 uebermittelt simuliert (Teamauftrag 1, 3.2). Mit dem Auftrag ist die Uebermittlung fuer Team 1 erledigt; auf einen Versandstatus wird nicht gewartet.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -231,7 +231,7 @@
       </bpmn:extensionElements>
     </bpmn:sendTask>
     <bpmn:serviceTask id="Protokollieren" name="Uebermittlung protokollieren" camunda:asyncBefore="true">
-      <bpmn:documentation>Teamauftrag 1, Schritt 9: Uebermittlung ist protokolliert (Versandstatus VERSANDT, Nachrichtenkennung = korrelationsId, Zeitpunkt an der Einreichung); der Vorgang wartet danach auf die Gegenstelle. nachrichtVersandt = true kennzeichnet eine Nachreichung (T1_EinreichungFreigeben); beim Abbruch fragt der Hauptprozess den Versandstand per REST ab. REST per HTTP-Connector (Fall 1): PUT /vorgaenge/{vorgangId}/einreichung/versand.</bpmn:documentation>
+      <bpmn:documentation>Protokolliert die Uebermittlung an der Einreichung (Teamauftrag 1, Schritt 9): Versandstatus VERSANDT, Nachrichtenkennung und Zeitpunkt. nachrichtVersandt = true kennzeichnet eine spaetere Freigabe als Nachreichung.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -287,7 +287,7 @@
     <bpmn:exclusiveGateway id="GwRueckMerge" />
     <bpmn:sequenceFlow id="F_rueckmerge" sourceRef="GwRueckMerge" targetRef="Rueckfrage" />
     <bpmn:userTask id="NachreichungPruefen" name="Nachreichung pruefen" camunda:candidateGroups="backoffice">
-      <bpmn:documentation>Rolle: Sachbearbeitung. Prueft, ob die nachgereichten Unterlagen die Rueckfrage bzw. Nachforderung der Gegenstelle beantworten (Review A5: nicht jedes Dokument erfuellt eine Anforderung; die Rueckfrage ist freier Text, deshalb prueft ein Mensch statt einer Regel). Eingaben (schreibgeschuetzt): Rueckfrage der Gegenstelle, erfasste Dokumentart, Zahl der Anforderungen; das Dokument selbst in der Akte. Ergebnis: passt (weiter zur Nachreichung) | passt_nicht (mit Hinweis erneut beim Kunden anfordern, hoechstens maxNachweisAnforderungen Mal je Rueckfrage, Projektannahme 2; danach Uebergabe). Frist: keine eigene, Auffangnetz Vorgangsfrist (wie Klaerung durch Pruefstelle).</bpmn:documentation>
+      <bpmn:documentation>Rolle: Sachbearbeitung. Prueft, ob die nachgereichten Unterlagen die Rueckfrage der Gegenstelle beantworten; die Rueckfrage ist freier Text, deshalb entscheidet ein Mensch. Eingaben (schreibgeschuetzt): Rueckfrage, erfasste Dokumentart, Zahl der Anforderungen; das Dokument liegt in der Akte. Ergebnis: PASST | PASST_NICHT (mit Hinweis erneut anfordern, hoechstens maxNachweisAnforderungen Mal je Rueckfrage, danach Uebergabe). Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.removeVariable(&#39;nachreichungPasst&#39;)}" event="start" />
         <camunda:executionListener expression="${execution.removeVariable(&#39;nachreichungHinweis&#39;)}" event="start" />

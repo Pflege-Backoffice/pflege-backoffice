@@ -10,7 +10,7 @@
     <bpmn:messageFlow id="Flow_1siealn" sourceRef="P_Team2" targetRef="Entscheidung" />
   </bpmn:collaboration>
   <bpmn:process id="T1_EinreichungFreigeben" name="Team 1 - Teilprozess: Einreichung freigeben lassen" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Phase 3 (Teamauftrag 1, Schritte 7-8): Einreichung vorbereiten (REST: Einreichung mit Empfaenger, Anlagen, Zusammenfassung und erwarteter Folge in der Akte), Kundenentscheidung ueber Team 2 einholen, Aenderungswunsch umsetzen und erneut vorlegen. Rueckgabe ueber phasenStatus: WEITER (freigegeben) oder ENDE (abgelehnt, keine Entscheidung, nicht berechtigt, Aenderungslimit; endzustand und abschlussgrund sind gesetzt). Wird auch nach einer Rueckfrage der Gegenstelle erneut aufgerufen (Nachreichung). Zustand und naechste Aktion fuer die Vorgangsuebersicht setzt die Akte in den REST-Services der Phase.</bpmn:documentation>
+    <bpmn:documentation>Phase Einreichung freigeben (Teamauftrag 1, Schritte 7-8): Einreichung vorbereiten, Kundenentscheidung ueber Team 2 einholen, Aenderungswunsch umsetzen und erneut vorlegen. Wird auch fuer eine Nachreichung nach einer Rueckfrage aufgerufen. Rueckgabe phasenStatus: WEITER (FREIGEGEBEN) oder ENDE (ABGELEHNT, KEINE_ENTSCHEIDUNG, NICHT_BERECHTIGT, Aenderungslimit; endzustand und abschlussgrund gesetzt).</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_T1_EinreichungFreigeben">
       <bpmn:lane id="L_System" name="System">
         <bpmn:flowNodeRef>Entscheidung</bpmn:flowNodeRef>
@@ -30,7 +30,7 @@
     </bpmn:laneSet>
     <bpmn:exclusiveGateway id="GwVorbereiten" />
     <bpmn:serviceTask id="Entscheidung" name="Freigabe festhalten (Happy Path: Kunde gibt frei)" camunda:asyncBefore="true">
-      <bpmn:documentation>HAPPY PATH (vorlaeufig): Statt T1_Kundenentscheidung (Anforderung an Team 2, Warten auf FREIGABE_ERTEILT_ODER_VERWEIGERT) gilt die Einreichung immer als freigegeben. Teamauftrag 1, Schritt 8: Die Freigabe wird trotzdem an der Einreichung gespeichert. REST per HTTP-Connector (Fall 1): PUT /vorgaenge/{vorgangId}/einreichung/freigabe. Zum Zurueckbauen wieder die Aufrufaktivitaet T1_Kundenentscheidung einsetzen.</bpmn:documentation>
+      <bpmn:documentation>Vorlaeufig: Statt der Aufrufaktivitaet T1_Kundenentscheidung gilt die Einreichung als freigegeben, bis Team 2 die Kundenentscheidung liefert. Die Freigabe wird trotzdem an der Einreichung gespeichert (Teamauftrag 1, Schritt 8).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -65,7 +65,7 @@
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="GwFreigabe" name="Entscheidung des Kunden?" default="F_frei_nicht" />
     <bpmn:userTask id="AenderungUmsetzen" name="Aenderungs­wunsch umsetzen" camunda:candidateGroups="backoffice">
-      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Der Kunde hat die vorbereitete Einreichung nicht freigegeben, sondern eine Aenderung gewuenscht. Eingaben: Aenderungswunsch des Kunden (kommentar), bisherige Einreichung. Ergebnis: korrigierte Angaben und eine kurze Beschreibung der umgesetzten Aenderung; danach wird die Einreichung neu zusammengestellt und erneut zur Freigabe vorgelegt. Limit: maxAenderungen. Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
+      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Der Kunde wuenscht eine Aenderung an der Einreichung. Eingaben: Aenderungswunsch (kommentar), bisherige Einreichung. Ergebnis: korrigierte Angaben und eine kurze Beschreibung der Aenderung; danach wird die Einreichung neu zusammengestellt und erneut vorgelegt. Limit: maxAenderungen. Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="aenderungUmgesetzt" label="Umgesetzte Aenderung (wird dem Kunden bei der erneuten Freigabe angezeigt)" type="string">
@@ -121,7 +121,7 @@
     <bpmn:sequenceFlow id="F_GwVorbereiten_Vorbereiten" sourceRef="GwVorbereiten" targetRef="Vorbereiten" />
     <bpmn:sequenceFlow id="Flow_Start_EinreichungFreigeben" sourceRef="Start_EinreichungFreigeben" targetRef="GwVorbereiten" />
     <bpmn:serviceTask id="Vorbereiten" name="Einreichung vorbereiten" camunda:asyncBefore="true">
-      <bpmn:documentation>Teamauftrag 1, Schritt 7 und Abschnitt 6 (Einreichung): legt die Einreichung an (bei Aenderungswunsch dieselbe Runde) mit Empfaenger, Uebermittlungsweg, Betrag und Anlagen (zuerst Rechnung und vorhandener Nachweis; als Nachreichung die seit dem letzten Versand eingegangenen Unterlagen) und erzeugt Zusammenfassung und erwartete Folge fuer die Freigabe. Danach wartet der Vorgang auf den Kunden. REST per HTTP-Connector (Fall 1): POST /vorgaenge/{vorgangId}/einreichungen.</bpmn:documentation>
+      <bpmn:documentation>Legt die Einreichung an (Teamauftrag 1, Schritt 7 und Abschnitt 6): Empfaenger, Uebermittlungsweg, Betrag und Anlagen (Rechnung und vorhandener Nachweis; bei einer Nachreichung die seit dem letzten Versand eingegangenen Unterlagen) sowie Zusammenfassung und erwartete Folge fuer die Freigabe. Bei einem Aenderungswunsch bleibt es dieselbe Runde.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
