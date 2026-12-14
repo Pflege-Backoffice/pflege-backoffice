@@ -62,9 +62,9 @@
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="zugeordnet" name="Zuordnung bestaetigt (Pflegehaushalt eintragen)" />
-            <camunda:value id="bestehend" name="Gehoert zu einem laufenden Vorgang (Vorgangskennung eintragen)" />
-            <camunda:value id="nicht_zuordenbar" name="Nicht zuordenbar - an Klaerungsstelle uebergeben" />
+            <camunda:value id="ZUGEORDNET" name="Zuordnung bestaetigt (Pflegehaushalt eintragen)" />
+            <camunda:value id="BESTEHEND" name="Gehoert zu einem laufenden Vorgang (Vorgangskennung eintragen)" />
+            <camunda:value id="NICHT_ZUORDENBAR" name="Nicht zuordenbar - an Klaerungsstelle uebergeben" />
           </camunda:formField>
           <camunda:formField id="pflegehaushaltId" label="Pflegehaushaltskennung" type="string">
             <camunda:validation>
@@ -79,7 +79,7 @@
     <bpmn:exclusiveGateway id="GwKlaerenMerge" />
     <bpmn:sequenceFlow id="F_GwKlaerenMerge_Klaeren" sourceRef="GwKlaerenMerge" targetRef="Klaeren" />
     <bpmn:sequenceFlow id="F_geklaert_bestehend" name="laufender Vorgang" sourceRef="GwGeklaert" targetRef="GwMergeBestehend">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'bestehend' &amp;&amp; not empty bestehenderVorgangId}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'BESTEHEND' &amp;&amp; not empty bestehenderVorgangId}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_geklaert_offen" name="Angabe fehlt" sourceRef="GwGeklaert" targetRef="GwKlaerenMerge" />
     <bpmn:endEvent id="EndNicht" name="Nicht zuordenbar">
@@ -96,27 +96,27 @@
     <bpmn:sequenceFlow id="Flow_1_Start_Suchen" sourceRef="Start" targetRef="Suchen" />
     <bpmn:sequenceFlow id="Flow_2_Suchen_GwTyp" sourceRef="Suchen" targetRef="GwTyp" />
     <bpmn:sequenceFlow id="F_z_eindeutig" name="eindeutig" sourceRef="GwTyp" targetRef="GwMergeOk">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'eindeutig' &amp;&amp; not empty pflegehaushaltId}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'EINDEUTIG' &amp;&amp; not empty pflegehaushaltId}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_3b_GwTyp_EndBestehend" name="bestehender Vorgang" sourceRef="GwTyp" targetRef="GwMergeBestehend">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'bestehend' &amp;&amp; not empty bestehenderVorgangId}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'BESTEHEND' &amp;&amp; not empty bestehenderVorgangId}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_4_GwTyp_Klaeren" name="unklar / kein Treffer / Angabe fehlt" sourceRef="GwTyp" targetRef="GwKlaerenMerge" />
     <bpmn:sequenceFlow id="Flow_5_GwTyp_Dublette" name="dublette" sourceRef="GwTyp" targetRef="Dublette">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'dublette'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnung == 'DUBLETTE'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_6_Klaeren_GwGeklaert" sourceRef="Klaeren" targetRef="GwGeklaert" />
     <bpmn:sequenceFlow id="F_fristK" sourceRef="BFristK" targetRef="EskalierenK" />
     <bpmn:sequenceFlow id="F_eskaliertK" sourceRef="EskalierenK" targetRef="EndEskaliertK" />
     <bpmn:sequenceFlow id="Flow_8_GwGeklaert_EndOk" name="zugeordnet" sourceRef="GwGeklaert" targetRef="GwMergeOk">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'zugeordnet' &amp;&amp; not empty pflegehaushaltId}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'ZUGEORDNET' &amp;&amp; not empty pflegehaushaltId}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_geklaert_nein" name="nicht zuordenbar" sourceRef="GwGeklaert" targetRef="EndNicht">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'nicht_zuordenbar'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${zuordnungsErgebnis == 'NICHT_ZUORDENBAR'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_10_Dublette_GwDub" sourceRef="Dublette" targetRef="GwDub" />
     <bpmn:sequenceFlow id="Flow_12_GwDub_EndBestehend" name="zusammen­fuehren" sourceRef="GwDub" targetRef="GwMergeBestehend">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dubletteAktion == 'zusammenfuehren'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dubletteAktion == 'ZUSAMMENFUEHREN'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_dub_verwerfen" name="verwerfen" sourceRef="GwDub" targetRef="EndVerworfen" />
     <bpmn:boundaryEvent id="BFristK" name="Frist abgelaufen" cancelActivity="false" attachedToRef="Klaeren">
@@ -137,8 +137,8 @@
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="zusammenfuehren" name="Zusammenfuehren - Dokument dem vorhandenen Vorgang anhaengen" />
-            <camunda:value id="verwerfen" name="Verwerfen - Dokument liegt bereits vor" />
+            <camunda:value id="ZUSAMMENFUEHREN" name="Zusammenfuehren - Dokument dem vorhandenen Vorgang anhaengen" />
+            <camunda:value id="VERWERFEN" name="Verwerfen - Dokument liegt bereits vor" />
           </camunda:formField>
           <camunda:formField id="bestehenderVorgangId" label="Vorgangskennung des vorhandenen Dokuments" type="string">
             <camunda:validation>

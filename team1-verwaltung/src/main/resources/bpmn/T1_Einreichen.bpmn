@@ -149,12 +149,12 @@
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="ergebnis_liegt_vor" name="Ergebnis liegt vor (weiter zum Ergebnisabgleich)" />
-            <camunda:value id="uebergeben" name="Vorgang uebergeben" />
+            <camunda:value id="ERGEBNIS_LIEGT_VOR" name="Ergebnis liegt vor (weiter zum Ergebnisabgleich)" />
+            <camunda:value id="UEBERGEBEN" name="Vorgang uebergeben" />
           </camunda:formField>
           <camunda:formField id="klaerungNotiz" label="Notiz der Pruefstelle" type="string" />
         </camunda:formData>
-        <camunda:executionListener expression="${execution.setVariable(&#39;klaerungErgebnis&#39;, &#39;uebergeben&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;klaerungErgebnis&#39;, &#39;UEBERGEBEN&#39;)}" event="start" />
       </bpmn:extensionElements>
     </bpmn:userTask>
     <bpmn:exclusiveGateway id="GwKlaerung" name="Ergebnis der Klaerung?" default="F_uebergeben" />
@@ -280,7 +280,7 @@
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;ERGEBNIS&#39;)}" event="take" />
       </bpmn:extensionElements>
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${klaerungErgebnis == 'ergebnis_liegt_vor'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${klaerungErgebnis == 'ERGEBNIS_LIEGT_VOR'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_uebergeben" name="uebergeben" sourceRef="GwKlaerung" targetRef="EndKeineAntwort" />
     <bpmn:sequenceFlow id="EndKeineAntwort_ZumLink" sourceRef="EndKeineAntwort" targetRef="EndKeineAntwort_PhaseEnde" />
@@ -311,8 +311,8 @@
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="passt" name="Ja - Nachreichung vorbereiten" />
-            <camunda:value id="passt_nicht" name="Nein - erneut beim Kunden anfordern" />
+            <camunda:value id="PASST" name="Ja - Nachreichung vorbereiten" />
+            <camunda:value id="PASST_NICHT" name="Nein - erneut beim Kunden anfordern" />
           </camunda:formField>
           <camunda:formField id="nachreichungHinweis" label="Was fehlt noch? (geht an den Kunden)" type="string" />
         </camunda:formData>
@@ -324,7 +324,7 @@
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;NACHREICHEN&#39;)}" event="take" />
       </bpmn:extensionElements>
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('nachreichungPasst') == 'passt'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('nachreichungPasst') == 'PASST'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_passt_nein" name="nein" sourceRef="GwPasst" targetRef="GwNachLimit" />
     <bpmn:exclusiveGateway id="GwNachLimit" name="Weitere Anforderung erlaubt?" default="F_nachlimit_nein" />

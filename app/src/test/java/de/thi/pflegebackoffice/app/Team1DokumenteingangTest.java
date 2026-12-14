@@ -95,7 +95,7 @@ class Team1DokumenteingangTest {
         assertEquals("Pflegedienst Sonnenschein GmbH", taskService.getVariable(erfassen.getId(), "absender"));
         assertEquals(1L, taskService.getVariable(erfassen.getId(), "erkennungVersuche"));
         // KI-GENERIERT ENDE (Claude Code, Anthropic)
-        taskService.complete(erfassen.getId(), daten("nachweis", true, 0L, "Erika Muster"));
+        taskService.complete(erfassen.getId(), daten("NACHWEIS", true, 0L, "Erika Muster"));
 
         warteAufEnde(eingang, "EndAbschlussNachweis");
         warte("Meldung in der Akte", () -> protokollEintraege(haushalt, Ereignistyp.DOKUMENTENZUORDNUNG_GEMELDET) == 1 ? true : null);
@@ -118,7 +118,7 @@ class Team1DokumenteingangTest {
         String haushalt = haushaltAnlegen("Max Beispiel");
         String dokumentId = "DK-" + zufall();
         String eingang = eingangStarten(dokumentId, haushalt);
-        taskService.complete(warteAufErfassen(eingang).getId(), daten("rechnung", true, 12450L, "Max Beispiel"));
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("RECHNUNG", true, 12450L, "Max Beispiel"));
         warteAufEnde(eingang, "EndRechnung");
 
         // Vorgang in der Akte eroeffnet, die Rechnung haengt daran
@@ -143,7 +143,7 @@ class Team1DokumenteingangTest {
         String haushalt = haushaltAnlegen("Paula Probe");
         String dokumentId = "DK-" + zufall();
         String eingang = eingangStarten(dokumentId, haushalt);
-        taskService.complete(warteAufErfassen(eingang).getId(), daten("rechnung", false, 0L, "Paula Probe"));
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("RECHNUNG", false, 0L, "Paula Probe"));
 
         // Eingang fordert eine lesbare Kopie an und wartet am Nachrichten-Zwischenereignis
         String anforderung = warte("Anforderung wartet", () -> {
@@ -180,7 +180,7 @@ class Team1DokumenteingangTest {
         String haushalt = haushaltAnlegen("Karl Kopie");
         String dokumentId = "DK-" + zufall();
         String eingang = eingangStarten(dokumentId, haushalt);
-        taskService.complete(warteAufErfassen(eingang).getId(), daten("nachweis", false, 0L, "Karl Kopie"));
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("NACHWEIS", false, 0L, "Karl Kopie"));
 
         String anforderung = warte("Anforderung wartet", () -> {
             ProcessInstance pi = runtimeService.createProcessInstanceQuery()
@@ -193,11 +193,11 @@ class Team1DokumenteingangTest {
         producer.sendBody("activemq:queue:team1.eingang", """
                 {"ereignisId":"ER-%s","ereignistyp":"DOKUMENT_EINGEGANGEN","zeitpunkt":"%s",
                  "quelle":"posteingang","pflegehaushaltId":"%s","schemaVersion":"1.0",
-                 "nutzdaten":{"dokumentId":"%s","herkunft":"Erfassung","dateiname":"kopie.pdf"}}
+                 "nutzdaten":{"dokumentId":"%s","herkunft":"ERFASSUNG","dateiname":"kopie.pdf"}}
                 """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId));
 
         warteAufEnde(anforderung, "EndOk");
-        taskService.complete(warteAufErfassen(eingang).getId(), daten("nachweis", true, 0L, "Karl Kopie"));
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("NACHWEIS", true, 0L, "Karl Kopie"));
         warteAufEnde(eingang, "EndAbschlussNachweis");
         assertEquals(1L, historyService.createHistoricProcessInstanceQuery()
                 .processDefinitionKey("T1_Dokumenteingang").processInstanceBusinessKey(dokumentId).count(),
@@ -243,7 +243,7 @@ class Team1DokumenteingangTest {
 
         String dokumentId = "DK-" + zufall();
         String eingang = eingangStarten(dokumentId, haushalt);
-        taskService.complete(warteAufErfassen(eingang).getId(), daten("nachweis", true, 0L, "Hans Nachweis"));
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("NACHWEIS", true, 0L, "Hans Nachweis"));
 
         warteAufEnde(eingang, "EndAbschlussBestehend");
         warteAufEnde(anforderung, "EndOk");
@@ -260,7 +260,7 @@ class Team1DokumenteingangTest {
         String vorgangId = vorgangAnlegen(haushalt, Vorgangszustand.IN_BEARBEITUNG, null, null);
         String dokumentId = "DK-" + zufall();
         String eingang = uebergabeStarten(dokumentId, haushalt, vorgangId);
-        taskService.complete(warteAufErfassen(eingang).getId(), daten("rechnung", true, 4200L, "Hilde Hinweis"));
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("RECHNUNG", true, 4200L, "Hilde Hinweis"));
 
         warteAufEnde(eingang, "EndAbschlussBestehend");
         assertEquals(1L, historyService.createHistoricActivityInstanceQuery()
@@ -278,7 +278,7 @@ class Team1DokumenteingangTest {
                 "NACHWEIS_NICHT_BESCHAFFBAR");
         String dokumentId = "DK-" + zufall();
         String eingang = uebergabeStarten(dokumentId, haushalt, bezug);
-        taskService.complete(warteAufErfassen(eingang).getId(), daten("nachweis", true, 0L, "Gerda Geschlossen"));
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("NACHWEIS", true, 0L, "Gerda Geschlossen"));
 
         Task pruefen = warte("Aufgabe NwPruefen", () -> taskService.createTaskQuery()
                 .processInstanceId(eingang).taskDefinitionKey("NwPruefen").singleResult());
@@ -311,7 +311,7 @@ class Team1DokumenteingangTest {
                 .processInstanceId(anforderung).activityId("Erinnern").finished().count() >= 1 ? true : null);
         assertEquals(1L, runtimeService.createEventSubscriptionQuery().processInstanceId(anforderung)
                 .eventName("UnterlagenEingegangen").count());
-        given().contentType(ContentType.JSON).body("{\"dokumentId\":\"DK-1\",\"dokumentart\":\"nachweis\"}")
+        given().contentType(ContentType.JSON).body("{\"dokumentId\":\"DK-1\",\"dokumentart\":\"NACHWEIS\"}")
                 .when().post("/api/v1/team1/eingang/vorgaenge/" + vorgangId + "/fortsetzen")
                 .then().statusCode(200).body("fortgesetzt", org.hamcrest.Matchers.is(true));
         warteAufEnde(anforderung, "EndOk");
@@ -327,7 +327,7 @@ class Team1DokumenteingangTest {
                 <ereignis><ereignisId>ER-%s</ereignisId><ereignistyp>DOKUMENT_EINGEGANGEN</ereignistyp>
                 <zeitpunkt>%s</zeitpunkt><quelle>posteingang</quelle><pflegehaushaltId>%s</pflegehaushaltId>
                 <schemaVersion>1.0</schemaVersion>
-                <nutzdaten><dokumentId>%s</dokumentId><herkunft>Erfassung</herkunft><dateiname>brief.pdf</dateiname></nutzdaten>
+                <nutzdaten><dokumentId>%s</dokumentId><herkunft>ERFASSUNG</herkunft><dateiname>brief.pdf</dateiname></nutzdaten>
                 </ereignis>
                 """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId));
         Files.move(tmp, ordner.resolve(dokumentId + ".xml"));   // erst vollstaendig, dann sichtbar fuer Camel
@@ -337,7 +337,7 @@ class Team1DokumenteingangTest {
                     .processDefinitionKey("T1_Dokumenteingang").processInstanceBusinessKey(dokumentId).singleResult();
             return pi == null ? null : pi.getId();
         });
-        assertEquals("Erfassung", runtimeService.getVariable(eingang, "herkunft"));
+        assertEquals("ERFASSUNG", runtimeService.getVariable(eingang, "herkunft"));
     }
 
     // ---------- Hilfen ----------
@@ -401,7 +401,7 @@ class Team1DokumenteingangTest {
         given().contentType(ContentType.JSON).body("""
                         {"ereignisId":"ER-%s","ereignistyp":"DOKUMENT_EINGEGANGEN","zeitpunkt":"%s",
                          "quelle":"kundenportal","pflegehaushaltId":"%s","schemaVersion":"1.0",
-                         "nutzdaten":{"dokumentId":"%s","herkunft":"Upload","dateiname":"scan.pdf"}}
+                         "nutzdaten":{"dokumentId":"%s","herkunft":"UPLOAD","dateiname":"scan.pdf"}}
                         """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId))
                 .when().post("/api/v1/team1/dokumente")
                 .then().statusCode(202);
@@ -431,7 +431,7 @@ class Team1DokumenteingangTest {
         d.put("zeitraum", "11/2026");
         d.put("dokumentart", dokumentart);
         d.put("bezugsperson", bezugsperson);
-        d.put("leistungsart", "entlastungsleistung");
+        d.put("leistungsart", "ENTLASTUNGSLEISTUNG");
         d.put("nachweisBeigefuegt", false);
         return d;
     }

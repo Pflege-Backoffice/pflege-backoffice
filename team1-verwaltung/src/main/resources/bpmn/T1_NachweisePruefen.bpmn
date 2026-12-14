@@ -42,18 +42,18 @@
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="entlastungsleistung" name="entlastungsleistung" />
-            <camunda:value id="verhinderungspflege" name="verhinderungspflege" />
-            <camunda:value id="pflegehilfsmittel" name="pflegehilfsmittel" />
-            <camunda:value id="sonstige" name="sonstige" />
+            <camunda:value id="ENTLASTUNGSLEISTUNG" name="Entlastungsleistung" />
+            <camunda:value id="VERHINDERUNGSPFLEGE" name="Verhinderungspflege" />
+            <camunda:value id="PFLEGEHILFSMITTEL" name="Pflegehilfsmittel" />
+            <camunda:value id="SONSTIGE" name="Sonstige" />
           </camunda:formField>
           <camunda:formField id="betragCent" label="Rechnungsbetrag in Cent (erkannt, bitte pruefen)" type="long" />
           <camunda:formField id="erwartetesErgebnis" label="Erwartetes Ergebnis" type="enum">
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="erstattung" name="erstattung" />
-            <camunda:value id="teilerstattung" name="teilerstattung" />
+            <camunda:value id="ERSTATTUNG" name="Erstattung" />
+            <camunda:value id="TEILERSTATTUNG" name="Teilerstattung" />
           </camunda:formField>
           <camunda:formField id="erwarteterBetragCent" label="Erwarteter Erstattungsbetrag in Cent (leer = Rechnungsbetrag)" type="long" />
           <camunda:formField id="gegenstelle" label="Gegenstelle (Vorschlag: Pflegekasse des Haushalts)" type="string">
@@ -65,8 +65,8 @@
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="simuliert_jms" name="simuliert_jms" />
-            <camunda:value id="manuell" name="manuell" />
+            <camunda:value id="SIMULIERT_JMS" name="Simuliert (JMS)" />
+            <camunda:value id="MANUELL" name="Manuell" />
           </camunda:formField>
         </camunda:formData>
       </bpmn:extensionElements>

@@ -69,18 +69,18 @@
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="rechnung" name="rechnung" />
-            <camunda:value id="nachweis" name="nachweis" />
+            <camunda:value id="RECHNUNG" name="Rechnung" />
+            <camunda:value id="NACHWEIS" name="Nachweis" />
           </camunda:formField>
           <camunda:formField id="bezugsperson" label="Erkannte Bezugsperson" type="string" />
           <camunda:formField id="leistungsart" label="Leistungsart" type="enum">
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="entlastungsleistung" name="entlastungsleistung" />
-            <camunda:value id="verhinderungspflege" name="verhinderungspflege" />
-            <camunda:value id="pflegehilfsmittel" name="pflegehilfsmittel" />
-            <camunda:value id="sonstige" name="sonstige" />
+            <camunda:value id="ENTLASTUNGSLEISTUNG" name="Entlastungsleistung" />
+            <camunda:value id="VERHINDERUNGSPFLEGE" name="Verhinderungspflege" />
+            <camunda:value id="PFLEGEHILFSMITTEL" name="Pflegehilfsmittel" />
+            <camunda:value id="SONSTIGE" name="Sonstige" />
           </camunda:formField>
           <camunda:formField id="nachweisBeigefuegt" label="Liegt dem Dokument ein Nachweis bei?" type="boolean" />
         </camunda:formData>

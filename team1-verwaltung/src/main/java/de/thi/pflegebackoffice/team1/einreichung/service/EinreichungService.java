@@ -81,7 +81,7 @@ public class EinreichungService {
         e.kundenZusammenfassung = (letzterVersand == null ? "Einreichung" : "Nachreichung zur Rueckfrage der Gegenstelle")
                 + ": Wir senden " + anlagen + " an " + e.gegenstelle
                 + (e.betragCent == null || e.betragCent <= 0 ? "." : " (Rechnungsbetrag " + euro(e.betragCent) + ").");
-        boolean teil = Ergebnisart.TEILERSTATTUNG.wert().equals(a.erwartetesErgebnis());
+        boolean teil = Ergebnisart.TEILERSTATTUNG.name().equals(a.erwartetesErgebnis());
         Long erwartet = a.erwarteterBetragCent() != null ? a.erwarteterBetragCent() : e.betragCent;
         e.erwarteteFolge = "Wir erwarten " + (teil ? "eine Teilerstattung" : "eine Erstattung")
                 + (erwartet == null || erwartet <= 0 ? "" : " von " + euro(erwartet)) + " durch " + e.gegenstelle + ".";

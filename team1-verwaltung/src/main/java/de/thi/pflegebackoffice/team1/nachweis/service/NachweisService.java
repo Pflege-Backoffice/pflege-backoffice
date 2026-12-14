@@ -102,7 +102,7 @@ public class NachweisService {
         if (art == null || art.isBlank()) {
             return ohneLeistungsartOk;
         }
-        return leistungsart.wert().equalsIgnoreCase(art.trim());   // Erkennung liefert freien Text
+        return leistungsart.name().equals(art);
     }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

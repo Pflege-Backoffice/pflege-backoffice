@@ -99,7 +99,7 @@ class VorgangTest {
     private static String rechnung(String haushalt) {
         String id = "DK-" + zufall();
         given().contentType(ContentType.JSON).body("""
-                        {"dokumentId":"%s","herkunft":"Upload","pflegehaushaltId":"%s","dateiname":"rechnung.pdf"}
+                        {"dokumentId":"%s","herkunft":"UPLOAD","pflegehaushaltId":"%s","dateiname":"rechnung.pdf"}
                         """.formatted(id, haushalt))
                 .when().post("/api/v1/team1/akte/dokumente").then().statusCode(200);
         return id;

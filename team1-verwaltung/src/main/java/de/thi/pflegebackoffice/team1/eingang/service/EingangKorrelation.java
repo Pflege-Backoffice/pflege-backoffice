@@ -8,6 +8,7 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.eingang.service;
 
+import de.thi.pflegebackoffice.shared.fachmodell.Dokumentart;
 import de.thi.pflegebackoffice.shared.fachmodell.Herkunft;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
@@ -76,7 +77,7 @@ public class EingangKorrelation {
         weitere.put("dateiname", text(e, "dateiname"));
         String herkunft = text(e, "herkunft");
         eingangStart.annehmen(Team1Konstanten.NACHRICHT_DOKUMENT_EINGEGANGEN, pflicht(e, "dokumentId"),
-                herkunft == null ? Herkunft.UPLOAD.wert() : herkunftWert(herkunft), e.pflegehaushaltId(), null, weitere);
+                herkunft == null ? Herkunft.UPLOAD.name() : Herkunft.vonWert(herkunft).name(), e.pflegehaushaltId(), null, weitere);
     }
 
     private void dokumentUebergeben(Ereignis<?> e) {
@@ -85,10 +86,10 @@ public class EingangKorrelation {
         weitere.put("bezeichnung", text(e, "bezeichnung"));
         String art = text(e, "dokumentart");
         if (art != null) {
-            weitere.put("dokumentart", art.toLowerCase());   // JSON: RECHNUNG -> BPMN: rechnung
+            weitere.put("dokumentart", Dokumentart.vonWert(art).name());
         }
-        String herkunft = text(e, "herkunft");               // JSON: TEAM2 -> BPMN: Team2
-        String bpmnHerkunft = herkunft == null ? quellTeam(e) : herkunftWert(herkunft);
+        String herkunft = text(e, "herkunft");
+        String bpmnHerkunft = herkunft == null ? quellTeam(e) : Herkunft.vonWert(herkunft).name();
         // vorgangId ist der Vorgang des Senders (Team 2/3) -> fuer uns der Bezugsvorgang
         String bezug = text(e, "bezugVorgangId") != null ? text(e, "bezugVorgangId") : e.vorgangId();
         eingangStart.annehmen(Team1Konstanten.NACHRICHT_DOKUMENT_UEBERGEBEN, pflicht(e, "dokumentId"),
@@ -133,19 +134,9 @@ public class EingangKorrelation {
                 .correlateAllWithResult().isEmpty();
     }
 
-    /** Akzeptiert den Konstantennamen (TEAM2) und den BPMN-Wert (Team2). */
-    private static String herkunftWert(String herkunft) {
-        for (Herkunft h : Herkunft.values()) {
-            if (h.name().equalsIgnoreCase(herkunft) || h.wert().equalsIgnoreCase(herkunft)) {
-                return h.wert();
-            }
-        }
-        throw new IllegalArgumentException("Unbekannte Herkunft " + herkunft);
-    }
-
     private static String quellTeam(Ereignis<?> e) {
         String quelle = e.quelle() == null ? "" : e.quelle();
-        return quelle.startsWith("team3") ? Herkunft.TEAM3.wert() : Herkunft.TEAM2.wert();
+        return quelle.startsWith("team3") ? Herkunft.TEAM3.name() : Herkunft.TEAM2.name();
     }
 
     private static String textOderLeer(Ereignis<?> e, String feld) {

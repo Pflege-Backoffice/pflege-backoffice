@@ -46,7 +46,7 @@ public class Dokumentdaten {
     public String bezugsperson;
 
     // KI-GENERIERT START (Claude, Anthropic)
-    /** Team-1-Projektannahme: BPMN-Wert der Leistungsart, z. B. "verhinderungspflege" */
+    /** Team-1-Projektannahme: Leistungsart als Konstantenname, z. B. "VERHINDERUNGSPFLEGE" */
     @Column(length = 40)
     // KI-GENERIERT ENDE (Claude, Anthropic)
     public String leistungsart;

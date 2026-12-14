@@ -61,7 +61,7 @@
     <bpmn:intermediateThrowEvent id="KeineEntscheidung" name="Keine Entscheidung festgehalten">
       <bpmn:extensionElements>
         <camunda:inputOutput>
-          <camunda:outputParameter name="freigabe">keine_entscheidung</camunda:outputParameter>
+          <camunda:outputParameter name="freigabe">KEINE_ENTSCHEIDUNG</camunda:outputParameter>
           <camunda:outputParameter name="kommentar" />
         </camunda:inputOutput>
       </bpmn:extensionElements>

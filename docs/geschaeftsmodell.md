@@ -121,8 +121,8 @@ erDiagram
     }
     DOKUMENT {
         string dokumentId UK "DK-0001"
-        enum herkunft "Upload | Erfassung | Team2 | Team3"
-        enum dokumentart "rechnung | nachweis"
+        enum herkunft "UPLOAD | ERFASSUNG | TEAM2 | TEAM3"
+        enum dokumentart "RECHNUNG | NACHWEIS"
         string bezeichnung
         string dateiname
         instant eingangAm
@@ -192,7 +192,7 @@ erDiagram
     EINREICHUNG {
         int runde "1, 2, ... (eindeutig je Vorgang)"
         string gegenstelle "z. B. Pflegekasse"
-        enum uebermittlungsweg "simuliert_jms | manuell"
+        enum uebermittlungsweg "SIMULIERT_JMS | MANUELL"
         text kundenZusammenfassung
         long betragCent
         string erwarteteFolge
@@ -420,8 +420,8 @@ anhand des Präfixes von `bezugVorgangId` weiter (inhaltsbasiertes Routing):
 Dafür gibt es `Kennungen.teamVon(vorgangId)` (`VG-T3-0042` → `T3`). Die Leistungsart taugt nicht
 zum Routen, weil sie nicht eindeutig einem Team gehört.
 
-**Enums im JSON:** immer der Name (`TEAM3`, `NACHWEIS`). Die kleingeschriebenen Werte aus den
-BPMN-Formularen (`Team3`, `nachweis`) braucht nur der Prozess; dafür gibt es `wert()` und `vonWert()`.
+**Enums:** In JSON, XML, BPMN und DMN steht immer der Konstantenname (`TEAM3`, `NACHWEIS`).
+`vonWert()` wandelt ihn zurück und weist unbekannte Werte mit einer klaren Fehlermeldung ab.
 
 Der frühere `Umschlag` ist mit dem Hello-Prozess entfernt (E-009, OP-007).
 
@@ -445,7 +445,7 @@ Der frühere `Umschlag` ist mit dem Hello-Prozess entfernt (E-009, OP-007).
 | 9.1 | Wer vergibt `PH` und `DK` für Dokumente anderer Teams? | Team 1 (Akte); Team 2/3 dürfen eine eigene `DK` mitschicken. | OP-006 |
 | 9.2 | Ist es in Ordnung, dass `Ereignis` den `Umschlag` ablöst? | Erledigt: `Umschlag` ist mit dem Hello-Prozess entfernt (E-009). | OP-007 |
 | 9.3 | Zusätzliches Ereignis `VORGANGSSTAND_GEAENDERT`? | Ja, sonst kann die Übersicht Team 2/3 nicht aktuell zeigen. | OP-008 |
-| 9.4 | Werte `Freigabeergebnis` (`freigegeben`, `aenderung`, `abgelehnt`, `nicht_berechtigt`, `keine_entscheidung`) und `Antworttyp` (`BESTAETIGUNG`, `TEILRESULTAT`, `ABLEHNUNG`, `RUECKFRAGE`, `NACHFORDERUNG`, `KEINE_ANTWORT`, `UNBEKANNT`) | bitte bestätigen oder korrigieren | OP-009 |
+| 9.4 | Werte `Freigabeergebnis` (`FREIGEGEBEN`, `AENDERUNG`, `ABGELEHNT`, `NICHT_BERECHTIGT`, `KEINE_ENTSCHEIDUNG`) und `Antworttyp` (`BESTAETIGUNG`, `TEILRESULTAT`, `ABLEHNUNG`, `RUECKFRAGE`, `NACHFORDERUNG`, `KEINE_ANTWORT`, `UNBEKANNT`) | bitte bestätigen oder korrigieren | OP-009 |
 | 9.5 | Wer verschickt Benachrichtigungen an den Kunden (fehlende Unterlagen, Rückfrage, Erinnerung, Abschluss)? Team 1 liefert den Text und erfährt nur, ob der Kunde informiert wurde. Die Unterlagen nennen mal Team 2, mal Team 3. | klären (betrifft dieses Modell nicht direkt) | OP-010 |
 | 9.6 | Drei zusätzliche Ereignistypen, die die Prozesse von Team 1 brauchen: `DOKUMENTENZUORDNUNG_GEMELDET` (Team 1 an alle: was aus einem Dokument ohne neuen Vorgang wurde), `UNTERLAGEN_NICHT_VORHANDEN` (Kundenportal an Team 1), `EINREICHUNG_ZURUECKGENOMMEN` (Rücknahme an die Gegenstelle, wenn der Kunde nach dem Versand abbricht) | Ja, bitte Format und Empfänger bestätigen | OP-011 |
 | 9.7 | Bedeutung von `vorgangId` und `bezugVorgangId`: `vorgangId` = Vorgang des Senders, `bezugVorgangId` = Vorgang der Gegenseite; `vorgangId` darf nur bei Ereignissen zu noch nicht zugeordneten Dokumenten fehlen. Routing von `VORGANG_GESCHLOSSEN` am Präfix von `bezugVorgangId` statt über ein neues Feld `herkunft`. | Ja | OP-012 |

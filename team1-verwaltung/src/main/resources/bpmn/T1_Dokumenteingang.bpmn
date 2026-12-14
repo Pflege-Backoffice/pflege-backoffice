@@ -385,13 +385,13 @@
     <bpmn:sequenceFlow id="F_GwErkennen_DatenErkennen" sourceRef="GwErkennen" targetRef="DatenErkennen" />
     <bpmn:sequenceFlow id="F_DatenErkennen_GwPruefen" sourceRef="DatenErkennen" targetRef="GwLesbar" />
     <bpmn:sequenceFlow id="F_lesbar_ja" name="ja" sourceRef="GwLesbar" targetRef="Zuordnen">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${lesbar == true &amp;&amp; (dokumentart == 'nachweis' || (betragCent != null &amp;&amp; betragCent &gt; 0))}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${lesbar == true &amp;&amp; (dokumentart == 'NACHWEIS' || (betragCent != null &amp;&amp; betragCent &gt; 0))}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_lesbar_nein" name="nein, neu anfordern" sourceRef="GwLesbar" targetRef="Erneut">
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;bereitstellungAnzahl&#39;, bereitstellungAnzahl + 1)}" event="take" />
       </bpmn:extensionElements>
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!(lesbar == true &amp;&amp; (dokumentart == 'nachweis' || (betragCent != null &amp;&amp; betragCent &gt; 0))) &amp;&amp; bereitstellungAnzahl &lt; team1Vorgaben.maxBereitstellungen}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!(lesbar == true &amp;&amp; (dokumentart == 'NACHWEIS' || (betragCent != null &amp;&amp; betragCent &gt; 0))) &amp;&amp; bereitstellungAnzahl &lt; team1Vorgaben.maxBereitstellungen}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_lesbar_limit" name="nein, Limit erreicht" sourceRef="GwLesbar" targetRef="EndUnlesbarLimit" />
     <bpmn:sequenceFlow id="F_EndUnlesbarLimit_Link" sourceRef="EndUnlesbarLimit" targetRef="EndUnlesbarLimit_Link" />
@@ -675,11 +675,11 @@
       <bpmn:linkEventDefinition id="EndArtUnklar_Link_led" name="Eingang abschliessen" />
     </bpmn:intermediateThrowEvent>
     <bpmn:sequenceFlow id="F_art_rechnung" name="Rechnung" sourceRef="GwArt" targetRef="EndRechnung">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dokumentart == 'rechnung'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dokumentart == 'RECHNUNG'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_art_unklar" name="unklar" sourceRef="GwArt" targetRef="EndArtUnklar" />
     <bpmn:sequenceFlow id="F_art_nachweis" name="Nachweis" sourceRef="GwArt" targetRef="NachweisAblegen">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dokumentart == 'nachweis'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dokumentart == 'NACHWEIS'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_Nachweis_End" name="nein" sourceRef="GwGeschlossen" targetRef="EndNachweis" />
     <bpmn:sequenceFlow id="F_EndNachweis_Link" sourceRef="EndNachweis" targetRef="EndNachweis_Link" />

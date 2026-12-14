@@ -35,10 +35,10 @@
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
             <camunda:map>
-              <camunda:entry key="freigabe">freigegeben</camunda:entry>
+              <camunda:entry key="freigabe">FREIGEGEBEN</camunda:entry>
             </camunda:map>
           </camunda:inputParameter>
-          <camunda:outputParameter name="freigabe">freigegeben</camunda:outputParameter>
+          <camunda:outputParameter name="freigabe">FREIGEGEBEN</camunda:outputParameter>
           <camunda:outputParameter name="kommentar" />
         </camunda:inputOutput>
         <camunda:connector>
@@ -82,8 +82,8 @@
     <bpmn:intermediateThrowEvent id="Event_0ulrwcv" name="Nicht freigegeben oder Aenderungslimit erreicht">
       <bpmn:extensionElements>
         <camunda:inputOutput>
-          <camunda:outputParameter name="endzustand">${freigabe == 'aenderung' || execution.getVariable('nachrichtVersandt') == true ? 'UEBERGEBEN' : 'ABGEBROCHEN'}</camunda:outputParameter>
-          <camunda:outputParameter name="abschlussgrund">${freigabe == 'aenderung' ? 'AENDERUNGSLIMIT_ERREICHT' : (execution.getVariable('nachrichtVersandt') == true ? 'NACHREICHUNG_NICHT_FREIGEGEBEN' : (freigabe == 'keine_entscheidung' ? 'FREIGABE_FRIST_ABGELAUFEN' : (freigabe == 'nicht_berechtigt' ? 'FREIGABE_NICHT_BERECHTIGT' : 'FREIGABE_VERWEIGERT')))}</camunda:outputParameter>
+          <camunda:outputParameter name="endzustand">${freigabe == 'AENDERUNG' || execution.getVariable('nachrichtVersandt') == true ? 'UEBERGEBEN' : 'ABGEBROCHEN'}</camunda:outputParameter>
+          <camunda:outputParameter name="abschlussgrund">${freigabe == 'AENDERUNG' ? 'AENDERUNGSLIMIT_ERREICHT' : (execution.getVariable('nachrichtVersandt') == true ? 'NACHREICHUNG_NICHT_FREIGEGEBEN' : (freigabe == 'KEINE_ENTSCHEIDUNG' ? 'FREIGABE_FRIST_ABGELAUFEN' : (freigabe == 'NICHT_BERECHTIGT' ? 'FREIGABE_NICHT_BERECHTIGT' : 'FREIGABE_VERWEIGERT')))}</camunda:outputParameter>
           <camunda:outputParameter name="uebergabeHinweis">${execution.getVariable('nachrichtVersandt') == true ? 'Einreichung liegt bereits bei der Gegenstelle, Rueckfrage bleibt unbeantwortet (Kundenentscheidung zur Nachreichung: '.concat(freigabe).concat(') - Gegenstelle informieren') : execution.getVariable('uebergabeHinweis')}</camunda:outputParameter>
           <camunda:outputParameter name="phasenStatus">ENDE</camunda:outputParameter>
         </camunda:inputOutput>
@@ -98,7 +98,7 @@
     <bpmn:sequenceFlow id="Flow_25_Entscheidung_GwFreigabe" sourceRef="Entscheidung" targetRef="GwFreigabe" />
     <bpmn:sequenceFlow id="F_aenderung_vorbereiten" sourceRef="AenderungUmsetzen" targetRef="GwVorbereiten" />
     <bpmn:sequenceFlow id="Flow_27_GwFreigabe_Vorbereiten" name="Aenderungs­wunsch" sourceRef="GwFreigabe" targetRef="GwAendLimit">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${freigabe == 'aenderung'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${freigabe == 'AENDERUNG'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_frei_nicht" name="abgelehnt / nicht berechtigt / keine Entscheidung (Frist)" sourceRef="GwFreigabe" targetRef="GwNichtMerge" />
     <bpmn:exclusiveGateway id="GwAendLimit" name="Weitere Aenderung erlaubt?" default="F_aend_limit" />
@@ -115,7 +115,7 @@
       <bpmn:extensionElements>
         <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;WEITER&#39;)}" event="take" />
       </bpmn:extensionElements>
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${freigabe == 'freigegeben'}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${freigabe == 'FREIGEGEBEN'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_0gfcomg" sourceRef="Event_0ulrwcv" targetRef="EndAbgelehnt_PhaseEnde" />
     <bpmn:sequenceFlow id="F_GwVorbereiten_Vorbereiten" sourceRef="GwVorbereiten" targetRef="Vorbereiten" />

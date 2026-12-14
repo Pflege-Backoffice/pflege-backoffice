@@ -78,13 +78,13 @@
         <camunda:executionListener expression="${execution.setVariable(&#39;rueckfrageAnzahl&#39;, 0)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;aenderungAnzahl&#39;, 0)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;bezugVorgangId&#39;, execution.getVariable(&#39;bezugVorgangId&#39;) != null ? execution.getVariable(&#39;bezugVorgangId&#39;) : &#39;&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;freigabe&#39;, execution.getVariable(&#39;freigabe&#39;) != null ? execution.getVariable(&#39;freigabe&#39;) : &#39;abgelehnt&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;freigabe&#39;, execution.getVariable(&#39;freigabe&#39;) != null ? execution.getVariable(&#39;freigabe&#39;) : &#39;ABGELEHNT&#39;)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;antwortTyp&#39;, execution.getVariable(&#39;antwortTyp&#39;) != null ? execution.getVariable(&#39;antwortTyp&#39;) : &#39;KEINE_ANTWORT&#39;)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;nichtBeschaffbar&#39;, execution.getVariable(&#39;nichtBeschaffbar&#39;) != null ? execution.getVariable(&#39;nichtBeschaffbar&#39;) : false)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;betragCent&#39;, execution.getVariable(&#39;betragCent&#39;) != null ? execution.getVariable(&#39;betragCent&#39;) : 0)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;erwarteterBetragCent&#39;, execution.getVariable(&#39;erwarteterBetragCent&#39;) != null ? execution.getVariable(&#39;erwarteterBetragCent&#39;) : null)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;infoErhalten&#39;, false)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;leistungsart&#39;, execution.getVariable(&#39;leistungsart&#39;) != null ? execution.getVariable(&#39;leistungsart&#39;) : &#39;sonstige&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;leistungsart&#39;, execution.getVariable(&#39;leistungsart&#39;) != null ? execution.getVariable(&#39;leistungsart&#39;) : &#39;SONSTIGE&#39;)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;nachweisBeigefuegt&#39;, execution.getVariable(&#39;nachweisBeigefuegt&#39;) != null ? execution.getVariable(&#39;nachweisBeigefuegt&#39;) : false)}" event="start" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>

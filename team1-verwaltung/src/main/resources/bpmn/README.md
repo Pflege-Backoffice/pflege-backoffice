@@ -19,7 +19,7 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_RechnungErstattung` | Vorgang zur Rechnung: eröffnen, Phasen bearbeiten, schließen |
 | `T1_NachweisePruefen` | Ziel und Gegenstelle festlegen, Nachweisbedarf (DMN), Nachweis in der Akte prüfen, fehlenden anfordern |
 | `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung, Änderungswunsch umsetzen |
-| `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern, auf Antwort oder Frist warten, Freigabe festhalten. **Derzeit nicht aufgerufen (Happy Path):** `T1_EinreichungFreigeben` hält direkt `freigegeben` fest |
+| `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern, auf Antwort oder Frist warten, Freigabe festhalten. **Derzeit nicht aufgerufen (Happy Path):** `T1_EinreichungFreigeben` hält direkt `FREIGEGEBEN` fest |
 | `T1_Einreichen` | Einreichung an Team 3 übermitteln und protokollieren, auf Team 3s Antwort warten (Empfangsaufgabe), Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
 | `T1_ErgebnisAbgleichen` | Ergebnis festhalten, abgleichen (DMN), Abweichung erklären |
 | `T1_Nachweisbedarf.dmn` | Leistungsart → Nachweis nötig, Bezeichnung, Zweck (Projektannahmen) |
@@ -119,7 +119,7 @@ Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Ac
 
   | Ereignis | Nutzdaten | Nachricht im Modell |
   |---|---|---|
-  | `FREIGABE_ERTEILT_ODER_VERWEIGERT` (Team 2) | `freigabe` (freigegeben, aenderung, abgelehnt, nicht_berechtigt), `kommentar` | `FreigabeEingegangen` |
+  | `FREIGABE_ERTEILT_ODER_VERWEIGERT` (Team 2) | `freigabe` (FREIGEGEBEN, AENDERUNG, ABGELEHNT, NICHT_BERECHTIGT), `kommentar` | `FreigabeEingegangen` |
   | `ANTWORT_EINGEGANGEN` (Team 3) | `antwortTyp` (BESTAETIGUNG, TEILRESULTAT, ABLEHNUNG, RUECKFRAGE, NACHFORDERUNG), `text`, `nachfassAnzahl` | `AntwortEingegangen` |
 
   **Simulation (Integrationspaket 7.5):** Solange Team 2 und 3 nicht liefern, spielt
@@ -128,7 +128,7 @@ Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Ac
 
   **Happy Path (vorläufig, OP-013):**
   - *Kundenentscheidung:* wird nicht bei Team 2 angefordert. `T1_EinreichungFreigeben` hält direkt
-    `freigegeben` fest (`T1_Kundenentscheidung` bleibt deployt, wird aber nicht aufgerufen).
+    `FREIGEGEBEN` fest (`T1_Kundenentscheidung` bleibt deployt, wird aber nicht aufgerufen).
   - *Einreichung:* `T1_Einreichen` legt den Kommunikationsauftrag in die Queue an Team 3 und
     protokolliert danach `VERSANDT`. Auf einen Versandstatus von Team 3 wird nicht gewartet.
   - *Antwort der Kasse:* wird nicht automatisch erzeugt. Der Vorgang wartet in „Antwort von Team 3

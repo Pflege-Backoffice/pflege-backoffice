@@ -49,14 +49,14 @@
               <camunda:constraint name="readonly" />
             </camunda:validation>
           </camunda:formField>
-          <camunda:formField id="tatsaechlichesErgebnis" label="Tatsaechlich festgestelltes Ergebnis" type="enum" defaultValue="${antwortTyp == &#39;BESTAETIGUNG&#39; ? &#39;erstattung&#39; : (antwortTyp == &#39;TEILRESULTAT&#39; ? &#39;teilerstattung&#39; : (antwortTyp == &#39;ABLEHNUNG&#39; ? &#39;ablehnung&#39; : null))}">
+          <camunda:formField id="tatsaechlichesErgebnis" label="Tatsaechlich festgestelltes Ergebnis" type="enum" defaultValue="${antwortTyp == &#39;BESTAETIGUNG&#39; ? &#39;ERSTATTUNG&#39; : (antwortTyp == &#39;TEILRESULTAT&#39; ? &#39;TEILERSTATTUNG&#39; : (antwortTyp == &#39;ABLEHNUNG&#39; ? &#39;ABLEHNUNG&#39; : null))}">
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="erstattung" name="erstattung" />
-            <camunda:value id="teilerstattung" name="teilerstattung" />
-            <camunda:value id="ablehnung" name="ablehnung" />
-            <camunda:value id="sonstiges" name="sonstiges" />
+            <camunda:value id="ERSTATTUNG" name="Erstattung" />
+            <camunda:value id="TEILERSTATTUNG" name="Teilerstattung" />
+            <camunda:value id="ABLEHNUNG" name="Ablehnung" />
+            <camunda:value id="SONSTIGES" name="Sonstiges" />
           </camunda:formField>
           <camunda:formField id="betragErstattetCent" label="Erstatteter Betrag in Cent" type="long" />
         </camunda:formData>
