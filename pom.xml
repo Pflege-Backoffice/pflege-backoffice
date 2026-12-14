@@ -27,7 +27,6 @@
     <modules>
         <module>shared</module>
         <module>cep-esper</module>
-        <module>hello-process</module>
         <module>team1-verwaltung</module>
         <module>team2-material</module>
         <module>team3-abwesenheit</module>
@@ -44,6 +43,8 @@
         <quarkus.platform.version>3.27.6</quarkus.platform.version>
         <cibseven.version>2.2.0</cibseven.version>
         <esper.version>9.0.0</esper.version>
+        <!-- KI-GENERIERT (Claude Code, Anthropic) – @Jackson085: PDF -> Bild fuer die Erkennung; = fontbox im Camel-BOM -->
+        <pdfbox.version>3.0.5</pdfbox.version>
 
         <compiler-plugin.version>3.14.0</compiler-plugin.version>
         <surefire-plugin.version>3.5.3</surefire-plugin.version>
@@ -72,6 +73,36 @@
                 <artifactId>cibseven-bpm-quarkus-engine</artifactId>
                 <version>${cibseven.version}</version>
             </dependency>
+            <!-- KI-GENERIERT START (Claude Code, Anthropic) – Verantwortlich: @Johannes-01 -->
+            <!-- BPMN ruft REST: HTTP-Connector (camunda:connector) und Spin (JSON in Ausdruecken) -->
+            <dependency>
+                <groupId>org.cibseven.bpm</groupId>
+                <artifactId>cibseven-engine-plugin-connect</artifactId>
+                <version>${cibseven.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.cibseven.connect</groupId>
+                <artifactId>cibseven-connect-http-client</artifactId>
+                <version>${cibseven.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.cibseven.bpm</groupId>
+                <artifactId>cibseven-engine-plugin-spin</artifactId>
+                <version>${cibseven.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.cibseven.spin</groupId>
+                <artifactId>cibseven-spin-dataformat-json-jackson</artifactId>
+                <version>${cibseven.version}</version>
+            </dependency>
+            <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
+            <!-- KI-GENERIERT START (Claude Code, Anthropic) – Verantwortlich: @Jackson085 -->
+            <dependency>
+                <groupId>org.apache.pdfbox</groupId>
+                <artifactId>pdfbox</artifactId>
+                <version>${pdfbox.version}</version>
+            </dependency>
+            <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
             <dependency>
                 <groupId>com.espertech</groupId>
                 <artifactId>esper-common</artifactId>
@@ -97,11 +128,6 @@
             <dependency>
                 <groupId>de.thi.pflegebackoffice</groupId>
                 <artifactId>cep-esper</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>de.thi.pflegebackoffice</groupId>
-                <artifactId>hello-process</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

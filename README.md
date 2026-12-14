@@ -1,6 +1,6 @@
 <!--
   Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
-  Verantwortlich: <NAME>
+  Verantwortlich: @Johannes-01
   Hauptautor: KI-generiert (Claude Code, Anthropic)
   KI-GENERIERT START (Claude Code, Anthropic)
 -->
@@ -20,23 +20,20 @@ Gemeinsames Starter-Repository für das Projekt „Pflege-Backoffice MVP“ im K
 | Team 2 | Materialversorgung (Nachbestellung von Verbrauchsmaterial) | Kundenfreigaben, Benachrichtigungen, konfigurierbare Berechtigungsgrenzen | `team2-material` |
 | Team 3 | Geplante Abwesenheit (Ersatzpflege) | Externe Ansprechpartner, Kontakt, Fristen und Wiedervorlagen | `team3-abwesenheit` |
 
-Das Repository enthält noch **keine Fachlogik**, sondern einen lauffähigen Beispielprozess
-(„Hello-Prozess“), der alle geforderten Techniken zeigt. **Alle Daten sind synthetisch** – keine
-echten Namen, Gesundheits- oder Pflegedaten verwenden!
+**Alle Daten sind synthetisch** – keine echten Namen, Gesundheits- oder Pflegedaten verwenden!
 
 ## Inhalt
 
 1. [Technik und Versionen](#technik-und-versionen)
 2. [Voraussetzungen](#voraussetzungen)
 3. [Schnellstart](#schnellstart)
-4. [Hello-Prozess durchspielen](#hello-prozess-durchspielen)
-5. [Tests](#tests)
-6. [Modulübersicht](#modulübersicht)
-7. [Entwicklungsumgebung einrichten](#entwicklungsumgebung-einrichten)
-8. [Kennzeichnung der Autorenschaft](#kennzeichnung-der-autorenschaft)
-9. [Zusammenarbeit: Branches und Pull Requests](#zusammenarbeit-branches-und-pull-requests)
-10. [Fehlerbehebung](#fehlerbehebung)
-11. [Weitere Dokumentation](#weitere-dokumentation)
+4. [Tests](#tests)
+5. [Modulübersicht](#modulübersicht)
+6. [Entwicklungsumgebung einrichten](#entwicklungsumgebung-einrichten)
+7. [Kennzeichnung der Autorenschaft](#kennzeichnung-der-autorenschaft)
+8. [Zusammenarbeit: Branches und Pull Requests](#zusammenarbeit-branches-und-pull-requests)
+9. [Fehlerbehebung](#fehlerbehebung)
+10. [Weitere Dokumentation](#weitere-dokumentation)
 
 ## Technik und Versionen
 
@@ -70,7 +67,7 @@ git --version
 ```
 
 Maven muss **nicht** installiert werden – der Maven Wrapper (`./mvnw` bzw. `mvnw.cmd`) lädt die
-richtige Version automatisch. Optional: [Postman](https://www.postman.com/downloads/) für die Beispiel-Requests.
+richtige Version automatisch.
 
 ## Schnellstart
 
@@ -98,8 +95,9 @@ Der erste Start lädt alle Abhängigkeiten und dauert einige Minuten. Danach:
 | OpenAPI-Beschreibung | <http://localhost:8080/q/openapi> |
 | Quarkus Dev UI | <http://localhost:8080/q/dev-ui> |
 | Health-Check | <http://localhost:8080/q/health> |
-| ActiveMQ-Konsole (Queues ansehen) | <http://localhost:8161/admin> (Zugang aus `.env`: `admin` / `admin-dev`) |
+| ActiveMQ-Konsole (Queues ansehen) | <http://localhost:8161/admin> (Zugang aus `.env`: `admin` / `konsole-dev`) |
 | MySQL | `localhost:3307`, Datenbank `pflege_backoffice` (Zugang aus `.env`) |
+| phpMyAdmin (Tabellen ansehen, optional) | <http://localhost:8091> (nur mit `--profile db`, siehe unten) |
 
 Beenden: `q` im Quarkus-Terminal bzw. `Strg+C`; Container stoppen mit `docker compose down`
 (`docker compose down -v` löscht zusätzlich alle Daten).
@@ -140,70 +138,34 @@ Wichtig:
   diesem Image keine Anmeldung.
 - Stoppen: `docker compose --profile ui down` (ohne `--profile ui` bleibt der UI-Container stehen).
 
-## Hello-Prozess durchspielen
-
-Der Hello-Prozess zeigt alle Pflichtpunkte in einem Durchlauf (Details und Diagramm:
-[docs/architektur.md](docs/architektur.md)):
-
-```
-REST start ─► BPMN Sendeaufgabe ─► JMS hello.anfrage ─► Camel (inhaltsbasiert) ─► XML-Datei | DB-Tabelle
-                     │
-                     ▼ wartet am Ereignis-Gateway auf …
-   … Backend-Antwort:  REST/Datei ─► JMS hello.antwort ─► Camel ─► Korrelation (Business Key)
-   … oder Esper:       keine Antwort im Zeitfenster (120 s) ─► Nachricht "HelloKeineAntwort"
-```
-
-### Mit Postman (empfohlen, auch unter Windows)
-
-1. In Postman **Import** → beide Dateien aus [`postman/`](postman/) importieren.
-2. Oben rechts die Umgebung **„Pflege-Backoffice lokal“** wählen.
-3. Requests **1 → 2 → 3 → 4** nacheinander senden. Schritt 1 erzeugt automatisch eine neue Vorgangskennung.
-
-### Mit curl (macOS/Linux, Git Bash unter Windows)
+### Optional: Datenbank ansehen (phpMyAdmin)
 
 ```bash
-VK=V-DEMO-$(date +%s)
-TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-
-# 1) Prozess starten. kanal = DATEI  -> Camel legt XML-Datei ab
-#                     kanal = DATENBANK -> Camel speichert in Tabelle hello_ausgangsnachricht
-curl -i -X POST http://localhost:8080/api/v1/hello/vorgaenge \
-  -H 'Content-Type: application/json' \
-  -d "{\"vorgangskennung\":\"$VK\",\"pflegehaushaltskennung\":\"H-DEMO-0001\",\"zeitstempel\":\"$TS\",\"absender\":\"curl\",\"nutzdaten\":{\"text\":\"Hallo Backend\",\"kanal\":\"DATEI\"}}"
-# -> 201, "status":"WARTET_AUF_ANTWORT", "aktiveSchritte":["AufAntwortWarten"]
-
-# 2) Ergebnis der Camel-Route ansehen (JSON wurde in XML umgewandelt)
-cat app/target/hello/ausgang/$VK.xml
-
-# 3) Backend simulieren: Antwort auf die Queue hello.antwort legen (innerhalb von 120 s!)
-curl -i -X POST http://localhost:8080/api/v1/hello/backend-antworten \
-  -H 'Content-Type: application/json' \
-  -d "{\"vorgangskennung\":\"$VK\",\"pflegehaushaltskennung\":\"H-DEMO-0001\",\"zeitstempel\":\"$TS\",\"absender\":\"backend-simulator\",\"nutzdaten\":{\"text\":\"Hallo Prozess\"}}"
-# -> 202
-
-# 4) Status abfragen
-curl http://localhost:8080/api/v1/hello/vorgaenge/$VK
-# -> "status":"ABGESCHLOSSEN", "antwort":"Hallo Prozess", "prozessAktiv":false
+docker compose --profile db up -d     # zusätzlich phpMyAdmin
+docker compose --profile ui --profile db up -d   # beide Oberflächen
 ```
 
-**Variante Backend als Datei (XML → JSON):** statt Schritt 3 die Datei
-[`beispieldaten/backend-antwort.xml`](beispieldaten/backend-antwort.xml) kopieren, darin die
-`vorgangskennung` anpassen und nach `app/target/hello/backend-eingang/` legen. Camel liest sie,
-wandelt sie in JSON um und legt sie auf `hello.antwort`; verarbeitete Dateien landen in `.verarbeitet/`.
+<http://localhost:8091> meldet sich automatisch mit dem Projekt-Benutzer an und zeigt die
+Datenbank `pflege_backoffice`. Zum Beispiel:
 
-**Variante Esper (keine Antwort):** Schritt 3 weglassen. Nach 120 s meldet Esper die fehlende
-Antwort an den Prozess, der Status wird `KEINE_ANTWORT`. Das Zeitfenster lässt sich mit
-`hello.esper.timeout-sekunden` in `application.properties` ändern.
+| Tabellen | Inhalt |
+|---|---|
+| `akte_*` | Fachobjekte der Akte (Pflegehaushalt, Dokument, Vorgang, Ereignisprotokoll …) |
+| `ACT_RU_*` | laufende Prozessinstanzen, Aufgaben, Variablen, Jobs (Timer) |
+| `ACT_HI_*` | Historie: beendete Instanzen, Variablenverläufe |
+| `ACT_GE_BYTEARRAY` | Inhalte von Objektvariablen (JSON) und deployte Modelle |
 
-**Fehlerformat ansehen:** `curl -i http://localhost:8080/api/v1/hello/vorgaenge/GIBT-ES-NICHT`
-→ `404` mit `application/problem+json` (RFC 9457) und `fehlerId`, die auch im Log steht.
+Objektvariablen (z. B. die `anfrage`-Maps der REST-Aufrufe) liegen als JSON in
+`ACT_GE_BYTEARRAY`. Lesbar im Reiter „SQL“:
 
-**Datenbank ansehen:**
-
-```bash
-docker exec -it pflege-mysql mysql -upflege -ppflege-dev pflege_backoffice \
-  -e "select vorgangskennung, status, antwort from hello_vorgang;"
+```sql
+SELECT v.NAME_, v.PROC_INST_ID_, CONVERT(b.BYTES_ USING utf8mb4) AS inhalt
+FROM ACT_HI_VARINST v JOIN ACT_GE_BYTEARRAY b ON b.ID_ = v.BYTEARRAY_ID_
+ORDER BY v.CREATE_TIME_ DESC LIMIT 20;
 ```
+
+Port 8091 ist nur auf dem eigenen Rechner erreichbar. Änderungen in phpMyAdmin wirken sofort auf
+die laufende Anwendung, deshalb nur lesen. Stoppen: `docker compose --profile db down`.
 
 ## Tests
 
@@ -212,9 +174,8 @@ docker compose up -d     # Tests brauchen MySQL und ActiveMQ
 ./mvnw verify            # Windows: mvnw.cmd verify
 ```
 
-- `shared`: Unit-Test der JSON ↔ XML-Umwandlung (ohne Infrastruktur).
-- `app`: Ende-zu-Ende-Tests des Hello-Prozesses (`HelloProzessTest`): beide Routing-Ziele,
-  Backend per REST und per XML-Datei, Esper-Zeitüberschreitung (im Test 3 s), Fehlerformat.
+- `shared`: Unit-Tests der Nachrichtenformate (JSON ↔ XML, ohne Infrastruktur).
+- `app`: Ende-zu-Ende-Tests der Team-1-Prozesse (Dokumenteingang, Erstattung, Nachweise, Akte).
 - GitHub Actions führt `./mvnw verify` mit JDK 17 bei jedem Push und Pull Request aus
   ([.github/workflows/build.yml](.github/workflows/build.yml)).
 
@@ -223,21 +184,17 @@ docker compose up -d     # Tests brauchen MySQL und ActiveMQ
 ```
 pflege-backoffice/
 ├── pom.xml                 Eltern-POM: Versionen (BOMs), Java 17, Modulliste
-├── shared/                 Gemeinsam: Umschlag (Nachrichtenformat), JSON/XML, RFC-9457-Fehler
+├── shared/                 Gemeinsam: Ereignis (Nachrichtenformat), JSON/XML, RFC-9457-Fehler
 ├── cep-esper/              Kapselung der Esper-Engine (nur hier com.espertech-Klassen!)
-├── hello-process/          Beispielprozess = Vorlage für die Teams
-│   ├── api/                REST-Ressource und DTOs
-│   ├── camel/              Camel-Routen, Korrelation
-│   ├── cep/                Esper-Regel "keine Antwort"
-│   ├── domain/             Panache-Entities (MySQL)
-│   ├── prozess/            BPMN-Delegates, Deployment, Fachdienst
-│   └── resources/bpmn/     hello-process.bpmn
-├── team1-verwaltung/       Team 1 (noch leer)
+├── team1-verwaltung/       Team 1: Akte, Dokumenteingang (BPMN, REST, Camel)
+│   ├── <fachthema>/        akte, eingang, erkennung, erstattung, prozess; darin je nach Bedarf:
+│   │                       controller/ (REST), service/, model/ (Entities, Enums), dto/,
+│   │                       camel/ (Routen), config/
+│   └── camel/              Gemeinsames: Verteiler der Sendeaufgaben, Broker-Adresse
 ├── team2-material/         Team 2 (noch leer)
 ├── team3-abwesenheit/      Team 3 (noch leer)
 ├── app/                    Die EINE Quarkus-Anwendung: application.properties, E2E-Tests
 ├── docs/                   Architektur, API-Konventionen, Entscheidungen, offene Punkte
-├── postman/                Postman-Collection und Umgebung
 ├── beispieldaten/          Synthetische Beispieldateien
 └── docker-compose.yml      MySQL + ActiveMQ (Zugangsdaten aus .env)
 ```
@@ -248,8 +205,9 @@ Merge-Konflikte klein. Neue Abhängigkeiten trägt ein Team in **seine** `pom.xm
 `shared/`, `app/` und die Eltern-`pom.xml` ändert nur der Integrationskreis.
 
 **BPMN-Modelle bearbeiten:** mit dem [Camunda Modeler](https://camunda.com/download/modeler/)
-(Typ „Camunda 7“). Wichtig unter Quarkus: Service-Tasks nur mit
-`delegateExpression="${beanName}"`, keine Methodenaufrufe (siehe E-006).
+(Typ „Camunda 7“). Service-Tasks rufen REST-Endpunkte per HTTP-Connector auf, Sendeaufgaben legen
+ihre Nachricht über die REST-Schnittstelle von ActiveMQ in eine Queue, statt Java-Delegates;
+Methodenaufrufe in Ausdrücken sind erlaubt (siehe E-008, Beispiel `team1-verwaltung/src/main/resources/bpmn/`).
 
 ## Entwicklungsumgebung einrichten
 
@@ -295,22 +253,35 @@ Warten, bis der Debugger verbunden ist, bevor Quarkus startet: `./mvnw quarkus:d
 
 ## Kennzeichnung der Autorenschaft
 
-Die Prüfungsordnung verlangt, dass zu jeder Datei die verantwortliche Person und KI-generierter
-Code erkennbar sind. Konvention:
+Die Regeln kommen aus den Projektvorgaben (Prof. Stiehl):
+
+- Der gesamte Code wird unter den Teammitgliedern aufgeteilt. Jede Person ist für einen
+  substanziellen Teil verantwortlich, und das steht als Kommentar im Code.
+- **KI-Code:** Beginn und Ende markieren und die KI nennen. Er muss bei der Abnahme erklärt werden können.
+- **Code aus dem Internet:** Beginn und Ende markieren, dazu die URL der Quelle und (falls bekannt)
+  die Autorin bzw. den Autor. Erlaubt sind nur einzelne Routinen. Ungekennzeichneter Code aus dem
+  Internet gilt als Täuschungsversuch.
+- Ist der Großteil einer Datei von der KI, dreht sich die Beschriftung um: Die KI ist Hauptautor,
+  und Beginn und Ende des **eigenen** Codes werden markiert.
+- Bei Zweifeln früh beim Professor nachfragen.
+
+So setzen wir das um:
 
 **1. Kopf jeder Quelldatei** (Kommentarsyntax der jeweiligen Sprache):
 
 ```java
 /*
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
- * Verantwortlich: <NAME>
+ * Verantwortlich: <@github-name>
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
+ * Eigener Code (<@github-name>): Felder, markiert mit EIGENER CODE
  */
 ```
 
-- `Verantwortlich:` – die Person, die für die Datei geradesteht (Platzhalter `<NAME>` ersetzen).
-- `Hauptautor:` – wer den Großteil geschrieben hat. Dieses Grundgerüst wurde mit **Claude Code
-  (Anthropic)** erzeugt. Schreibt eine Person die Datei überwiegend neu, wird ihr Name eingetragen.
+- `Verantwortlich:` – wer für die Datei geradesteht (Platzhalter `<@github-name>` ersetzen).
+- `Hauptautor:` – wer den Großteil geschrieben hat: die KI oder eine Person.
+- `Eigener Code (<@github-name>):` – optional, wenn die KI Hauptautor ist: kurz, welche Teile von der
+  Person stammen. Gilt nur zusammen mit den Markierungen im Code.
 
 **2. Blöcke im Code** – Anfang und Ende jedes Abschnitts werden markiert:
 
@@ -319,19 +290,35 @@ Code erkennbar sind. Konvention:
 ... von der KI erzeugter Code ...
 // KI-GENERIERT ENDE (Claude Code, Anthropic)
 
-// EIGENER CODE START (Vorname Nachname)
+// EIGENER CODE START (@github-name)
 ... selbst geschriebener Code ...
-// EIGENER CODE ENDE (Vorname Nachname)
+// EIGENER CODE ENDE (@github-name)
+
+// FREMDCODE START (https://example.org/quelle, Autorin/Autor)
+... übernommene Routine aus dem Internet ...
+// FREMDCODE ENDE
 ```
 
-- Ändert eine Person Code **innerhalb** eines KI-Blocks, wird die Änderung als verschachtelter
-  `EIGENER CODE`-Block markiert.
+- Namen stehen immer als GitHub-Name, z. B. `@Johannes-01` – in `Verantwortlich:`, `Hauptautor:`,
+  `Eigener Code` und den Markierungen. Auf Nachfrage nennen wir dem Professor die echten Namen dazu.
+- Blöcke dürfen verschachtelt sein. Ist die KI Hauptautor, umschließt ein `KI-GENERIERT`-Block
+  die ganze Datei, und darin stehen die `EIGENER CODE`-Blöcke. Umgekehrt genauso.
+- Auch wenn KI-Teile und eigene Teile Zeile an Zeile stehen, bekommt jeder eigene Teil einen
+  eigenen Block. Beispiel: eigene Felder mit Annotationen und Javadoc von der KI:
+
+```java
+    /** naechste offene Frist */   // KI
+    @Column(length = 64)           // KI
+    // EIGENER CODE START (@Johannes-01)
+    public Instant frist;
+    // EIGENER CODE ENDE (@Johannes-01)
+```
+
 - Wird eine andere KI genutzt, steht ihr Name in der Markierung, z. B.
   `// KI-GENERIERT START (GitHub Copilot)`.
 - Andere Dateitypen nutzen ihre eigene Kommentarsyntax: `<!-- … -->` (XML, BPMN, Markdown),
   `# …` (Properties, YAML, `.gitignore`).
-- Ausnahmen: JSON erlaubt keine Kommentare – die Angaben stehen bei den Postman-Dateien im Feld
-  `description` bzw. `_kommentar`. Unverändert übernommene Fremddateien (`LICENSE`, `mvnw`,
+- Ausnahmen: JSON erlaubt keine Kommentare – dort steht die Angabe in einem Feld `_kommentar`. Unverändert übernommene Fremddateien (`LICENSE`, `mvnw`,
   `mvnw.cmd`, `.mvn/wrapper/`) bekommen keinen Kopf.
 
 ## Zusammenarbeit: Branches und Pull Requests
@@ -356,14 +343,13 @@ Einfaches Modell (GitHub Flow):
 | `Cannot connect to the Docker daemon` | Docker Desktop starten. |
 | `./mvnw: Permission denied` (macOS/Linux) | `chmod +x mvnw` |
 | `bad interpreter: /bin/sh^M` | Zeilenenden wurden zu CRLF – mit `git config core.autocrlf false` neu auschecken; `.gitattributes` sorgt danach für LF. |
-| Status bleibt `WARTET_AUF_ANTWORT` | Stimmt die `vorgangskennung` der Antwort? Antworten ohne wartenden Prozess landen in der Queue `hello.antwort.fehler` (ActiveMQ-Konsole). |
 | CIB-seven-Oberfläche zeigt Prozess nicht | Die Quarkus-Anwendung muss das Modell einmal deployt haben (`./mvnw quarkus:dev` starten). Cockpit lädt Listen nicht automatisch neu – Seite aktualisieren. |
 | Prozessänderung wird nicht übernommen | Nach Änderungen an `.bpmn`-Dateien Quarkus neu starten (`s` im Dev-Modus-Terminal). |
 
 ## Weitere Dokumentation
 
 - [docs/architektur.md](docs/architektur.md) – Aufbau, Diagramm (Mermaid), Zuordnung der Pflichtpunkte
-- [docs/api-konventionen.md](docs/api-konventionen.md) – **Vorschlag** für REST, Umschlag, Fehlerformat, JMS
+- [docs/api-konventionen.md](docs/api-konventionen.md) – **Vorschlag** für REST, Ereignis, Fehlerformat, JMS
 - [docs/entscheidungsprotokoll.md](docs/entscheidungsprotokoll.md) – getroffene Entscheidungen + Vorlage
 - [docs/offene-punkte.md](docs/offene-punkte.md) – offene Entscheidungen (u. a. Esper-Lizenz)
 - [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) – Lizenzen aller Abhängigkeiten

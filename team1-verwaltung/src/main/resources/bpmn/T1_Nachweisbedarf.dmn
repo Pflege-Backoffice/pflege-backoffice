@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="Definitions_T1_Nachweisbedarf" name="Team 1 - Nachweisbedarf" namespace="http://pflege-backoffice.example/team1">
+  <decision id="T1_Nachweisbedarf" camunda:historyTimeToLive="180" name="Nachweisbedarf ermitteln">
+    <description>Welcher Nachweis wird fuer eine Rechnung dieser Leistungsart benoetigt (Teamauftrag 1, 6.1; Handbuch 5.6)? Ob er vorhanden ist, prueft danach die Akte (Nachweis in der Akte pruefen). Bezeichnung und Zweck gehen bei Bedarf in die Anforderung an den Kunden (Teamauftrag 1, Abschnitt 5). Alle Regeln sind Projektannahmen, keine bestaetigten Fachregeln.</description>
+    <decisionTable id="DT_Nachweisbedarf" hitPolicy="FIRST">
+      <input id="In_Leistungsart" label="Leistungsart der Rechnung">
+        <inputExpression id="InExpr_Leistungsart" typeRef="string"><text>leistungsart</text></inputExpression>
+        <inputValues id="InVal_Leistungsart"><text>"entlastungsleistung","verhinderungspflege","pflegehilfsmittel","sonstige"</text></inputValues>
+      </input>
+      <output id="Out_Erforderlich" label="Nachweis erforderlich" name="nachweisErforderlich" typeRef="boolean" />
+      <output id="Out_Bezeichnung" label="Bezeichnung des Nachweises" name="nachweisBezeichnung" typeRef="string" />
+      <output id="Out_Zweck" label="Zweck (fuer die Anforderung)" name="nachweisZweck" typeRef="string" />
+      <rule id="R1">
+        <description>Pflegehilfsmittel: die Rechnung genuegt (Projektannahme)</description>
+        <inputEntry id="R1_I1"><text>"pflegehilfsmittel"</text></inputEntry>
+        <outputEntry id="R1_O1"><text>false</text></outputEntry>
+        <outputEntry id="R1_O2"><text>""</text></outputEntry>
+        <outputEntry id="R1_O3"><text>""</text></outputEntry>
+      </rule>
+      <rule id="R2">
+        <description>Entlastungsleistung (Projektannahme)</description>
+        <inputEntry id="R2_I1"><text>"entlastungsleistung"</text></inputEntry>
+        <outputEntry id="R2_O1"><text>true</text></outputEntry>
+        <outputEntry id="R2_O2"><text>"Leistungsnachweis des Anbieters mit Leistungszeitraum"</text></outputEntry>
+        <outputEntry id="R2_O3"><text>"Die Pflegekasse erstattet Entlastungsleistungen nur mit Nachweis der erbrachten Leistung."</text></outputEntry>
+      </rule>
+      <rule id="R3">
+        <description>Verhinderungspflege (Projektannahme)</description>
+        <inputEntry id="R3_I1"><text>"verhinderungspflege"</text></inputEntry>
+        <outputEntry id="R3_O1"><text>true</text></outputEntry>
+        <outputEntry id="R3_O2"><text>"Nachweis ueber Ersatzpflegeperson und Verhinderungszeitraum"</text></outputEntry>
+        <outputEntry id="R3_O3"><text>"Die Pflegekasse erstattet Verhinderungspflege nur mit Angaben zur Ersatzpflege und zum Zeitraum."</text></outputEntry>
+      </rule>
+      <rule id="R4">
+        <description>Alles Uebrige: vorsichtiger Weg, Nachweis verlangen (Projektannahme)</description>
+        <inputEntry id="R4_I1"><text></text></inputEntry>
+        <outputEntry id="R4_O1"><text>true</text></outputEntry>
+        <outputEntry id="R4_O2"><text>"Nachweis zur Rechnung (z. B. Leistungs- oder Liefernachweis)"</text></outputEntry>
+        <outputEntry id="R4_O3"><text>"Die Pflegekasse braucht einen Beleg, dass die abgerechnete Leistung erbracht wurde."</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_T1_Nachweisbedarf">
+      <dmndi:DMNShape id="DMNShape_T1_Nachweisbedarf" dmnElementRef="T1_Nachweisbedarf">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

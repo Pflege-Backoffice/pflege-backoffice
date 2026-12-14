@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Definitions_T1_InformationAnfordern" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.52.0">
+  <bpmn:message id="Msg_UnterlagenEingegangen" name="UnterlagenEingegangen" />
+  <bpmn:message id="Msg_UnterlagenNichtVorhanden" name="UnterlagenNichtVorhanden" />
+  <bpmn:collaboration id="Collab_T1_InformationAnfordern">
+    <bpmn:participant id="P_Anfordern" name="Info anfordern" processRef="T1_InformationAnfordern" />
+    <bpmn:participant id="P_Kunde" name="Kunde" />
+    <bpmn:participant id="P_Team2" name="Team 2: Benachrichtigung (heute simuliert)" />
+    <bpmn:messageFlow id="MF_Anforderung" name="Mitteilung an Kunden: Anforderung" sourceRef="KundeInformieren" targetRef="P_Team2" />
+    <bpmn:messageFlow id="MF_Erinnerung" name="Mitteilung an Kunden: Erinnerung" sourceRef="Erinnern" targetRef="P_Team2" />
+    <bpmn:messageFlow id="MF_NichtVorhanden" name="Nicht vorhanden (mit Grund)" sourceRef="P_Kunde" targetRef="MsgNicht" />
+    <bpmn:messageFlow id="MF_Unterlagen" name="Unterlagen (ueber Dokumenteingang und Zuordnung)" sourceRef="P_Kunde" targetRef="Warten" />
+  </bpmn:collaboration>
+  <bpmn:process id="T1_InformationAnfordern" name="Team 1 - Teilprozess: Information oder Dokument anfordern" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:laneSet id="LaneSet_Anfordern">
+      <bpmn:lane id="L_Engine" name="System">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Anfordern</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>KundeInformieren</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Warten</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Registrieren</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndOk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwErinn</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Erinnern</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndErinnert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndKeineErinnerung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndNicht</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>MsgNicht</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>TimerFrist</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>TimerErinnerung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Nichtbeschaffbar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_0k9pc37</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Information fehlt" />
+    <bpmn:serviceTask id="Anfordern" name="Anforderung mit Bezeichnung, Zweck und Frist erzeugen" camunda:asyncBefore="true">
+      <bpmn:documentation>Erzeugt die Anforderung mit konkreter Bezeichnung (fehlendeInfo), Zweck (anforderungZweck, vom Aufrufer uebergeben) und Frist (Teamauftrag 5: Benoetigter Nachweis fehlt). Ereignis: Unterlagen fehlen. Frist je Runde: nachweisFrist; Erinnerungen: maxInfoErinnerungen (beides konfigurierbar). Keine eigene Eingangspruefung: Jedes nachgereichte Dokument kommt ueber den Start Dokument eingegangen des Dokumenteingangs (T1_Dokumenteingang), wird dort erkannt, vom Backoffice geprueft und dem Vorgang zugeordnet; erst danach loest die Zuordnung UnterlagenEingegangen aus. Ausnahme neue Kopie im Dokumenteingang: Es gibt noch keinen Vorgang, die Kopie gehoert zum selben Eingang; UnterlagenEingegangen korreliert dort ueber dokumentId (die neue Kopie behaelt die Dokumentnummer), danach erkennt und prueft der Eingang die Kopie erneut. Ergebnisvariable: infoErhalten (true = Unterlagen eingegangen). Nicht beschaffbar wird es, wenn Frist und Erinnerungen ablaufen oder der Kunde mit UnterlagenNichtVorhanden meldet, dass er die Unterlagen nicht hat (Review A11); der Grund steht in nichtBeschaffbarGrund. Mit UnterlagenEingegangen uebergibt der Dokumenteingang nachgereichteDokumentart und nachgereichteLeistungsart, damit der Aufrufer pruefen kann, ob das Angeforderte gekommen ist (Review A5). Umsetzung: REST-Aufruf per HTTP-Connector an die Team-1-API. POST /akte/anforderungen (Vorgang: WARTET_AUF_KUNDE, offene Kundenaufgabe, Frist).</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="vorgangId">${execution.getVariable('vorgangId')}</camunda:entry><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="dokumentId">${execution.getVariable('dokumentId')}</camunda:entry><camunda:entry key="fehlendeInfo">${execution.getVariable('fehlendeInfo')}</camunda:entry><camunda:entry key="anforderungZweck">${execution.getVariable('anforderungZweck')}</camunda:entry><camunda:entry key="anforderungFrist">${execution.getVariable('nachweisFrist')}</camunda:entry><camunda:entry key="maxInfoErinnerungen">${execution.getVariable('maxInfoErinnerungen')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/akte/anforderungen</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="anforderungId">${S(response).prop('anforderungId').stringValue()}</camunda:outputParameter><camunda:outputParameter name="anforderungZweck">${S(response).prop('anforderungZweck').stringValue()}</camunda:outputParameter><camunda:outputParameter name="anforderungFrist">${S(response).prop('anforderungFrist').stringValue()}</camunda:outputParameter><camunda:outputParameter name="zustand">${S(response).prop('zustand').stringValue()}</camunda:outputParameter><camunda:outputParameter name="anforderungEndFrist">${S(response).prop('anforderungEndFrist').stringValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+        <camunda:executionListener expression="${execution.setVariable(&#39;infoErinnerungen&#39;, 0)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="KundeInformieren" name="Kunden ueber die Anforderung informieren" camunda:asyncBefore="true">
+      <bpmn:documentation>Der Kunde erhaelt die Anforderung mit Bezeichnung, Zweck und Frist, bevor gewartet wird. Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8). Umsetzung (Fall 2 der Vorlesung 07): Die Sendeaufgabe legt die Nachricht KundeInformieren in die Queue team1_KundeInformieren; Camel leitet sie nach T1_Nachrichtenrouting an Team 2 weiter (team1_KundeInformieren_team2). Den Wortlaut formuliert Team 2 aus Anlass, fehlender Information, Zweck und Frist.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="nachricht"><camunda:map><camunda:entry key="anlass">ANFORDERUNG</camunda:entry><camunda:entry key="dokumentId">${execution.getVariable('dokumentId')}</camunda:entry><camunda:entry key="vorgangId">${execution.getVariable('vorgangId')}</camunda:entry><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="fehlendeInfo">${execution.getVariable('fehlendeInfo')}</camunda:entry><camunda:entry key="zweck">${execution.getVariable('anforderungZweck')}</camunda:entry><camunda:entry key="frist">${execution.getVariable('anforderungFrist')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Broker.url}/team1_KundeInformieren?type=queue</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry><camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="Warten" name="Auf Unterlagen warten" messageRef="Msg_UnterlagenEingegangen">
+      <bpmn:documentation>Wartet auf UnterlagenEingegangen (Korrelation ueber vorgangId bzw. im Dokumenteingang ueber dokumentId). Review A4: Empfangsaufgabe mit Randereignissen statt ereignisbasiertem Gateway mit Schleife. Die Erinnerung laeuft als nicht unterbrechendes Randereignis parallel, die Aufgabe wartet also ohne Unterbrechung; CIB seven puffert keine Nachrichten, deshalb darf es keinen Moment ohne Wartezustand geben. Endgueltige Frist und Meldung nicht vorhanden sind unterbrechende Randereignisse.</bpmn:documentation>
+    </bpmn:receiveTask>
+    <bpmn:serviceTask id="Registrieren" name="Anforderung als erfuellt vermerken" camunda:asyncBefore="true">
+      <bpmn:documentation>Review B8: Setzt infoErhalten = true (Ergebnis fuer den Aufrufer) und den Vorgang wieder auf IN_BEARBEITUNG. Die Unterlagen selbst hat der Dokumenteingang bereits erkannt, zugeordnet und in der Akte abgelegt. Umsetzung: REST-Aufruf per HTTP-Connector an die Team-1-API. PUT /akte/anforderungen/{anforderungId}/erfuellt.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="vorgangId">${execution.getVariable('vorgangId')}</camunda:entry><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="grund">${execution.getVariable('nichtVorhandenGrund')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/akte/anforderungen/${anforderungId}/erfuellt</camunda:inputParameter><camunda:inputParameter name="method">PUT</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="zustand">${S(response).prop('zustand').stringValue()}</camunda:outputParameter><camunda:outputParameter name="infoErhalten">${true}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndOk" name="Unterlagen liegen vor">
+      <bpmn:documentation>Beendet den Teilprozess vollstaendig, auch eine gerade laufende Erinnerung.</bpmn:documentation>
+      <bpmn:terminateEventDefinition id="EndOk_ted" />
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="TimerErinnerung" name="Erinnerung faellig" cancelActivity="false" attachedToRef="Warten">
+      <bpmn:documentation>Nicht unterbrechend, Zeitzyklus: jeweils nach nachweisFrist. Ob erinnert wird, entscheidet das Gateway Erinnerung noch erlaubt? (Limit maxInfoErinnerungen sichtbar im Modell, Review A10). Die Empfangsaufgabe bleibt waehrenddessen aktiv.</bpmn:documentation>
+      <bpmn:timerEventDefinition id="TimerErinnerung_ted">
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/${nachweisFrist}</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="GwErinn" name="Erinnerung noch erlaubt?" default="F_info_nein" />
+    <bpmn:sendTask id="Erinnern" name="Kunden an die Anforderung erinnern" camunda:asyncBefore="true">
+      <bpmn:documentation>Erinnerung parallel zum Warten (nicht unterbrechendes Randereignis, Review A4). Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8). Umsetzung (Fall 2 der Vorlesung 07): Die Sendeaufgabe legt die Nachricht KundeInformieren in die Queue team1_KundeInformieren; Camel leitet sie nach T1_Nachrichtenrouting an Team 2 weiter (team1_KundeInformieren_team2). Den Wortlaut formuliert Team 2 aus Anlass, fehlender Information, Zweck und Frist.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="nachricht"><camunda:map><camunda:entry key="anlass">ERINNERUNG</camunda:entry><camunda:entry key="dokumentId">${execution.getVariable('dokumentId')}</camunda:entry><camunda:entry key="vorgangId">${execution.getVariable('vorgangId')}</camunda:entry><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="fehlendeInfo">${execution.getVariable('fehlendeInfo')}</camunda:entry><camunda:entry key="zweck">${execution.getVariable('anforderungZweck')}</camunda:entry><camunda:entry key="frist">${execution.getVariable('anforderungFrist')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Broker.url}/team1_KundeInformieren?type=queue</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry><camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+        <camunda:executionListener expression="${execution.setVariable(&#39;infoErinnerungen&#39;, infoErinnerungen + 1)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="EndErinnert" name="Erinnerung versandt" />
+    <bpmn:endEvent id="EndKeineErinnerung" name="Keine weitere Erinnerung" />
+    <bpmn:boundaryEvent id="TimerFrist" name="Frist endgueltig abgelaufen" attachedToRef="Warten">
+      <bpmn:documentation>Unterbrechend: endgueltige Frist anforderungEndFrist (nachweisFrist x (maxInfoErinnerungen + 1)), danach ist die Information nicht beschaffbar.</bpmn:documentation>
+      <bpmn:timerEventDefinition id="TimerFrist_ted">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${anforderungEndFrist}</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="MsgNicht" name="Kunde meldet: nicht vorhanden" attachedToRef="Warten">
+      <bpmn:documentation>Review A11 (Handbuch 7.4 Information anfordern: Nichtbeschaffbarkeit dokumentiert; 2.2 Der Kunde entscheidet): Der Kunde kann aktiv mitteilen, dass er die Unterlagen nicht hat, statt Fristen und Erinnerungen abzuwarten. Nachricht UnterlagenNichtVorhanden, Korrelation wie UnterlagenEingegangen (vorgangId bzw. dokumentId), Nutzdaten: nichtVorhandenGrund (Freitext des Kunden).</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;nichtVorhandenGrund&#39;, execution.getVariable(&#39;nichtVorhandenGrund&#39;) != null ? nichtVorhandenGrund : &#39;Kunde hat keine Angabe gemacht&#39;)}" event="end" />
+      </bpmn:extensionElements>
+      <bpmn:messageEventDefinition id="MsgNicht_med" messageRef="Msg_UnterlagenNichtVorhanden" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="EndNicht" name="Nicht beschaffbar (dokumentiert)">
+      <bpmn:documentation>Beendet den Teilprozess vollstaendig, auch eine gerade laufende Erinnerung.</bpmn:documentation>
+      <bpmn:terminateEventDefinition id="EndNicht_ted" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1_Start_Anfordern" sourceRef="Start" targetRef="Anfordern" />
+    <bpmn:sequenceFlow id="Flow_2_Anfordern_KundeInformieren" sourceRef="Anfordern" targetRef="KundeInformieren" />
+    <bpmn:sequenceFlow id="Flow_2b_KundeInformieren_Warten" sourceRef="KundeInformieren" targetRef="Warten" />
+    <bpmn:sequenceFlow id="Flow_4_Warten_Registrieren" sourceRef="Warten" targetRef="Registrieren" />
+    <bpmn:sequenceFlow id="Flow_5_Registrieren_EndOk" sourceRef="Registrieren" targetRef="EndOk" />
+    <bpmn:sequenceFlow id="Flow_8_TimerErinnerung_GwErinn" sourceRef="TimerErinnerung" targetRef="GwErinn" />
+    <bpmn:sequenceFlow id="Flow_8a_GwErinn_Erinnern" name="ja" sourceRef="GwErinn" targetRef="Erinnern">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${infoErinnerungen &lt; maxInfoErinnerungen}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_info_nein" name="nein" sourceRef="GwErinn" targetRef="EndKeineErinnerung" />
+    <bpmn:sequenceFlow id="Flow_10_Erinnern_EndErinnert" sourceRef="Erinnern" targetRef="EndErinnert" />
+    <bpmn:sequenceFlow id="Flow_7_TimerFrist_Nichtbeschaffbar" sourceRef="TimerFrist" targetRef="Gateway_0k9pc37" />
+    <bpmn:sequenceFlow id="Flow_13_MsgNicht_Nichtbeschaffbar" name="Grund dokumentieren" sourceRef="MsgNicht" targetRef="Gateway_0k9pc37" />
+    <bpmn:sequenceFlow id="Flow_11_Nichtbeschaffbar_EndNicht" sourceRef="Nichtbeschaffbar" targetRef="EndNicht" />
+    <bpmn:serviceTask id="Nichtbeschaffbar" name="Nichtbeschaff­barkeit dokumentieren" camunda:asyncBefore="true">
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="vorgangId">${execution.getVariable('vorgangId')}</camunda:entry><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="grund">${execution.getVariable('nichtVorhandenGrund')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/akte/anforderungen/${anforderungId}/nicht-beschaffbar</camunda:inputParameter><camunda:inputParameter name="method">PUT</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="zustand">${S(response).prop('zustand').stringValue()}</camunda:outputParameter><camunda:outputParameter name="infoErhalten">${false}</camunda:outputParameter><camunda:outputParameter name="nichtBeschaffbar">${true}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    <bpmn:incoming>Flow_13v69d2</bpmn:incoming>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_0k9pc37">
+      <bpmn:incoming>Flow_7_TimerFrist_Nichtbeschaffbar</bpmn:incoming>
+      <bpmn:incoming>Flow_13_MsgNicht_Nichtbeschaffbar</bpmn:incoming>
+      <bpmn:outgoing>Flow_13v69d2</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_13v69d2" sourceRef="Gateway_0k9pc37" targetRef="Nichtbeschaffbar" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_T1_InformationAnfordern">
+    <bpmndi:BPMNPlane id="Plane_T1_InformationAnfordern" bpmnElement="Collab_T1_InformationAnfordern">
+      <bpmndi:BPMNShape id="S_P_Anfordern" bpmnElement="P_Anfordern" isHorizontal="true">
+        <dc:Bounds x="120" y="180" width="1170" height="520" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Engine" bpmnElement="L_Engine" isHorizontal="true">
+        <dc:Bounds x="150" y="180" width="1140" height="520" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Start" bpmnElement="Start">
+        <dc:Bounds x="182" y="422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="165" y="469" width="69" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Anfordern" bpmnElement="Anfordern">
+        <dc:Bounds x="250" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_KundeInformieren" bpmnElement="KundeInformieren" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="400" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Warten" bpmnElement="Warten">
+        <dc:Bounds x="560" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Registrieren" bpmnElement="Registrieren">
+        <dc:Bounds x="760" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndOk" bpmnElement="EndOk">
+        <dc:Bounds x="912" y="422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="899" y="462" width="63" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwErinn" bpmnElement="GwErinn" isMarkerVisible="true">
+        <dc:Bounds x="665" y="245" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="612" y="212" width="82" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Erinnern" bpmnElement="Erinnern" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="760" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndErinnert" bpmnElement="EndErinnert">
+        <dc:Bounds x="912" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="897" y="292" width="66" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndKeineErinnerung" bpmnElement="EndKeineErinnerung">
+        <dc:Bounds x="672" y="327" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="715" y="331" width="70" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndNicht" bpmnElement="EndNicht">
+        <dc:Bounds x="262" y="542" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="237" y="582" width="88" height="44" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Nichtbeschaffbar" bpmnElement="Nichtbeschaffbar">
+        <dc:Bounds x="380" y="520" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0k9pc37_di" bpmnElement="Gateway_0k9pc37" isMarkerVisible="true">
+        <dc:Bounds x="560" y="535" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_MsgNicht" bpmnElement="MsgNicht">
+        <dc:Bounds x="617" y="462" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="735" y="497" width="82" height="44" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_TimerFrist" bpmnElement="TimerFrist">
+        <dc:Bounds x="567" y="462" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="505" y="497" width="60" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_TimerErinnerung" bpmnElement="TimerErinnerung">
+        <dc:Bounds x="592" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="520" y="345" width="70" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_1_Start_Anfordern" bpmnElement="Flow_1_Start_Anfordern">
+        <di:waypoint x="218" y="440" />
+        <di:waypoint x="250" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_2_Anfordern_KundeInformieren" bpmnElement="Flow_2_Anfordern_KundeInformieren">
+        <di:waypoint x="350" y="440" />
+        <di:waypoint x="400" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_2b_KundeInformieren_Warten" bpmnElement="Flow_2b_KundeInformieren_Warten">
+        <di:waypoint x="500" y="440" />
+        <di:waypoint x="560" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_4_Warten_Registrieren" bpmnElement="Flow_4_Warten_Registrieren">
+        <di:waypoint x="660" y="440" />
+        <di:waypoint x="760" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_5_Registrieren_EndOk" bpmnElement="Flow_5_Registrieren_EndOk">
+        <di:waypoint x="860" y="440" />
+        <di:waypoint x="912" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_8_TimerErinnerung_GwErinn" bpmnElement="Flow_8_TimerErinnerung_GwErinn">
+        <di:waypoint x="610" y="382" />
+        <di:waypoint x="610" y="270" />
+        <di:waypoint x="665" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_8a_GwErinn_Erinnern" bpmnElement="Flow_8a_GwErinn_Erinnern">
+        <di:waypoint x="715" y="270" />
+        <di:waypoint x="760" y="270" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="729" y="252" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_info_nein" bpmnElement="F_info_nein">
+        <di:waypoint x="690" y="295" />
+        <di:waypoint x="690" y="327" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="696" y="300" width="26" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_10_Erinnern_EndErinnert" bpmnElement="Flow_10_Erinnern_EndErinnert">
+        <di:waypoint x="860" y="270" />
+        <di:waypoint x="912" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_7_TimerFrist_Nichtbeschaffbar" bpmnElement="Flow_7_TimerFrist_Nichtbeschaffbar">
+        <di:waypoint x="585" y="498" />
+        <di:waypoint x="585" y="535" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_13_MsgNicht_Nichtbeschaffbar" bpmnElement="Flow_13_MsgNicht_Nichtbeschaffbar">
+        <di:waypoint x="635" y="498" />
+        <di:waypoint x="635" y="560" />
+        <di:waypoint x="610" y="560" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="564" y="586" width="73" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_11_Nichtbeschaffbar_EndNicht" bpmnElement="Flow_11_Nichtbeschaffbar_EndNicht">
+        <di:waypoint x="380" y="560" />
+        <di:waypoint x="298" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13v69d2_di" bpmnElement="Flow_13v69d2">
+        <di:waypoint x="560" y="560" />
+        <di:waypoint x="480" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="S_P_Kunde" bpmnElement="P_Kunde" isHorizontal="true">
+        <dc:Bounds x="120" y="710" width="1170" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_P_Team2" bpmnElement="P_Team2" isHorizontal="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="120" y="50" width="1170" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_MF_Anforderung" bpmnElement="MF_Anforderung">
+        <di:waypoint x="450" y="400" />
+        <di:waypoint x="450" y="110" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="465" y="300" width="63" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Erinnerung" bpmnElement="MF_Erinnerung">
+        <di:waypoint x="810" y="230" />
+        <di:waypoint x="810" y="110" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="825" y="126" width="63" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_NichtVorhanden" bpmnElement="MF_NichtVorhanden">
+        <di:waypoint x="648" y="710" />
+        <di:waypoint x="648" y="493" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="556" y="645" width="88" height="44" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Unterlagen" bpmnElement="MF_Unterlagen">
+        <di:waypoint x="720" y="710" />
+        <di:waypoint x="720" y="460" />
+        <di:waypoint x="660" y="460" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="725" y="610" width="91" height="58" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

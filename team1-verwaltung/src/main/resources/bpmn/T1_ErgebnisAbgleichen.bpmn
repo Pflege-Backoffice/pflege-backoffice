@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_ErgebnisAbgleichen" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
+  <bpmn:collaboration id="Collab_T1_ErgebnisAbgleichen">
+    <bpmn:participant id="P_ErgebnisAbgleichen" name="Ergebnis abgleichen" processRef="T1_ErgebnisAbgleichen" />
+  </bpmn:collaboration>
+  <bpmn:process id="T1_ErgebnisAbgleichen" name="Team 1 - Teilprozess: Ergebnis abgleichen" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:documentation>Teamauftrag 1, Schritt 12: Das tatsaechliche Ergebnis wird mit dem erwarteten verglichen, eine Abweichung wird erklaert, der Abgleich steht in der Akte. Ergebnis: abgleichStatus (ENTSPRICHT | ABWEICHUNG | NEGATIV), tatsaechlichesErgebnis, betragErstattetCent, abweichungsText.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_T1_ErgebnisAbgleichen">
+      <bpmn:lane id="L_System" name="System">
+        <bpmn:flowNodeRef>Bewerten</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwStatus</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwAbgleich</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Abgleich</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Sachbearbeitung" name="Sachbearbeitung">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Festhalten</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Erklaeren</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Rueckmeldung liegt vor" />
+    <bpmn:userTask id="Festhalten" name="Ergebnis festhalten" camunda:candidateGroups="backoffice">
+      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Antwort der Gegenstelle liegt vor (oder die Pruefstelle hat ein Ergebnis direkt geklaert). Eingaben (schreibgeschuetzt): Antwort der Gegenstelle (Typ und Text), erwartetes Ergebnis und Betrag, Rechnungsbetrag; das Ergebnis ist aus dem Antworttyp vorbelegt (BESTAETIGUNG = erstattung, TEILRESULTAT = teilerstattung, ABLEHNUNG = ablehnung) und wird bestaetigt oder korrigiert. Ergebnis: festgestelltes Ergebnis und erstatteter Betrag. Frist: keine eigene, Auffangnetz ist die Vorgangsfrist im Hauptprozess.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="antwortTyp" label="Antwort der Gegenstelle (Typ)" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="rueckfrageText" label="Antwort der Gegenstelle (Text)" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="erwartetesErgebnis" label="Erwartetes Ergebnis" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="erwarteterBetragCent" label="Erwarteter Betrag in Cent (leer = Rechnungsbetrag)" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="betragCent" label="Rechnungsbetrag in Cent" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="tatsaechlichesErgebnis" label="Tatsaechlich festgestelltes Ergebnis" type="enum" defaultValue="${antwortTyp == &#39;BESTAETIGUNG&#39; ? &#39;erstattung&#39; : (antwortTyp == &#39;TEILRESULTAT&#39; ? &#39;teilerstattung&#39; : (antwortTyp == &#39;ABLEHNUNG&#39; ? &#39;ablehnung&#39; : null))}">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="erstattung" name="erstattung" />
+            <camunda:value id="teilerstattung" name="teilerstattung" />
+            <camunda:value id="ablehnung" name="ablehnung" />
+            <camunda:value id="sonstiges" name="sonstiges" />
+          </camunda:formField>
+          <camunda:formField id="betragErstattetCent" label="Erstatteter Betrag in Cent" type="long" />
+        </camunda:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="Erklaeren" name="Abweichung erklaeren" camunda:candidateGroups="backoffice">
+      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Ergebnis weicht ab (negativ oder teilweise). Eingaben (schreibgeschuetzt): erwartetes Ergebnis und Betrag, Rechnungsbetrag, festgestelltes Ergebnis und erstatteter Betrag, Abgleichstatus. Ergebnis: Erklaerung fuer den Kunden (abweichungsText, geht beim Schliessen in die Kundenmitteilung); keine Rechtsberatung oder Widerspruchsbearbeitung. Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="erwartetesErgebnis" label="Erwartetes Ergebnis" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="erwarteterBetragCent" label="Erwarteter Betrag in Cent" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="betragCent" label="Rechnungsbetrag in Cent" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="tatsaechlichesErgebnis" label="Festgestelltes Ergebnis" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="betragErstattetCent" label="Erstatteter Betrag in Cent" type="long">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="abgleichStatus" label="Abgleichstatus" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="abweichungsText" label="Erklaerung der Abweichung fuer den Kunden" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:businessRuleTask id="Bewerten" name="Erwartetes und festgestelltes Ergebnis abgleichen (DMN)" camunda:asyncBefore="true" camunda:resultVariable="abgleichStatus" camunda:decisionRef="T1_ErgebnisAbgleich" camunda:mapDecisionResult="singleEntry">
+      <bpmn:documentation>Entscheidungstabelle T1_ErgebnisAbgleich (Projektannahme) vergleicht Ergebnisart und Betrag: erstatteter Betrag &gt;= erwarteter Betrag (leer = Rechnungsbetrag) -&gt; ENTSPRICHT; ablehnung -&gt; NEGATIV; geringerer Betrag oder sonstiges -&gt; ABWEICHUNG.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="GwStatus" name="Entspricht erwartetem Ergebnis?" default="F_abg_abw" />
+    <bpmn:exclusiveGateway id="GwAbgleich" />
+    <bpmn:serviceTask id="Abgleich" name="Abgleich festhalten" camunda:asyncBefore="true">
+      <bpmn:documentation>Teamauftrag 1, Abschnitt 6 (Ergebnis: erwartet und tatsaechlich, Abweichung) und Schritt 12. REST per HTTP-Connector (Fall 1): PUT /vorgaenge/{vorgangId}/ergebnisabgleich.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="anfrage">
+            <camunda:map>
+              <camunda:entry key="erwartetesErgebnis">${erwartetesErgebnis}</camunda:entry>
+              <camunda:entry key="erwarteterBetragCent">${erwarteterBetragCent}</camunda:entry>
+              <camunda:entry key="tatsaechlichesErgebnis">${tatsaechlichesErgebnis}</camunda:entry>
+              <camunda:entry key="betragErstattetCent">${execution.getVariable('betragErstattetCent')}</camunda:entry>
+              <camunda:entry key="abgleichStatus">${abgleichStatus}</camunda:entry>
+              <camunda:entry key="abweichungsText">${execution.getVariable('abweichungsText')}</camunda:entry>
+            </camunda:map>
+          </camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${team1Api.basisUrl}/vorgaenge/${vorgangId}/ergebnisabgleich</camunda:inputParameter>
+            <camunda:inputParameter name="method">PUT</camunda:inputParameter>
+            <camunda:inputParameter name="request-config">
+              <camunda:map>
+                <camunda:entry key="throw-http-error">TRUE</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End" name="Ergebnis abgeglichen" />
+    <bpmn:sequenceFlow id="F_Start_Festhalten" sourceRef="Start" targetRef="Festhalten" />
+    <bpmn:sequenceFlow id="F_Festhalten_Bewerten" sourceRef="Festhalten" targetRef="Bewerten" />
+    <bpmn:sequenceFlow id="F_abg_abw" name="nein" sourceRef="GwStatus" targetRef="Erklaeren" />
+    <bpmn:sequenceFlow id="F_Erklaeren_GwAbgleich" sourceRef="Erklaeren" targetRef="GwAbgleich" />
+    <bpmn:sequenceFlow id="F_Bewerten_GwStatus" sourceRef="Bewerten" targetRef="GwStatus" />
+    <bpmn:sequenceFlow id="F_abg_ok" name="ja" sourceRef="GwStatus" targetRef="GwAbgleich">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${abgleichStatus == 'ENTSPRICHT'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_GwAbgleich_Abgleich" sourceRef="GwAbgleich" targetRef="Abgleich" />
+    <bpmn:sequenceFlow id="F_Abgleich_End" sourceRef="Abgleich" targetRef="End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_T1_ErgebnisAbgleichen">
+    <bpmndi:BPMNPlane id="BPMNPlane_T1_ErgebnisAbgleichen" bpmnElement="Collab_T1_ErgebnisAbgleichen">
+      <bpmndi:BPMNShape id="P_ErgebnisAbgleichen_di" bpmnElement="P_ErgebnisAbgleichen" isHorizontal="true">
+        <dc:Bounds x="120" y="80" width="860" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_System_di" bpmnElement="L_System" isHorizontal="true">
+        <dc:Bounds x="150" y="220" width="830" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Sachbearbeitung_di" bpmnElement="L_Sachbearbeitung" isHorizontal="true">
+        <dc:Bounds x="150" y="80" width="830" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="192" y="132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="170" y="175" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Festhalten_di" bpmnElement="Festhalten">
+        <dc:Bounds x="270" y="110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Erklaeren_di" bpmnElement="Erklaeren">
+        <dc:Bounds x="530" y="110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Bewerten_di" bpmnElement="Bewerten">
+        <dc:Bounds x="410" y="250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwStatus_di" bpmnElement="GwStatus" isMarkerVisible="true">
+        <dc:Bounds x="555" y="265" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="536" y="322" width="88" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwAbgleich_di" bpmnElement="GwAbgleich" isMarkerVisible="true">
+        <dc:Bounds x="675" y="265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Abgleich_di" bpmnElement="Abgleich">
+        <dc:Bounds x="770" y="250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
+        <dc:Bounds x="922" y="272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="900" y="315" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F_Start_Festhalten_di" bpmnElement="F_Start_Festhalten">
+        <di:waypoint x="228" y="150" />
+        <di:waypoint x="270" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Festhalten_Bewerten_di" bpmnElement="F_Festhalten_Bewerten">
+        <di:waypoint x="320" y="190" />
+        <di:waypoint x="320" y="290" />
+        <di:waypoint x="410" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_abg_abw_di" bpmnElement="F_abg_abw">
+        <di:waypoint x="580" y="265" />
+        <di:waypoint x="580" y="190" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="587" y="220" width="23" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Erklaeren_GwAbgleich_di" bpmnElement="F_Erklaeren_GwAbgleich">
+        <di:waypoint x="630" y="150" />
+        <di:waypoint x="700" y="150" />
+        <di:waypoint x="700" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Bewerten_GwStatus_di" bpmnElement="F_Bewerten_GwStatus">
+        <di:waypoint x="510" y="290" />
+        <di:waypoint x="555" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_abg_ok_di" bpmnElement="F_abg_ok">
+        <di:waypoint x="605" y="290" />
+        <di:waypoint x="675" y="290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="633" y="272" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GwAbgleich_Abgleich_di" bpmnElement="F_GwAbgleich_Abgleich">
+        <di:waypoint x="725" y="290" />
+        <di:waypoint x="770" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Abgleich_End_di" bpmnElement="F_Abgleich_End">
+        <di:waypoint x="870" y="290" />
+        <di:waypoint x="922" y="290" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

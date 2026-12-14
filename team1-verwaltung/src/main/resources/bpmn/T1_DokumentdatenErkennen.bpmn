@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_T1_DokumentdatenErkennen" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.52.0">
+  <bpmn:message id="Msg_ErkennungAbgeschlossen" name="ErkennungAbgeschlossen" />
+  <bpmn:collaboration id="Collab_T1_DokumentdatenErkennen">
+    <bpmn:participant id="P_Erkennen" name="Daten erkennen" processRef="T1_DokumentdatenErkennen" />
+    <bpmn:participant id="P_KI" name="KI-Dienst" />
+    <bpmn:messageFlow id="MF_Auftrag" name="Erkennungsauftrag" sourceRef="Beauftragen" targetRef="P_KI" />
+    <bpmn:messageFlow id="MF_Ergebnis" name="Erkennungsergebnis" sourceRef="P_KI" targetRef="MsgErgebnis" />
+  </bpmn:collaboration>
+  <bpmn:process id="T1_DokumentdatenErkennen" name="Team 1 - Teilprozess: Dokumentdaten erkennen und pruefen" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:documentation>Schritt 2 des Teamauftrags (Dokumentdaten erkennen und darstellen) mit dem KI-Rueckfallweg aus Teamauftrag 10. Die lokale KI-Erkennung (VLM) ist ressourcenintensiv und in der Entwicklung optional. Sie wird wie ein Backend asynchron angebunden (Folie 07, KI Option 1 und Fall 3: Sende- und Empfangsaufgabe, Queue, Camel): Erkennung beauftragen legt den Auftrag in die Queue team1.erkennungsauftrag, Camel ruft den Dienst auf und korreliert das Ergebnis als Nachricht ErkennungAbgeschlossen. Ist der Dienst aus, abgeschaltet (Konfiguration erkennung.aktiv=false) oder der Circuit Breaker offen, antwortet Camel sofort mit NICHT_VERFUEGBAR; technische Wiederholungen macht Camel, nicht das Modell. Antwortet niemand, greift erkennungTimeout. Jeder Weg endet in derselben menschlichen Pruefung (Handbuch 5.7). Fristen sind Konfiguration (team1Vorgaben): erkennungTimeout (PT5M), erfassungFrist (P2D, danach einmalige Eskalation an die Pruefstelle). Rueckgabe: erfasste Dokumentdaten, erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR, NICHT_VERFUEGBAR, ZEITUEBERSCHREITUNG), erkennungHinweis, erkennungVersuche (Zahl der Auftraege), erfassungEskaliert.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Erkennen">
+      <bpmn:lane id="L_Engine" name="System">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Beauftragen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>WartenErgebnis</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>MsgErgebnis</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ErkTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Eskalieren</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEskaliert</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Backoffice" name="Sachbearbeitung">
+        <bpmn:flowNodeRef>GwManuell</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Erfassen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FristErfassen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Dokument zu erkennen">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungVersuche&#39;, 0)}" event="start" />
+      </bpmn:extensionElements>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="Beauftragen" name="Erkennung beauftragen" camunda:asyncBefore="true">
+      <bpmn:documentation>Sendeaufgabe: legt den Erkennungsauftrag (dokumentId, Verweis auf die Datei) als JMS-Nachricht in die Queue team1.erkennungsauftrag. Camel uebergibt ihn an unseren KI-Dienst (Backend, steuert das lokale Modell ueber Ollama) und schickt das Ergebnis als Nachricht ErkennungAbgeschlossen zurueck. Ist der Dienst aus, per Konfiguration abgeschaltet (erkennung.aktiv=false) oder der Circuit Breaker offen, antwortet Camel sofort mit erkennungStatus NICHT_VERFUEGBAR - ohne Wartezeit bis zum Timeout. asyncBefore: Der Auftrag geht erst nach einem Commit raus. Eine sehr schnelle Antwort kann trotzdem eintreffen, bevor die Empfangsaufgabe wartet; die Korrelationsroute in Camel wiederholt deshalb bei "kein wartender Prozess" einige Male mit kurzer Verzoegerung (CIB seven puffert keine Nachrichten). Umsetzung wie Folie 09 S. 19-21: HTTP-Connector an die REST-Schnittstelle von ActiveMQ (POST ${team1Broker.url}/team1.erkennungsauftrag?type=queue, Basic-Auth). erkennungBeauftragt = false, wenn der Broker nicht mit 200 antwortet; dann greift die Zeitueberschreitung.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="dokumentId">${dokumentId}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Broker.url}/team1.erkennungsauftrag?type=queue</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="erkennungBeauftragt">${statusCode == 200}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+        <camunda:executionListener expression="${execution.setVariable(&#39;erkennungVersuche&#39;, erkennungVersuche + 1)}" event="start" />
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="WartenErgebnis" name="Auf Erkennungs­ergebnis warten" />
+    <bpmn:intermediateCatchEvent id="MsgErgebnis" name="Erkennungs­ergebnis erhalten">
+      <bpmn:documentation>Nachrichtenbasiertes Zwischenereignis (Pflichtbaustein Projektvorgaben): KI-Dienst bzw. Simulator (Datei oder Postman) -&gt; JMS-Queue -&gt; Apache Camel -&gt; Korrelation von ErkennungAbgeschlossen ueber dokumentId. Nutzdaten: erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR oder NICHT_VERFUEGBAR) und bei VORSCHLAG absender, datum, betragCent, zeitraum, dokumentart, bezugsperson, leistungsart, nachweisBeigefuegt sowie erkennungHinweis mit der Unsicherheit. Unbekannte Werte von erkennungStatus gelten als NICHT_VERFUEGBAR; den Hinweis fuer die Pruefaufgabe ergaenzt die Korrelation (ErkennungKorrelation).</bpmn:documentation>
+      <bpmn:messageEventDefinition id="MsgErgebnis_med" messageRef="Msg_ErkennungAbgeschlossen" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="ErkTimeout" name="Zeitueber­schreitung">
+      <bpmn:documentation>Notbremse, falls der Dienst haengt (ausgefallene oder abgeschaltete Dienste meldet Camel sofort). erkennungTimeout etwas ueber der normalen Rechenzeit waehlen.</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:outputParameter name="erkennungStatus">ZEITUEBERSCHREITUNG</camunda:outputParameter><camunda:outputParameter name="erkennungHinweis">Automatische Erkennung hat nicht rechtzeitig geantwortet - bitte alle Daten manuell aus dem Dokument erfassen.</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements>
+      <bpmn:timerEventDefinition id="ErkTimeout_ted">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.erkennungTimeout}</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="GwManuell" name="" />
+    <bpmn:userTask id="Erfassen" name="Dokumentdaten erfassen" camunda:candidateGroups="backoffice">
+      <bpmn:documentation>Rolle: Pflege-Backoffice (Prueferin). Anlass: Dokument eingegangen - mit KI-Vorschlag (Normalfall) oder ohne, wenn die Erkennung nicht verfuegbar war, nicht rechtzeitig geantwortet hat oder das Dokument nicht maschinenlesbar war (erkennungHinweis sagt, welcher Fall vorliegt). Eingaben: Dokument und Hinweis der automatischen Erkennung mit Unsicherheit (schreibgeschuetzt angezeigt). Ergebnis: bestaetigte oder korrigierte Dokumentdaten (die Zuordnung zu Pflegehaushalt und Vorgang ermittelt danach die Akte-Suche in T1_DokumentZuordnen); lesbar = nein, wenn das Dokument auch fuer einen Menschen nicht verwertbar ist (dann fordert der Dokumenteingang automatisch eine neue Kopie an). Keine erfundenen Werte uebernehmen. Frist: team1Vorgaben.erfassungFrist (P2D, Projektannahme) - danach bleibt die Aufgabe offen, wird aber einmalig an die Pruefstelle eskaliert (keine zyklische Erinnerung); Auffangnetz bleibt die Eingangsfrist im Dokumenteingang. Ob Nachweise fehlen, entscheidet nicht die Sachbearbeitung per Checkbox, sondern die Entscheidungstabelle T1_Nachweisbedarf.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="erkennungHinweis" label="Hinweis der automatischen Erkennung" type="string">
+            <camunda:validation>
+              <camunda:constraint name="readonly" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="lesbar" label="Dokument lesbar und vollstaendig?" type="boolean" />
+          <camunda:formField id="absender" label="Absender (leer lassen, wenn nicht lesbar)" type="string" />
+          <camunda:formField id="datum" label="Datum (leer lassen, wenn nicht lesbar)" type="string" />
+          <camunda:formField id="betragCent" label="Betrag in Cent (z. B. 12350 = 123,50 EUR; leer lassen, wenn nicht lesbar)" type="long" />
+          <camunda:formField id="zeitraum" label="Zeitraum" type="string" />
+          <camunda:formField id="dokumentart" label="Dokumentart" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="rechnung" name="rechnung" />
+            <camunda:value id="nachweis" name="nachweis" />
+          </camunda:formField>
+          <camunda:formField id="bezugsperson" label="Erkannte Bezugsperson" type="string" />
+          <camunda:formField id="leistungsart" label="Leistungsart" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="entlastungsleistung" name="entlastungsleistung" />
+            <camunda:value id="verhinderungspflege" name="verhinderungspflege" />
+            <camunda:value id="pflegehilfsmittel" name="pflegehilfsmittel" />
+            <camunda:value id="sonstige" name="sonstige" />
+          </camunda:formField>
+          <camunda:formField id="nachweisBeigefuegt" label="Liegt dem Dokument ein Nachweis bei?" type="boolean" />
+        </camunda:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End" name="Dokumentdaten geprueft" />
+    <bpmn:boundaryEvent id="FristErfassen" name="Erfassungsfrist abgelaufen" cancelActivity="false" attachedToRef="Erfassen">
+      <bpmn:timerEventDefinition id="FristErfassen_ted">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.erfassungFrist}</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="EndEskaliert" name="Pruefstelle eingebunden" />
+    <bpmn:serviceTask id="Eskalieren" name="An Pruefstelle eskalieren">
+      <bpmn:documentation>Einmalige Eskalation (Teamauftrag 5: weitere Eskalationsstufe anzeigen; Handbuch 5.5: zustaendige Rolle). Die Aufgabe "Dokumentdaten pruefen und erfassen" bleibt unveraendert offen; zusaetzlich sieht sie jetzt die Pruefstelle, die Prioritaet steigt und die Vorgangsuebersicht zeigt "ueberfaellig". Kein Abbruch: Der Kunde soll nicht unter internem Verzug leiden. Keine zyklische Erinnerung (Teamregel "keine periodische Erinnerung"). Umsetzung: REST-Aufruf per HTTP-Connector an die Team-1-API. POST /aufgaben/eskalation (Gruppe pruefstelle, Prioritaet 80).</bpmn:documentation>
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="prozessinstanzId">${execution.processInstanceId}</camunda:entry><camunda:entry key="aufgabe">Erfassen</camunda:entry><camunda:entry key="gruppe">pruefstelle</camunda:entry><camunda:entry key="prioritaet">${80}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/aufgaben/eskalation</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="eskaliert">${S(response).prop('erledigt').boolValue()}</camunda:outputParameter><camunda:outputParameter name="erfassungEskaliert">${S(response).prop(&#39;erledigt&#39;).boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="F_start" sourceRef="Start" targetRef="Beauftragen" />
+    <bpmn:sequenceFlow id="F_beauftragt" sourceRef="Beauftragen" targetRef="WartenErgebnis" />
+    <bpmn:sequenceFlow id="F_warten_ergebnis" sourceRef="WartenErgebnis" targetRef="MsgErgebnis" />
+    <bpmn:sequenceFlow id="F_warten_timeout" sourceRef="WartenErgebnis" targetRef="ErkTimeout" />
+    <bpmn:sequenceFlow id="F_ergebnis" sourceRef="MsgErgebnis" targetRef="GwManuell">
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_timeout" sourceRef="ErkTimeout" targetRef="GwManuell">
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_manuell" sourceRef="GwManuell" targetRef="Erfassen" />
+    <bpmn:sequenceFlow id="F_ende" sourceRef="Erfassen" targetRef="End" />
+    <bpmn:sequenceFlow id="F_frist" sourceRef="FristErfassen" targetRef="Eskalieren" />
+    <bpmn:sequenceFlow id="F_eskaliert" sourceRef="Eskalieren" targetRef="EndEskaliert" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_T1_DokumentdatenErkennen">
+    <bpmndi:BPMNPlane id="Plane_T1_DokumentdatenErkennen" bpmnElement="Collab_T1_DokumentdatenErkennen">
+      <bpmndi:BPMNShape id="S_P_Erkennen" bpmnElement="P_Erkennen" isHorizontal="true">
+        <dc:Bounds x="120" y="140" width="880" height="520" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Backoffice" bpmnElement="L_Backoffice" isHorizontal="true">
+        <dc:Bounds x="150" y="400" width="850" height="260" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_L_Engine" bpmnElement="L_Engine" isHorizontal="true">
+        <dc:Bounds x="150" y="140" width="850" height="260" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Start" bpmnElement="Start">
+        <dc:Bounds x="192" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="176" y="295" width="69" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Beauftragen" bpmnElement="Beauftragen" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="270" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_WartenErgebnis" bpmnElement="WartenErgebnis">
+        <dc:Bounds x="405" y="245" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="389" y="216" width="82" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_MsgErgebnis" bpmnElement="MsgErgebnis">
+        <dc:Bounds x="502" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="482" y="295" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_ErkTimeout" bpmnElement="ErkTimeout">
+        <dc:Bounds x="412" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="454" y="343" width="51" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_GwManuell" bpmnElement="GwManuell" isMarkerVisible="true">
+        <dc:Bounds x="620" y="505" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Erfassen" bpmnElement="Erfassen">
+        <dc:Bounds x="720" y="490" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_End" bpmnElement="End">
+        <dc:Bounds x="872" y="512" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="850" y="552" width="82" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_EndEskaliert" bpmnElement="EndEskaliert">
+        <dc:Bounds x="872" y="272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="856" y="312" width="69" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Eskalieren" bpmnElement="Eskalieren">
+        <dc:Bounds x="720" y="250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_FristErfassen" bpmnElement="FristErfassen">
+        <dc:Bounds x="752" y="472" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="790" y="432" width="91" height="29" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_F_start" bpmnElement="F_start">
+        <di:waypoint x="228" y="270" />
+        <di:waypoint x="270" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_beauftragt" bpmnElement="F_beauftragt">
+        <di:waypoint x="370" y="270" />
+        <di:waypoint x="405" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_warten_ergebnis" bpmnElement="F_warten_ergebnis">
+        <di:waypoint x="455" y="270" />
+        <di:waypoint x="502" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_warten_timeout" bpmnElement="F_warten_timeout">
+        <di:waypoint x="430" y="295" />
+        <di:waypoint x="430" y="332" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_ergebnis" bpmnElement="F_ergebnis">
+        <di:waypoint x="538" y="270" />
+        <di:waypoint x="645" y="270" />
+        <di:waypoint x="645" y="505" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_timeout" bpmnElement="F_timeout">
+        <di:waypoint x="430" y="368" />
+        <di:waypoint x="430" y="530" />
+        <di:waypoint x="620" y="530" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_manuell" bpmnElement="F_manuell">
+        <di:waypoint x="670" y="530" />
+        <di:waypoint x="720" y="530" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_ende" bpmnElement="F_ende">
+        <di:waypoint x="820" y="530" />
+        <di:waypoint x="872" y="530" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_frist" bpmnElement="F_frist">
+        <di:waypoint x="770" y="472" />
+        <di:waypoint x="770" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_F_eskaliert" bpmnElement="F_eskaliert">
+        <di:waypoint x="820" y="290" />
+        <di:waypoint x="872" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="S_P_KI" bpmnElement="P_KI" isHorizontal="true">
+        <dc:Bounds x="120" y="40" width="880" height="60" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_MF_Auftrag" bpmnElement="MF_Auftrag">
+        <di:waypoint x="320" y="230" />
+        <di:waypoint x="320" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="315" y="173" width="110" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Ergebnis" bpmnElement="MF_Ergebnis">
+        <di:waypoint x="520" y="100" />
+        <di:waypoint x="520" y="252" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="525" y="173" width="123" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

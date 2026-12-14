@@ -1,0 +1,400 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_NachweisePruefen" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
+  <bpmn:collaboration id="Collab_T1_NachweisePruefen">
+    <bpmn:participant id="P_Person" name="Kunde" />
+    <bpmn:participant id="P_NachweisePruefen" name="Nachweise vervollstaendigen" processRef="T1_NachweisePruefen" />
+    <bpmn:messageFlow id="MF_NachweisAnforderung" name="Anforderung, Erinnerung (ueber Team 2)" sourceRef="Nachweise" targetRef="P_Person" />
+    <bpmn:messageFlow id="MF_NachweisEingang" name="Nachweis (ueber Dokumenteingang und Zuordnung) oder: nicht vorhanden" sourceRef="P_Person" targetRef="Nachweise" />
+  </bpmn:collaboration>
+  <bpmn:process id="T1_NachweisePruefen" name="Team 1 - Teilprozess: Nachweise vervollstaendigen" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:documentation>Teamauftrag 1, Schritte 4-6: Bearbeitungsziel und Gegenstelle festlegen, Vollstaendigkeit pruefen, fehlende Informationen beschaffen. Ablauf: Die Sachbearbeitung legt Ziel und Gegenstelle fest und bestaetigt die erkannten Rechnungsdaten; T1_Nachweisbedarf ermittelt den benoetigten Nachweis; die Akte prueft, ob er vorhanden ist; fehlt er, wird er beim Kunden angefordert und danach erneut geprueft. Rueckgabe ueber phasenStatus: WEITER (Nachweise vollstaendig) oder ENDE (endzustand und abschlussgrund gesetzt): nicht beschaffbar = ABGEBROCHEN (Handbuch 7.2: wegen fehlender Voraussetzungen beendet), nach maxNachweisAnforderungen weiter unpassend = UEBERGEBEN (eine Person muss pruefen). Naechste Aktion und Zustand fuer die Vorgangsuebersicht setzt die Akte.</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_T1_NachweisePruefen">
+      <bpmn:lane id="L_System" name="System">
+        <bpmn:flowNodeRef>Nachweisbedarf</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwBedarf</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwNachweisPruefen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>NachweisSuchen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwNachweis</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwNwLimit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Nachweise</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GwBeschafft</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndNachweis</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndNachweis_PhaseEnde</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndNachweisLimit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndNachweisLimit_PhaseEnde</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndWeiter</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Sachbearbeitung" name="Sachbearbeitung">
+        <bpmn:flowNodeRef>Start_NachweisePruefen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Ziel</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_NachweisePruefen" name="Rechnung zugeordnet">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;nachweisAnforderungen&#39;, 0)}" event="end" />
+      </bpmn:extensionElements>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Ziel" name="Bearbeitungs­ziel und Gegenstelle festlegen" camunda:candidateGroups="backoffice">
+      <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Vorgang zur Rechnung ist eroeffnet. Eingaben: erkannte Rechnungsdaten (Leistungsart, Betrag) und die Pflegekasse des Haushalts als vorgeschlagene Gegenstelle. Ergebnis (Teamauftrag 1, Schritt 4): erwartetes Ergebnis, Gegenstelle und vorgesehener Uebermittlungsweg; dazu bestaetigte oder korrigierte Leistungsart und Betrag - Rueckfallweg fuer die KI-Erkennung (Teamauftrag 1, Abschnitt 10), denn nach der Leistungsart richtet sich der benoetigte Nachweis. Frist: keine eigene, Auffangnetz ist die Vorgangsfrist.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="leistungsart" label="Leistungsart der Rechnung (erkannt, bitte pruefen)" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="entlastungsleistung" name="entlastungsleistung" />
+            <camunda:value id="verhinderungspflege" name="verhinderungspflege" />
+            <camunda:value id="pflegehilfsmittel" name="pflegehilfsmittel" />
+            <camunda:value id="sonstige" name="sonstige" />
+          </camunda:formField>
+          <camunda:formField id="betragCent" label="Rechnungsbetrag in Cent (erkannt, bitte pruefen)" type="long" />
+          <camunda:formField id="erwartetesErgebnis" label="Erwartetes Ergebnis" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="erstattung" name="erstattung" />
+            <camunda:value id="teilerstattung" name="teilerstattung" />
+          </camunda:formField>
+          <camunda:formField id="erwarteterBetragCent" label="Erwarteter Erstattungsbetrag in Cent (leer = Rechnungsbetrag)" type="long" />
+          <camunda:formField id="gegenstelle" label="Gegenstelle (Vorschlag: Pflegekasse des Haushalts)" type="string">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="uebermittlungsweg" label="Uebermittlungsweg" type="enum">
+            <camunda:validation>
+              <camunda:constraint name="required" />
+            </camunda:validation>
+            <camunda:value id="simuliert_jms" name="simuliert_jms" />
+            <camunda:value id="manuell" name="manuell" />
+          </camunda:formField>
+        </camunda:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:businessRuleTask id="Nachweisbedarf" name="Nachweis­bedarf ermitteln (DMN)" camunda:decisionRef="T1_Nachweisbedarf" camunda:asyncBefore="true">
+      <bpmn:documentation>Teamauftrag 1, 6.1: Welche Nachweise werden fuer den modellierten Standardfall benoetigt? Die Entscheidungstabelle T1_Nachweisbedarf (Projektannahmen, Handbuch 5.6) liefert je Leistungsart, ob ein Nachweis noetig ist, seine Bezeichnung und den Zweck fuer die Anforderung.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:outputParameter name="nachweisErforderlich">${decisionResult.getSingleResult().getEntry(&#39;nachweisErforderlich&#39;)}</camunda:outputParameter>
+          <camunda:outputParameter name="nachweisBezeichnung">${decisionResult.getSingleResult().getEntry(&#39;nachweisBezeichnung&#39;)}</camunda:outputParameter>
+          <camunda:outputParameter name="nachweisZweck">${decisionResult.getSingleResult().getEntry(&#39;nachweisZweck&#39;)}</camunda:outputParameter>
+        </camunda:inputOutput>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="GwBedarf" name="Nachweis erforderlich?" default="F_bedarf_ja" />
+    <bpmn:exclusiveGateway id="GwNachweisPruefen" />
+    <bpmn:serviceTask id="NachweisSuchen" name="Nachweis in der Akte pruefen" camunda:asyncBefore="true">
+      <bpmn:documentation>Teamauftrag 1, Schritt 5: Der Nachweis ist vorhanden oder als fehlend erkannt. Die Akte sucht ihn in dieser Reihenfolge: der Rechnung beigefuegt, an den Vorgang nachgereicht (Anforderung beantwortet) oder vor der Rechnung abgelegt (gleicher Haushalt, gleiche Leistungsart, noch keinem Vorgang zugeordnet - dann haengt sie ihn an den Vorgang). Das Ergebnis steht als Nachweisbedarf mit Status und Herkunft am Vorgang (Teamauftrag 1, Abschnitt 6; Vollstaendigkeitsansicht). Nach dem Nachreichen wird erneut geprueft, so faellt auch ein unpassender Nachweis auf. Umsetzung (Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector, POST /vorgaenge/{vorgangId}/nachweis-pruefen.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="anfrage">
+            <camunda:map>
+              <camunda:entry key="leistungsart">${leistungsart}</camunda:entry>
+              <camunda:entry key="bezeichnung">${nachweisBezeichnung}</camunda:entry>
+              <camunda:entry key="zweck">${nachweisZweck}</camunda:entry>
+              <camunda:entry key="weitereAnforderungErlaubt">${nachweisAnforderungen &lt; team1Vorgaben.maxNachweisAnforderungen}</camunda:entry>
+            </camunda:map>
+          </camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${team1Api.basisUrl}/vorgaenge/${vorgangId}/nachweis-pruefen</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="request-config">
+              <camunda:map>
+                <camunda:entry key="throw-http-error">TRUE</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter>
+            <camunda:outputParameter name="nachweisVorhanden">${S(response).prop(&#39;nachweisVorhanden&#39;).boolValue()}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      <bpmn:property id="Prop_NachweisSuchen" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="DIA_Akte_Suchen">
+        <bpmn:sourceRef>DS_Akte</bpmn:sourceRef>
+        <bpmn:targetRef>Prop_NachweisSuchen</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="GwNachweis" name="Nachweis vorhanden?" default="F_nachweis_fehlt" />
+    <bpmn:exclusiveGateway id="GwNwLimit" name="Weitere Anforderung erlaubt?" default="F_nachweis_limit" />
+    <bpmn:callActivity id="Nachweise" name="Fehlenden Nachweis anfordern" calledElement="T1_InformationAnfordern">
+      <bpmn:documentation>Teamauftrag 1, Abschnitt 5 (Benoetigter Nachweis fehlt): Anforderung mit konkreter Bezeichnung, Zweck und Frist (wiederverwendbarer Teilprozess Information anfordern, Handbuch 7.4). dokumentId wird leer uebergeben: Die Anforderung wartet auf einen Nachweis, nicht auf die Rechnung. Der Dokumenteingang haengt den nachgereichten Nachweis an den Vorgang.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;nachweisAnforderungen&#39;, nachweisAnforderungen + 1)}" event="start" />
+        <camunda:in variables="all" />
+        <camunda:in sourceExpression="${&#39;&#39;}" target="dokumentId" />
+        <camunda:in sourceExpression="${nachweisBezeichnung}" target="fehlendeInfo" />
+        <camunda:in sourceExpression="${(nachweisAnforderungen &gt; 1 ? &#39;Die zuletzt eingereichten Unterlagen enthielten diesen Nachweis nicht. &#39; : &#39;&#39;).concat(nachweisZweck)}" target="anforderungZweck" />
+        <camunda:in sourceExpression="${team1Vorgaben.nachweisFrist}" target="nachweisFrist" />
+        <camunda:in sourceExpression="${team1Vorgaben.maxInfoErinnerungen}" target="maxInfoErinnerungen" />
+        <camunda:out source="infoErhalten" target="infoErhalten" />
+        <camunda:out source="nichtBeschaffbar" target="nichtBeschaffbar" />
+      </bpmn:extensionElements>
+    </bpmn:callActivity>
+    <bpmn:exclusiveGateway id="GwBeschafft" name="Ergebnis der Anforderung?" default="F_beschafft_nein" />
+    <bpmn:intermediateThrowEvent id="EndNachweis" name="Abgebrochen: Nachweis nicht beschaffbar">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:outputParameter name="endzustand">ABGEBROCHEN</camunda:outputParameter>
+          <camunda:outputParameter name="abschlussgrund">NACHWEIS_NICHT_BESCHAFFBAR</camunda:outputParameter>
+          <camunda:outputParameter name="phasenStatus">ENDE</camunda:outputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:endEvent id="EndNachweis_PhaseEnde" name="Phase beendet: Vorgang wird geschlossen" />
+    <bpmn:intermediateThrowEvent id="EndNachweisLimit" name="Uebergeben: Nachweis passt nicht (Limit erreicht)">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:outputParameter name="endzustand">UEBERGEBEN</camunda:outputParameter>
+          <camunda:outputParameter name="abschlussgrund">NACHWEIS_NICHT_PASSEND</camunda:outputParameter>
+          <camunda:outputParameter name="uebergabeHinweis">${&#39;Nachgereichte Unterlagen enthielten nicht: &#39;.concat(nachweisBezeichnung)}</camunda:outputParameter>
+          <camunda:outputParameter name="phasenStatus">ENDE</camunda:outputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:endEvent id="EndNachweisLimit_PhaseEnde" name="Phase beendet: Vorgang wird geschlossen" />
+    <bpmn:endEvent id="EndWeiter" name="Nachweise vollstaendig" />
+    <bpmn:dataStoreReference id="DS_Akte" name="Vorgangsakte" />
+    <bpmn:sequenceFlow id="Flow_Start_NachweisePruefen" sourceRef="Start_NachweisePruefen" targetRef="Ziel" />
+    <bpmn:sequenceFlow id="Flow_Ziel_Nachweisbedarf" sourceRef="Ziel" targetRef="Nachweisbedarf" />
+    <bpmn:sequenceFlow id="Flow_Nachweisbedarf_GwBedarf" sourceRef="Nachweisbedarf" targetRef="GwBedarf" />
+    <bpmn:sequenceFlow id="F_bedarf_ja" name="ja" sourceRef="GwBedarf" targetRef="GwNachweisPruefen" />
+    <bpmn:sequenceFlow id="F_bedarf_nein" name="nein" sourceRef="GwBedarf" targetRef="EndWeiter">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;WEITER&#39;)}" event="take" />
+      </bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${nachweisErforderlich == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_GwNachweisPruefen_NachweisSuchen" sourceRef="GwNachweisPruefen" targetRef="NachweisSuchen" />
+    <bpmn:sequenceFlow id="F_suchen_gwnachweis" sourceRef="NachweisSuchen" targetRef="GwNachweis" />
+    <bpmn:sequenceFlow id="Flow_17_GwNachweis_Weiter" name="ja" sourceRef="GwNachweis" targetRef="EndWeiter">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setVariable(&#39;phasenStatus&#39;, &#39;WEITER&#39;)}" event="take" />
+      </bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${nachweisVorhanden == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_nachweis_fehlt" name="nein" sourceRef="GwNachweis" targetRef="GwNwLimit" />
+    <bpmn:sequenceFlow id="F_nwlimit_ja" name="ja: anfordern" sourceRef="GwNwLimit" targetRef="Nachweise">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${nachweisAnforderungen &lt; team1Vorgaben.maxNachweisAnforderungen}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_nachweis_limit" name="nein, Limit erreicht" sourceRef="GwNwLimit" targetRef="EndNachweisLimit" />
+    <bpmn:sequenceFlow id="EndNachweisLimit_ZumEnde" sourceRef="EndNachweisLimit" targetRef="EndNachweisLimit_PhaseEnde" />
+    <bpmn:sequenceFlow id="Flow_19_Nachweise_GwBeschafft" sourceRef="Nachweise" targetRef="GwBeschafft" />
+    <bpmn:sequenceFlow id="Flow_20_GwBeschafft_Pruefen" name="Unterlagen liegen vor: erneut pruefen" sourceRef="GwBeschafft" targetRef="GwNachweisPruefen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${infoErhalten == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_beschafft_nein" name="nicht beschaffbar (dokumentiert)" sourceRef="GwBeschafft" targetRef="EndNachweis" />
+    <bpmn:sequenceFlow id="EndNachweis_ZumEnde" sourceRef="EndNachweis" targetRef="EndNachweis_PhaseEnde" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_T1_NachweisePruefen">
+    <bpmndi:BPMNPlane id="BPMNPlane_T1_NachweisePruefen" bpmnElement="Collab_T1_NachweisePruefen">
+      <bpmndi:BPMNShape id="P_Person_di" bpmnElement="P_Person" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="960" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_NachweisePruefen_di" bpmnElement="P_NachweisePruefen" isHorizontal="true">
+        <dc:Bounds x="160" y="170" width="960" height="650" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Sachbearbeitung_di" bpmnElement="L_Sachbearbeitung" isHorizontal="true">
+        <dc:Bounds x="190" y="680" width="930" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_System_di" bpmnElement="L_System" isHorizontal="true">
+        <dc:Bounds x="190" y="170" width="930" height="510" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_NachweisePruefen_di" bpmnElement="Start_NachweisePruefen">
+        <dc:Bounds x="232" y="732" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ziel_di" bpmnElement="Ziel">
+        <dc:Bounds x="320" y="710" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Nachweisbedarf_di" bpmnElement="Nachweisbedarf">
+        <dc:Bounds x="320" y="480" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwBedarf_di" bpmnElement="GwBedarf" isMarkerVisible="true">
+        <dc:Bounds x="465" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="446" y="552" width="88" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwNachweisPruefen_di" bpmnElement="GwNachweisPruefen" isMarkerVisible="true">
+        <dc:Bounds x="565" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NachweisSuchen_di" bpmnElement="NachweisSuchen">
+        <dc:Bounds x="660" y="480" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwNachweis_di" bpmnElement="GwNachweis" isMarkerVisible="true">
+        <dc:Bounds x="805" y="495" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="786" y="552" width="88" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndWeiter_di" bpmnElement="EndWeiter">
+        <dc:Bounds x="982" y="502" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="962" y="475" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwNwLimit_di" bpmnElement="GwNwLimit" isMarkerVisible="true">
+        <dc:Bounds x="805" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="786" y="338" width="88" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndNachweisLimit_di" bpmnElement="EndNachweisLimit">
+        <dc:Bounds x="912" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="888" y="425" width="84" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndNachweisLimit_PhaseEnde_di" bpmnElement="EndNachweisLimit_PhaseEnde">
+        <dc:Bounds x="1022" y="382" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="998" y="425" width="84" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Nachweise_di" bpmnElement="Nachweise">
+        <dc:Bounds x="630" y="360" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GwBeschafft_di" bpmnElement="GwBeschafft" isMarkerVisible="true">
+        <dc:Bounds x="465" y="375" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="380" y="345" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndNachweis_di" bpmnElement="EndNachweis">
+        <dc:Bounds x="472" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="446" y="215" width="88" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndNachweis_PhaseEnde_di" bpmnElement="EndNachweis_PhaseEnde">
+        <dc:Bounds x="572" y="252" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="548" y="295" width="84" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DS_Akte_di" bpmnElement="DS_Akte">
+        <dc:Bounds x="685" y="595" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Start_NachweisePruefen_di" bpmnElement="Flow_Start_NachweisePruefen">
+        <di:waypoint x="268" y="750" />
+        <di:waypoint x="320" y="750" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Ziel_Nachweisbedarf_di" bpmnElement="Flow_Ziel_Nachweisbedarf">
+        <di:waypoint x="370" y="710" />
+        <di:waypoint x="370" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Nachweisbedarf_GwBedarf_di" bpmnElement="Flow_Nachweisbedarf_GwBedarf">
+        <di:waypoint x="420" y="520" />
+        <di:waypoint x="465" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_bedarf_ja_di" bpmnElement="F_bedarf_ja">
+        <di:waypoint x="515" y="520" />
+        <di:waypoint x="565" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="533" y="502" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_bedarf_nein_di" bpmnElement="F_bedarf_nein">
+        <di:waypoint x="490" y="545" />
+        <di:waypoint x="490" y="665" />
+        <di:waypoint x="1000" y="665" />
+        <di:waypoint x="1000" y="538" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="497" y="600" width="23" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GwNachweisPruefen_NachweisSuchen_di" bpmnElement="F_GwNachweisPruefen_NachweisSuchen">
+        <di:waypoint x="615" y="520" />
+        <di:waypoint x="660" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_suchen_gwnachweis_di" bpmnElement="F_suchen_gwnachweis">
+        <di:waypoint x="760" y="520" />
+        <di:waypoint x="805" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_GwNachweis_Weiter_di" bpmnElement="Flow_17_GwNachweis_Weiter">
+        <di:waypoint x="855" y="520" />
+        <di:waypoint x="982" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="912" y="502" width="13" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_nachweis_fehlt_di" bpmnElement="F_nachweis_fehlt">
+        <di:waypoint x="830" y="495" />
+        <di:waypoint x="830" y="425" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="837" y="453" width="23" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_nwlimit_ja_di" bpmnElement="F_nwlimit_ja">
+        <di:waypoint x="805" y="400" />
+        <di:waypoint x="730" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="742" y="382" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_nachweis_limit_di" bpmnElement="F_nachweis_limit">
+        <di:waypoint x="855" y="400" />
+        <di:waypoint x="912" y="400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="850" y="405" width="60" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="EndNachweisLimit_ZumEnde_di" bpmnElement="EndNachweisLimit_ZumEnde">
+        <di:waypoint x="948" y="400" />
+        <di:waypoint x="1022" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_19_Nachweise_GwBeschafft_di" bpmnElement="Flow_19_Nachweise_GwBeschafft">
+        <di:waypoint x="630" y="400" />
+        <di:waypoint x="515" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_20_GwBeschafft_Pruefen_di" bpmnElement="Flow_20_GwBeschafft_Pruefen">
+        <di:waypoint x="490" y="425" />
+        <di:waypoint x="490" y="460" />
+        <di:waypoint x="590" y="460" />
+        <di:waypoint x="590" y="495" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="500" y="435" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_beschafft_nein_di" bpmnElement="F_beschafft_nein">
+        <di:waypoint x="490" y="375" />
+        <di:waypoint x="490" y="288" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="497" y="318" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="EndNachweis_ZumEnde_di" bpmnElement="EndNachweis_ZumEnde">
+        <di:waypoint x="508" y="270" />
+        <di:waypoint x="572" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DIA_Akte_Suchen_di" bpmnElement="DIA_Akte_Suchen">
+        <di:waypoint x="710" y="595" />
+        <di:waypoint x="710" y="560" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_NachweisAnforderung_di" bpmnElement="MF_NachweisAnforderung">
+        <di:waypoint x="660" y="360" />
+        <di:waypoint x="660" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="560" y="208" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_NachweisEingang_di" bpmnElement="MF_NachweisEingang">
+        <di:waypoint x="700" y="100" />
+        <di:waypoint x="700" y="360" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="708" y="208" width="110" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

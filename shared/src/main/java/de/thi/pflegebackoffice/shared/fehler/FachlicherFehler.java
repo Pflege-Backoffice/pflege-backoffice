@@ -7,10 +7,8 @@
 package de.thi.pflegebackoffice.shared.fehler;
 
 /**
- * Basisklasse fuer erwartbare, fachliche Fehler. Wird automatisch in eine
- * RFC-9457-Antwort umgewandelt (siehe {@link ProblemDetailsMapper}).
- * <p>
- * Beispiel: {@code throw FachlicherFehler.nichtGefunden("Vorgang V-1 existiert nicht");}
+ * Basisklasse fuer erwartbare, fachliche Fehler. Wird automatisch in eine RFC-9457-Antwort
+ * umgewandelt (siehe {@link ProblemDetailsMapper}).
  */
 public class FachlicherFehler extends RuntimeException {
 

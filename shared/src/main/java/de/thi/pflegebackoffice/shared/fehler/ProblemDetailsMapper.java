@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Wandelt ALLE Fehler aller REST-Schnittstellen in RFC-9457-Antworten um.
- * Teams muessen hier nichts tun: einfach eine Exception werfen (am besten {@link FachlicherFehler}).
+ * Wandelt alle Fehler aller REST-Schnittstellen in RFC-9457-Antworten um. Teams werfen einfach
+ * eine Exception, am besten einen {@link FachlicherFehler}.
  */
 public class ProblemDetailsMapper {
 

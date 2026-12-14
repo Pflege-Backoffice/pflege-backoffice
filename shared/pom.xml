@@ -17,7 +17,7 @@
 
     <artifactId>shared</artifactId>
     <name>Pflege-Backoffice :: Shared</name>
-    <description>Gemeinsame Geschaeftsobjekte, Nachrichtenformate (Umschlag) und Fehlerformat (RFC 9457)</description>
+    <description>Gemeinsame Geschaeftsobjekte, Nachrichtenformate (Ereignis) und Fehlerformat (RFC 9457)</description>
 
     <dependencies>
         <dependency>

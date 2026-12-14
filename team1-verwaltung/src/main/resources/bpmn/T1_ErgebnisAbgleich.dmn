@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="Definitions_T1_ErgebnisAbgleich" name="Team 1 - Ergebnisabgleich" namespace="http://pflege-backoffice.example/team1">
+  <decision id="T1_ErgebnisAbgleich" camunda:historyTimeToLive="180" name="Erwartetes und festgestelltes Ergebnis abgleichen">
+    <description>Entspricht das festgestellte Ergebnis dem erwarteten (Teamauftrag 6.1)? Vergleicht Ergebnisart und Betrag in Cent. Differenz = erstatteter Betrag - erwarteter Betrag (ist kein erwarteter Betrag erfasst, gilt bei erwarteter Erstattung der Rechnungsbetrag; bei erwarteter Teilerstattung ohne Betrag ist die Differenz unbekannt und es entscheidet nur die Ergebnisart). Alle Regeln sind Projektannahmen.</description>
+    <decisionTable id="DT_ErgebnisAbgleich" hitPolicy="FIRST">
+      <input id="In_Erwartet" label="Erwartetes Ergebnis">
+        <inputExpression id="InExpr_Erwartet" typeRef="string"><text>erwartetesErgebnis</text></inputExpression>
+        <inputValues id="InVal_Erwartet"><text>"erstattung","teilerstattung"</text></inputValues>
+      </input>
+      <input id="In_Tatsaechlich" label="Tatsaechliches Ergebnis">
+        <inputExpression id="InExpr_Tatsaechlich" typeRef="string"><text>tatsaechlichesErgebnis</text></inputExpression>
+        <inputValues id="InVal_Tatsaechlich"><text>"erstattung","teilerstattung","ablehnung","sonstiges"</text></inputValues>
+      </input>
+      <input id="In_Differenz" label="Differenz erstattet - erwartet (Cent)">
+        <inputExpression id="InExpr_Differenz" typeRef="long" expressionLanguage="feel"><text>if betragErstattetCent = null or (erwarteterBetragCent = null and erwartetesErgebnis = "teilerstattung") then null else betragErstattetCent - (if erwarteterBetragCent = null then betragCent else erwarteterBetragCent)</text></inputExpression>
+      </input>
+      <output id="Out_Status" label="Abgleichstatus" name="abgleichStatus" typeRef="string">
+        <outputValues id="OutVal_Status"><text>"ENTSPRICHT","ABWEICHUNG","NEGATIV"</text></outputValues>
+      </output>
+      <rule id="R1">
+        <description>Ablehnung ist immer negativ</description>
+        <inputEntry id="R1_I1"><text></text></inputEntry>
+        <inputEntry id="R1_I2"><text>"ablehnung"</text></inputEntry>
+        <inputEntry id="R1_I3"><text></text></inputEntry>
+        <outputEntry id="R1_O1"><text>"NEGATIV"</text></outputEntry>
+      </rule>
+      <rule id="R2">
+        <description>Sonstiges Ergebnis muss erklaert werden</description>
+        <inputEntry id="R2_I1"><text></text></inputEntry>
+        <inputEntry id="R2_I2"><text>"sonstiges"</text></inputEntry>
+        <inputEntry id="R2_I3"><text></text></inputEntry>
+        <outputEntry id="R2_O1"><text>"ABWEICHUNG"</text></outputEntry>
+      </rule>
+      <rule id="R3">
+        <description>Mindestens der erwartete Betrag wurde erstattet</description>
+        <inputEntry id="R3_I1"><text></text></inputEntry>
+        <inputEntry id="R3_I2"><text>"erstattung","teilerstattung"</text></inputEntry>
+        <inputEntry id="R3_I3"><text>&gt;= 0</text></inputEntry>
+        <outputEntry id="R3_O1"><text>"ENTSPRICHT"</text></outputEntry>
+      </rule>
+      <rule id="R4">
+        <description>Weniger als erwartet erstattet</description>
+        <inputEntry id="R4_I1"><text></text></inputEntry>
+        <inputEntry id="R4_I2"><text></text></inputEntry>
+        <inputEntry id="R4_I3"><text>&lt; 0</text></inputEntry>
+        <outputEntry id="R4_O1"><text>"ABWEICHUNG"</text></outputEntry>
+      </rule>
+      <rule id="R5">
+        <description>Betrag unbekannt: volle Erstattung wie erwartet</description>
+        <inputEntry id="R5_I1"><text>"erstattung"</text></inputEntry>
+        <inputEntry id="R5_I2"><text>"erstattung"</text></inputEntry>
+        <inputEntry id="R5_I3"><text>null</text></inputEntry>
+        <outputEntry id="R5_O1"><text>"ENTSPRICHT"</text></outputEntry>
+      </rule>
+      <rule id="R6">
+        <description>Betrag unbekannt oder kein erwarteter Teilbetrag erfasst: Teilerstattung erwartet, mindestens Teilerstattung erhalten</description>
+        <inputEntry id="R6_I1"><text>"teilerstattung"</text></inputEntry>
+        <inputEntry id="R6_I2"><text>"erstattung","teilerstattung"</text></inputEntry>
+        <inputEntry id="R6_I3"><text>null</text></inputEntry>
+        <outputEntry id="R6_O1"><text>"ENTSPRICHT"</text></outputEntry>
+      </rule>
+      <rule id="R7">
+        <description>Alles Uebrige (z. B. volle Erstattung erwartet, nur Teilerstattung ohne Betrag): Abweichung erklaeren</description>
+        <inputEntry id="R7_I1"><text></text></inputEntry>
+        <inputEntry id="R7_I2"><text></text></inputEntry>
+        <inputEntry id="R7_I3"><text></text></inputEntry>
+        <outputEntry id="R7_O1"><text>"ABWEICHUNG"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_T1_ErgebnisAbgleich">
+      <dmndi:DMNShape id="DMNShape_T1_ErgebnisAbgleich" dmnElementRef="T1_ErgebnisAbgleich">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

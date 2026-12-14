@@ -1,7 +1,8 @@
 <!--
   Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
-  Verantwortlich: <NAME>
+  Verantwortlich: @Johannes-01
   Hauptautor: KI-generiert (Claude Code, Anthropic)
+  Geaendert: @Jackson085 (KI-generiert, Claude Code) – OP-013 Happy Path Einreichung
   KI-GENERIERT START (Claude Code, Anthropic)
 -->
 # Offene Punkte
@@ -48,22 +49,138 @@ auf den Eintrag im `entscheidungsprotokoll.md` abhaken, nicht löschen.
 
 - Aufbau der `nutzdaten` je Schnittstelle, Format der Kennungen (`V-…`, `H-…`), erlaubte Absender.
 - Vorschlag in `api-konventionen.md`; Team 1 verantwortet die Pflegehaushalts- und Vorgangsakte.
+- **Vorschlag von Team 1 (2026-12-01):** `docs/geschaeftsmodell.md` – gemeinsame Akte (`akte_*`),
+  Ereignisrahmen nach IP 6.5, Kennungsformate. Einzelentscheidungen: OP-006 bis OP-012.
 
 ## OP-004: CODEOWNERS und Branch-Schutz aktivieren
 
 - GitHub-Konten bzw. Teams in `.github/CODEOWNERS` eintragen (Team 1: @Johannes-01 eingetragen; Team 2, Team 3 und Integrationskreis noch auskommentiert).
 - In GitHub: Branch-Schutz für `main` (Pull Request + grüner Build + 1 Review).
 
-## OP-005: Technische Einschränkungen des Hello-Beispiels
+## OP-005: Technische Einschränkungen des Hello-Beispiels – **erledigt** (Hello-Prozess entfernt, E-009)
+
+Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
+
 
 - **Wettlauf beim Senden:** Die Sendeaufgabe legt die JMS-Nachricht noch innerhalb der
   Start-Transaktion auf die Queue. Antwortet ein Backend extrem schnell (bevor der Prozess am
   Ereignis-Gateway gespeichert ist), schlägt die Korrelation fehl und die Antwort landet in
-  `hello.antwort.fehler`. Für echte Prozesse: Sendeaufgabe mit `camunda:asyncAfter` o. Ä. absichern
+  der Fehler-Queue. Für echte Prozesse: Sendeaufgabe mit `camunda:asyncAfter` o. Ä. absichern
   oder Nachricht erst nach dem Commit senden.
 - **Esper-Zustand nur im Speicher:** Nach einem Neustart vergisst Esper laufende Zeitfenster; diese
   Prozesse warten dann ohne Zeitüberwachung. Für echte Fristen eher BPMN-Timer verwenden und Esper
   für Muster über mehrere Ereignisse.
 - **ActiveMQ-Client:** Camel Quarkus 3.27 bringt den Client `activemq-client-jakarta` 5.19.x mit;
   der Broker im Container ist 6.2.0. Beide sprechen OpenWire und funktionieren zusammen (getestet).
+## OP-006: Kennungsvergabe für Pflegehaushalte und Dokumente
+
+- Vorschlag Team 1: `PH-nnnn` und `DK-nnnn` vergibt Team 1 (Akte); Team 2/3 dürfen eigene `DK` mitgeben.
+- Team 1 vergibt die `DK` gleich beim Eingang eines Dokuments. Über sie findet Team 1 das Dokument
+  wieder, auch solange es noch keinen Vorgang gibt. Fordert Team 1 eine neue Kopie an (z. B. weil
+  das erste Exemplar unlesbar war), behält sie die `dokumentId` und ersetzt die Datei.
+- Siehe `geschaeftsmodell.md`, Abschnitt 6. **Betroffene Teams:** alle
+
+## OP-007: `Umschlag` durch `Ereignis` (IP 6.5) ablösen – **erledigt** (E-009)
+
+- `Ereignis<T>` liegt in `shared`; `Umschlag` ist bereits als veraltet (`@Deprecated`) markiert,
+  funktioniert aber weiter.
+- Zu entscheiden: Ist die Ablösung für alle Teams in Ordnung?
+- Erledigt: `Umschlag` wurde zusammen mit dem Hello-Prozess, seinem einzigen Nutzer, entfernt.
+- **Betroffene Teams:** alle
+
+## OP-008: Zusätzlicher Ereignistyp `VORGANGSSTAND_GEAENDERT`
+
+- Projektannahme von Team 1, nicht in IP 6.4. Nötig, damit Team 2/3 Zustand, nächste Aktion und
+  Frist an die gemeinsame Vorgangsübersicht melden können. **Betroffene Teams:** alle
+
+## OP-009: Werte von `Freigabeergebnis` und `Antworttyp` bestätigen
+
+- `Freigabeergebnis` (liefert Team 2): `freigegeben, aenderung, abgelehnt, nicht_berechtigt, keine_entscheidung`.
+- `Antworttyp` (liefert Team 3): `BESTAETIGUNG, TEILRESULTAT, ABLEHNUNG, RUECKFRAGE, NACHFORDERUNG,
+  KEINE_ANTWORT, UNBEKANNT`. Liegen vorerst bei Team 1, weil nur Team 1 sie speichert.
+- **Betroffene Teams:** Team 2, Team 3
+
+## OP-010: Wer verschickt Benachrichtigungen an den Kunden?
+
+- Der Erstattungsprozess von Team 1 muss den Kunden an mehreren Stellen informieren: Unterlagen
+  fehlen oder sind nicht lesbar, Rückfrage der Kasse, Erinnerungen, Abschluss des Vorgangs.
+- Team 1 liefert dafür einen verständlichen Mitteilungstext und erhält nur zurück, ob der Kunde
+  informiert wurde.
+- Zu entscheiden: Wer verschickt die Nachricht? Die Unterlagen widersprechen sich – mal Team 2
+  (Kundenkontakt, Freigaben), mal Team 3 (Kontakt nach außen).
+- Stand Team 1: Die Sendeaufgaben „Kunden informieren/erinnern“ legen die Nachricht in
+  `team1_KundeInformieren`; die Routing-Tabelle `T1_Nachrichtenrouting` schickt sie an
+  `team1_KundeInformieren_team2`. Ändert sich der Empfänger, ändert sich nur die Tabelle.
+- **Betroffene Teams:** Team 2, Team 3
+
+## OP-011: Zusätzliche Ereignistypen für die Prozesse von Team 1
+
+- Projektannahme von Team 1, nicht in IP 6.4. Die Team-1-Prozesse brauchen drei weitere Ereignisse:
+  - `DOKUMENTENZUORDNUNG_GEMELDET` – Team 1 an alle: was aus einem Dokument geworden ist, wenn der
+    Dokumenteingang ohne neuen Vorgang endet (Nachweis abgelegt, Dublette, nicht zuordenbar, nicht lesbar).
+  - `UNTERLAGEN_NICHT_VORHANDEN` – Kundenportal an Team 1: Der Kunde hat die angeforderten Unterlagen nicht.
+  - `EINREICHUNG_ZURUECKGENOMMEN` – Rücknahme an die Gegenstelle, wenn der Kunde nach dem Versand abbricht.
+- Zu entscheiden: Format der Nutzdaten und Empfänger. **Betroffene Teams:** alle
+- Stand Team 1: `DOKUMENTENZUORDNUNG_GEMELDET` geht über die Routing-Tabelle `T1_Nachrichtenrouting`
+  an die Queues `team1_DokumentenzuordnungGemeldet_team2` und `…_team3` (Nutzdaten `dokumentId`, `herkunft`, `eingangErgebnis`, `zuordnungsstatus`, `abschlussgrund`,
+  `bezugVorgangId`, `vorgangId`, `uebergebenAn`); `UNTERLAGEN_NICHT_VORHANDEN` nimmt Team 1 auf der Queue
+  `team1.eingang` an (Nutzdaten `dokumentId` oder `bezugVorgangId`, dazu `grund`); das Kundenportal
+  schickt es über `POST /api/v1/team1/unterlagen-nicht-vorhanden`, der Endpunkt legt es in dieselbe Queue.
+
+## OP-012: Vorgangs-IDs im Ereignisrahmen und Routing von `VORGANG_GESCHLOSSEN`
+
+- Problem: `vorgangId` ist Pflicht, aber bei der ersten Übergabe eines Dokuments hat Team 1 noch
+  keinen Vorgang (er entsteht erst, wenn das Dokument eine neue Rechnung ist). Außerdem fehlt eine
+  Regel, woran Camel erkennt, an welches Team `VORGANG_GESCHLOSSEN` geht.
+- Vorschlag Team 1:
+  - `vorgangId` im Rahmen = Vorgang des **Senders**; `bezugVorgangId` in den Nutzdaten = Vorgang der
+    **Gegenseite**, falls bekannt.
+  - `vorgangId` darf nur bei `DOKUMENT_EINGEGANGEN` und `DOKUMENTENZUORDNUNG_GEMELDET` fehlen
+    (Dokument noch keinem Vorgang zugeordnet); dann identifiziert die `dokumentId` in den Nutzdaten.
+  - Ebenso bei `UNTERLAGEN_NICHT_VORHANDEN`: Der Kunde hat keinen eigenen Vorgang, und beim
+    Dokumenteingang gilt die Anforderung einem Dokument (`dokumentId`), im Vorgang steht dieser als
+    `bezugVorgangId` in den Nutzdaten. Nötig, seit das Kundenportal diese Meldung über
+    `POST /api/v1/team1/unterlagen-nicht-vorhanden` schickt (dort wird die Regel geprüft).
+  - Kein Feld `herkunft` in der `Abschlussinformation`. Camel routet am Präfix von `bezugVorgangId`
+    (`VG-T2-…` → Team 2, `VG-T3-…` → Team 3, leer → nur Übersicht), Hilfsmethode `Kennungen.teamVon`.
+- Umgesetzt im Vorschlag: `Ereignis` (Prüfregel statt Pflichtfeld), `Ereignistyp.ohneVorgangMoeglich`,
+  `Ereignisprotokoll.vorgangId` darf leer sein, Beispiel korrigiert.
+- Beschreibung im Modell: [Geschäftsmodell, Abschnitt 7](geschaeftsmodell.md#7-wie-teams-miteinander-sprechen-der-ereignisrahmen) (Regel, Beispiel, Routing-Tabelle).
+- Verwandt: Die Prozessbausteine von Team 2/3 bleiben direkte Aufrufe statt Ereignisse, siehe
+  [Geschäftsmodell, Abschnitt 10](geschaeftsmodell.md#10-bewusst-noch-nicht-enthalten).
+- **Betroffene Teams:** alle
+
+## OP-013: Happy Path der Einreichung und Kommunikation mit Team 2/3
+
+- Stand Team 1 (2026-12-12, vorläufig für den Happy Path, noch nicht mit Johannes, Hendran und
+  Team 2/3 abgestimmt):
+  - **Kundenfreigabe:** gilt immer als erteilt. `T1_EinreichungFreigeben` hält `freigegeben` per REST
+    fest; die Anforderung an Team 2 (`T1_Kundenentscheidung`, Ereignis 4/5) wird nicht aufgerufen.
+    Ablehnung und Änderungswunsch sind im Modell, werden aber nicht erreicht.
+  - **Grundsatz Kommunikation:** Team 1 spricht mit anderen Teams nur über Nachrichten. Sobald eine
+    Nachricht in der Queue liegt, ist sie für Team 1 erledigt. Das gilt für die Einreichung und für
+    die Rücknahme an Team 3 (Kommunikationsauftrag, `auftrag` = `einreichung` | `ruecknahme`).
+  - **`NACHRICHT_VERSANDT` (IP 6.4, Nr. 6) und `FRIST_ABGELAUFEN` (Nr. 8)** nimmt Team 1 nicht mehr an.
+    Team 1 protokolliert den Versand selbst; auf die Antwort wartet es ohne eigenen Timer. Schickt
+    Team 3 diese Ereignisse, landen sie in `team1.eingang.fehler`.
+  - **Antwort:** Team 1 wartet nur auf `ANTWORT_EINGEGANGEN`. Frist und Nachfassen bei der Gegenstelle
+    sind Sache von Team 3 (Kommunikationsauftrag mit `antwortFrist` und `maxNachfassen`). Ein erneutes
+    Nachfassen nach der Klärung durch die Prüfstelle gibt es nicht mehr.
+  - Entfernte Teilprozesse: `T1_GegenstelleKontaktieren`, `T1_AufAntwortWarten`;
+    `T1_RueckmeldungAuswerten` heißt jetzt `T1_Einreichen` (Übermitteln bis Rückmeldung auswerten).
+  - `T1_ErgebnisAbgleichen`: Frist und Prüfstellen-Kopie an „Ergebnis festhalten“ entfernt
+    (Teamauftrag 1 verlangt sie nicht, Auffangnetz ist die Vorgangsfrist).
+    „Ergebnis festhalten“ zeigt jetzt die Antwort der Gegenstelle (Typ, Text) und das Erwartete
+    (Teamauftrag 1, Abschnitt 5.1: benötigte Informationen).
+  - **Betrag in der Antwort:** `ANTWORT_EINGEGANGEN` enthält keinen Betrag (Rückmeldung laut
+    Teamauftrag 1, Abschnitt 6: Datum, Bezug, Folgeaktion). Die Sachbearbeitung trägt den erstatteten
+    Betrag selbst ein. Ein Feld `betragErstattetCent` nur nach Abstimmung mit Team 3 (Abschnitt 7.2).
+  - **Offen:** Im Hauptprozess führt `ABWEICHUNG` zu `ERFOLGLOS_ABGESCHLOSSEN`, also auch eine erklärte
+    Teilerstattung. Gegen die Endzustände im Handbuch prüfen.
+  - **Offen:** Abschlussansicht mit erwartetem und tatsächlichem Ergebnis (Teamauftrag 1, Abschnitt 8)
+    fehlt; `Ergebnisabgleich` wird nur geschrieben, es gibt keinen GET-Endpunkt.
+- Zu entscheiden: Bleibt es bei diesem Grundsatz, und braucht Team 3 die Ereignisse 6 und 8 noch an
+  Team 1? Wann wird die Kundenfreigabe über Team 2 wieder eingebaut?
+- Danach Eintrag im `entscheidungsprotokoll.md`.
+- **Betroffene Teams:** Team 2, Team 3
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
