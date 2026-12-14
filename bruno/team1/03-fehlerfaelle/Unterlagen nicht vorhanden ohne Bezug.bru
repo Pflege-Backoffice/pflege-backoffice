@@ -1,0 +1,48 @@
+meta {
+  name: Unterlagen nicht vorhanden ohne Bezug
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/unterlagen-nicht-vorhanden
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "ereignisId": "{{ereignisId}}",
+    "ereignistyp": "UNTERLAGEN_NICHT_VORHANDEN",
+    "zeitpunkt": "{{zeitpunkt}}",
+    "quelle": "kundenportal",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "schemaVersion": "1.0",
+    "nutzdaten": {
+      "grund": "Habe ich nicht"
+    }
+  }
+}
+
+tests {
+  test("400 Bad Request", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+  
+  test("Problem Details mit fehlerId", function () {
+    expect(res.getBody().status).to.equal(400);
+    expect(res.getBody().fehlerId).to.be.a("string");
+  });
+}
+
+docs {
+  # Unterlagen nicht vorhanden ohne Bezug
+  
+  Weder `dokumentId` noch `bezugVorgangId`: Es ist unklar, welche Anforderung gemeint ist.
+  Erwartet: 400 („dokumentId oder bezugVorgangId ist Pflicht“).
+}

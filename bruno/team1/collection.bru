@@ -1,0 +1,25 @@
+script:pre-request {
+  // Jede Anfrage bekommt eine neue ereignisId (ER-<UUID>) und den aktuellen Zeitpunkt (UTC).
+  // Die ereignisId ist die Grundlage der Dublettenerkennung: dieselbe ereignisId wird nur einmal verarbeitet.
+  function uuid() {
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      const r = (Math.random() * 16) | 0;
+      return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+    });
+  }
+  bru.setVar("ereignisId", "ER-" + uuid());
+  bru.setVar("zeitpunkt", new Date().toISOString());
+}
+
+docs {
+  # Pflege-Backoffice Team 1
+
+  Nur die Endpunkte, die Oberflächen (Kundenportal, Posteingang) und die Simulation von Team 2/3 aufrufen.
+  Die Endpunkte, die die BPMN-Modelle per `http-connector` aufrufen (`/akte/...`, `/vorgaenge/...`,
+  `/eingang/...`, `/aufgaben/...`), fehlen bewusst: Externe Systeme rufen sie nicht direkt auf.
+
+  Alle Endpunkte nehmen nur an (`202 Accepted`) und legen das Ereignis in die Queue `team1.eingang`.
+  Ob es verarbeitet wurde, sieht man im Cockpit, in der Akte (MySQL) oder in `team1.eingang.fehler`.
+
+  Umgebung `lokal` wählen. Anleitung und Happy Path: `bruno/team1/README.md`.
+}

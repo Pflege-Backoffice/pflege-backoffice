@@ -1,0 +1,57 @@
+meta {
+  name: Unlesbares Dokument hochladen
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/dokumente
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "ereignisId": "{{ereignisId}}",
+    "ereignistyp": "DOKUMENT_EINGEGANGEN",
+    "zeitpunkt": "{{zeitpunkt}}",
+    "quelle": "kundenportal",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "schemaVersion": "1.0",
+    "nutzdaten": {
+      "dokumentId": "{{dokumentId}}",
+      "herkunft": "UPLOAD",
+      "dateiname": "foto-unscharf.jpg"
+    }
+  }
+}
+
+script:pre-request {
+  bru.setVar("dokumentId", "DK-" + (100000 + Math.floor(Math.random() * 900000)));
+}
+
+tests {
+  test("202 Accepted", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+}
+
+docs {
+  # Unlesbares Dokument hochladen
+  
+  Tasklist *Dokumentdaten erfassen*: lesbar = **nein**, Dokumentart = Rechnung, Leistungsart = beliebig,
+  übrige Felder leer.
+  
+  Der Eingang ruft `T1_InformationAnfordern` auf: Anforderung in der Akte, Nachricht an den Kunden
+  (`team1_KundeInformieren_team2`, anlass `ANFORDERUNG`), Prozess wartet in *Auf Unterlagen warten*.
+  
+  Danach eine der beiden Anfragen (gleiche `dokumentId`):
+  
+  - **Neue Kopie nachreichen**: Erkennung und *Dokumentdaten erfassen* laufen erneut
+  - **Unterlagen nicht vorhanden (Dokument)**: Eingang geht an die Klärungsstelle
+}

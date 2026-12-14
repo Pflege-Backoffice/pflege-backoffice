@@ -1,0 +1,53 @@
+meta {
+  name: Unterlagen nicht vorhanden (Dokument)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/unterlagen-nicht-vorhanden
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "ereignisId": "{{ereignisId}}",
+    "ereignistyp": "UNTERLAGEN_NICHT_VORHANDEN",
+    "zeitpunkt": "{{zeitpunkt}}",
+    "quelle": "kundenportal",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "schemaVersion": "1.0",
+    "nutzdaten": {
+      "dokumentId": "{{dokumentId}}",
+      "grund": "Original nicht mehr vorhanden"
+    }
+  }
+}
+
+tests {
+  test("202 Accepted", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+  
+  test("Antwort nennt die dokumentId", function () {
+    expect(res.getBody().dokumentId).to.equal(bru.getVar("dokumentId"));
+  });
+}
+
+docs {
+  # Unterlagen nicht vorhanden (Dokument)
+  
+  Nach **Unlesbares Dokument hochladen**, statt einer neuen Kopie. Nachricht `UnterlagenNichtVorhanden`
+  an die Anforderung des Eingangs (Korrelation über `dokumentId`).
+  
+  Ergebnis: Anforderung `nicht-beschaffbar`, Eingang endet *Übergeben: keine lesbare Kopie eingegangen*,
+  das Ereignis liegt als XML-Datei in `app/target/team1/klaerungsstelle`.
+  
+  Wartet keine Anforderung, landet das Ereignis in `team1.eingang.fehler`.
+}

@@ -1,0 +1,14 @@
+meta {
+  name: 3 Fehlerfaelle
+  seq: 3
+}
+
+docs {
+  # Fehlerfälle (Validierung am REST-Eingang)
+  
+  Diese Anfragen werden schon am Endpunkt abgelehnt (`400`, `application/problem+json` nach RFC 9457)
+  und gelangen nicht in die Queue. Jede Antwort enthält eine `fehlerId`, die auch im Server-Log steht.
+  
+  Fachliche Fehler nach der Annahme (z. B. kein wartender Prozess) sieht der Aufrufer nicht: Sie landen
+  in `team1.eingang.fehler` (ActiveMQ-Konsole).
+}

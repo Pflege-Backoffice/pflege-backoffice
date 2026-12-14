@@ -1,0 +1,61 @@
+meta {
+  name: Rechnung mit Nachweisbedarf hochladen
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/dokumente
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "ereignisId": "{{ereignisId}}",
+    "ereignistyp": "DOKUMENT_EINGEGANGEN",
+    "zeitpunkt": "{{zeitpunkt}}",
+    "quelle": "kundenportal",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "schemaVersion": "1.0",
+    "nutzdaten": {
+      "dokumentId": "{{dokumentId}}",
+      "herkunft": "UPLOAD",
+      "dateiname": "rechnung-entlastung.pdf"
+    }
+  }
+}
+
+script:pre-request {
+  bru.setVar("dokumentId", "DK-" + (100000 + Math.floor(Math.random() * 900000)));
+}
+
+tests {
+  test("202 Accepted", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+}
+
+docs {
+  # Rechnung mit Nachweisbedarf hochladen
+  
+  Tasklist *Dokumentdaten erfassen*: lesbar = ja, Absender = Pflegedienst Sonnenschein GmbH,
+  Datum = 2026-11-28, Betrag = 12450, Zeitraum = 11/2026, Dokumentart = Rechnung,
+  Bezugsperson = Erika Bergmann, Leistungsart = **Entlastungsleistung**, Nachweis beigefügt = **nein**.
+  
+  Tasklist *Bearbeitungsziel und Gegenstelle festlegen*: Erwartetes Ergebnis = Erstattung,
+  Übermittlungsweg = Simuliert (JMS).
+  
+  Entlastungsleistungen brauchen einen Nachweis (DMN `T1_Nachweisbedarf`), es liegt keiner vor:
+  `T1_InformationAnfordern` fordert ihn an, Vorgang `WARTET_AUF_KUNDE`. `vorgangId` in die Umgebung
+  eintragen (SQL in der README), danach:
+  
+  - **Nachweis im Posteingang erfassen**: setzt die Anforderung fort (Zuordnung `BESTEHEND`), weiter
+    wie im Happy Path ab *Antwort der Kasse simulieren*
+  - **Unterlagen nicht vorhanden (Vorgang)**: Nachweis nicht beschaffbar
+}

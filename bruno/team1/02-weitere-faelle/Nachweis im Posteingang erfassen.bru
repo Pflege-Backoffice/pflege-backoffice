@@ -1,0 +1,57 @@
+meta {
+  name: Nachweis im Posteingang erfassen
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/dokumente
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "ereignisId": "{{ereignisId}}",
+    "ereignistyp": "DOKUMENT_EINGEGANGEN",
+    "zeitpunkt": "{{zeitpunkt}}",
+    "quelle": "posteingang",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "schemaVersion": "1.0",
+    "nutzdaten": {
+      "dokumentId": "{{dokumentId}}",
+      "herkunft": "ERFASSUNG",
+      "dateiname": "leistungsnachweis.pdf"
+    }
+  }
+}
+
+script:pre-request {
+  bru.setVar("dokumentId", "DK-" + (100000 + Math.floor(Math.random() * 900000)));
+}
+
+tests {
+  test("202 Accepted", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+}
+
+docs {
+  # Nachweis im Posteingang erfassen
+  
+  Backoffice erfasst ein Papierdokument (`herkunft = ERFASSUNG`).
+  
+  Tasklist *Dokumentdaten erfassen*: lesbar = ja, Dokumentart = Nachweis, Leistungsart = Entlastungsleistung,
+  Bezugsperson = Erika Bergmann, Betrag leer lassen.
+  
+  - Kein Vorgang wartet auf einen Nachweis: Zuordnung `EINDEUTIG`, Nachweis wird im Haushalt abgelegt
+    (Ende *Nachweis abgelegt (Kunde informiert)*), Dokument `ZUGEORDNET`.
+  - Wartet genau ein Vorgang des Haushalts auf Unterlagen (`WARTET_AUF_KUNDE`, siehe
+    **Rechnung mit Nachweisbedarf hochladen**): Zuordnung `BESTEHEND`, der Eingang setzt die wartende
+    Anforderung fort, der Vorgang geht zurück auf `IN_BEARBEITUNG`.
+}

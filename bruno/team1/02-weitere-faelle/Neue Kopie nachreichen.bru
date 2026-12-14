@@ -1,0 +1,48 @@
+meta {
+  name: Neue Kopie nachreichen
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/dokumente
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "ereignisId": "{{ereignisId}}",
+    "ereignistyp": "DOKUMENT_EINGEGANGEN",
+    "zeitpunkt": "{{zeitpunkt}}",
+    "quelle": "kundenportal",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "schemaVersion": "1.0",
+    "nutzdaten": {
+      "dokumentId": "{{dokumentId}}",
+      "herkunft": "UPLOAD",
+      "dateiname": "scan-neu.pdf"
+    }
+  }
+}
+
+tests {
+  test("202 Accepted", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+}
+
+docs {
+  # Neue Kopie nachreichen
+  
+  Nach **Unlesbares Dokument hochladen**. Gleiche `dokumentId`, neue `ereignisId`: Camel erkennt, dass der
+  Eingang dieser Dokumentnummer auf eine neue Kopie wartet, und schickt `UnterlagenEingegangen` an die
+  wartende Anforderung (kein zweiter Eingang).
+  
+  Danach erneut *Dokumentdaten erfassen*, jetzt mit lesbar = ja (Werte wie im Happy Path).
+}

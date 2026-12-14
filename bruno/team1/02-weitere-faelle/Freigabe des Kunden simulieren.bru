@@ -1,0 +1,49 @@
+meta {
+  name: Freigabe des Kunden simulieren
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/simulation/ereignisse
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "ereignisId": "{{ereignisId}}",
+    "ereignistyp": "FREIGABE_ERTEILT_ODER_VERWEIGERT",
+    "zeitpunkt": "{{zeitpunkt}}",
+    "quelle": "simulation",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "vorgangId": "{{vorgangId}}",
+    "schemaVersion": "1.0",
+    "nutzdaten": {
+      "freigabe": "FREIGEGEBEN",
+      "kommentar": "Einverstanden"
+    }
+  }
+}
+
+tests {
+  test("202 Accepted", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+}
+
+docs {
+  # Freigabe des Kunden simulieren (Team 2)
+  
+  Antwort für `T1_Kundenentscheidung` (Nachricht `FreigabeEingegangen`, Korrelation über `vorgangId`).
+  Werte für `freigabe`: `FREIGEGEBEN`, `AENDERUNG`, `ABGELEHNT`, `NICHT_BERECHTIGT`.
+  
+  **Derzeit wartet kein Prozess darauf:** Im Happy Path (OP-013) hält `T1_EinreichungFreigeben` direkt
+  `FREIGEGEBEN` fest und ruft `T1_Kundenentscheidung` nicht auf. Die Anfrage wird mit 202 angenommen,
+  das Ereignis landet aber in `team1.eingang.fehler`.
+}

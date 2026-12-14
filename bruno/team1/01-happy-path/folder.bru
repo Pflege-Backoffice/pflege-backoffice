@@ -1,0 +1,21 @@
+meta {
+  name: 1 Happy Path
+  seq: 1
+}
+
+docs {
+  # Happy Path: Rechnung bis zur Erstattung
+
+  Rechnung (Pflegehilfsmittel, kein Nachweis nötig) geht ein, wird erfasst, zugeordnet, eingereicht,
+  von der Kasse bestätigt und der Vorgang wird erfolgreich geschlossen.
+
+  1. **Rechnung hochladen** (diese Collection)
+  2. Tasklist: *Dokumentdaten erfassen*
+  3. Tasklist: *Bearbeitungsziel und Gegenstelle festlegen*
+  4. `vorgangId` in die Umgebung eintragen
+  5. **Antwort der Kasse simulieren** (diese Collection)
+  6. Tasklist: *Ergebnis festhalten*
+  7. Ergebnis prüfen: Vorgang `ERFOLGREICH_ABGESCHLOSSEN`
+
+  Die Formularwerte stehen in den Docs der Anfragen und in `bruno/team1/README.md`.
+}

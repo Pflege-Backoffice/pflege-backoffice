@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "Pflege-Backoffice Team 1",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}

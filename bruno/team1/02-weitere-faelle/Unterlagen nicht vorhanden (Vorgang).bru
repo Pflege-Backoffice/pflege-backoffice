@@ -1,0 +1,47 @@
+meta {
+  name: Unterlagen nicht vorhanden (Vorgang)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/unterlagen-nicht-vorhanden
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "ereignisId": "{{ereignisId}}",
+    "ereignistyp": "UNTERLAGEN_NICHT_VORHANDEN",
+    "zeitpunkt": "{{zeitpunkt}}",
+    "quelle": "kundenportal",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "schemaVersion": "1.0",
+    "nutzdaten": {
+      "bezugVorgangId": "{{vorgangId}}",
+      "grund": "Der Pflegedienst stellt keinen Leistungsnachweis aus"
+    }
+  }
+}
+
+tests {
+  test("202 Accepted", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+}
+
+docs {
+  # Unterlagen nicht vorhanden (Vorgang)
+  
+  Nach **Rechnung mit Nachweisbedarf hochladen**, wenn der Vorgang `WARTET_AUF_KUNDE` ist.
+  Ohne `dokumentId` korreliert Camel über `bezugVorgangId` mit der Prozessvariable `vorgangId`.
+  
+  Ergebnis: Anforderung `nicht-beschaffbar` in der Akte; der Erstattungsvorgang reagiert auf den
+  fehlenden Nachweis (siehe `T1_NachweisePruefen` / `T1_RechnungErstattung` im Cockpit).
+}

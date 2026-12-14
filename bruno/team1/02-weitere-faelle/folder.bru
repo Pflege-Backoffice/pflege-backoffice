@@ -1,0 +1,18 @@
+meta {
+  name: 2 Weitere Faelle
+  seq: 2
+}
+
+docs {
+  # Weitere Fälle (nicht Happy Path)
+  
+  Abweichende Wege durch die Modelle. Die Anfragen setzen auf die Laufzeitvariablen `dokumentId` und die
+  Umgebungsvariable `vorgangId` auf; die Reihenfolge steht jeweils in den Docs.
+  
+  - **Nachweis im Posteingang erfassen**: Nachweis ohne wartenden Vorgang wird im Haushalt abgelegt.
+  - **Unlesbares Dokument hochladen** → **Neue Kopie nachreichen** oder **Unterlagen nicht vorhanden (Dokument)**
+  - **Rechnung mit Nachweisbedarf hochladen** → Nachweis anfordern → **Nachweis im Posteingang erfassen**
+    oder **Unterlagen nicht vorhanden (Vorgang)**
+  - **Ablehnung der Kasse simulieren**: Vorgang endet `ERFOLGLOS_ABGESCHLOSSEN`
+  - **Freigabe des Kunden simulieren**: derzeit ohne wartenden Prozess (siehe Docs)
+}

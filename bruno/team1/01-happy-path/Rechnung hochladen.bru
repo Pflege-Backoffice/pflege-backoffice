@@ -1,0 +1,98 @@
+meta {
+  name: Rechnung hochladen
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/dokumente
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "ereignisId": "{{ereignisId}}",
+    "ereignistyp": "DOKUMENT_EINGEGANGEN",
+    "zeitpunkt": "{{zeitpunkt}}",
+    "quelle": "kundenportal",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "schemaVersion": "1.0",
+    "nutzdaten": {
+      "dokumentId": "{{dokumentId}}",
+      "herkunft": "UPLOAD",
+      "dateiname": "rechnung-sanitaetshaus.pdf"
+    }
+  }
+}
+
+script:pre-request {
+  // Neue Dokumentnummer je Lauf. Zu DK-xxxxxx gibt es keine PDF-Datei, die Erkennung meldet deshalb sofort
+  // NICHT_VERFUEGBAR und die Daten werden in der Tasklist erfasst (kein Ollama nötig).
+  bru.setVar("dokumentId", "DK-" + (100000 + Math.floor(Math.random() * 900000)));
+}
+
+tests {
+  test("202 Accepted", function () {
+    expect(res.getStatus()).to.equal(202);
+  });
+
+  test("Antwort nennt ereignisId und dokumentId", function () {
+    expect(res.getBody().ereignisId).to.equal(bru.getVar("ereignisId"));
+    expect(res.getBody().dokumentId).to.equal(bru.getVar("dokumentId"));
+  });
+}
+
+docs {
+  # Schritt 1: Rechnung hochladen
+
+  Startet `T1_Dokumenteingang` (Business Key = `dokumentId`). Die erzeugte `dokumentId` steht danach als
+  Laufzeitvariable `{{dokumentId}}` bereit (Bruno: Variablen-Ansicht).
+
+  Voraussetzung: Haushalt `PH-0001` mit der Person *Erika Bergmann* ist in der Akte (SQL in der README).
+  Sonst findet die Zuordnung keinen Haushalt und es erscheint zusätzlich die Aufgabe *Zuordnung klären*.
+
+  ## Danach in der Tasklist: „Dokumentdaten erfassen“
+
+  Die Aufgabe erscheint nach wenigen Sekunden (Business Key = `dokumentId`).
+
+  | Feld | Wert |
+  |---|---|
+  | Dokument lesbar und vollständig? | ja |
+  | Absender | Sanitätshaus Lindner |
+  | Datum | 2026-12-03 |
+  | Betrag in Cent | 3980 |
+  | Zeitraum | 12/2026 |
+  | Dokumentart | Rechnung |
+  | Erkannte Bezugsperson | Erika Bergmann |
+  | Leistungsart | Pflegehilfsmittel |
+  | Liegt dem Dokument ein Nachweis bei? | nein |
+
+  Achtung Dublette: Gleicher Absender, gleiches Datum und gleicher Betrag im selben Haushalt ergeben bei
+  jedem weiteren Lauf die Aufgabe *Dublette prüfen*. Für einen zweiten Lauf den Betrag ändern (z. B. 3981).
+
+  Ergebnis: Zuordnung `EINDEUTIG`, der Eingang endet mit *Rechnung zur Erstattung übergeben*,
+  `T1_RechnungErstattung` startet und eröffnet einen Vorgang `VG-T1-…`.
+
+  ## Danach in der Tasklist: „Bearbeitungsziel und Gegenstelle festlegen“
+
+  | Feld | Wert |
+  |---|---|
+  | Leistungsart | Pflegehilfsmittel |
+  | Rechnungsbetrag in Cent | 3980 |
+  | Erwartetes Ergebnis | Erstattung |
+  | Erwarteter Erstattungsbetrag | leer lassen |
+  | Gegenstelle | vorbelegt (Pflegekasse des Haushalts); leer → Pflegekasse Musterstadt |
+  | Übermittlungsweg | Simuliert (JMS) |
+
+  Pflegehilfsmittel brauchen keinen Nachweis (DMN `T1_Nachweisbedarf`). Die Einreichung wird ohne
+  Kundenentscheidung freigegeben, an Team 3 übermittelt (`team1_Kommunikationsauftrag_team3`) und der
+  Prozess wartet in *Antwort von Team 3 abwarten*. Vorgang in der Akte: `WARTET_AUF_GEGENSTELLE`.
+
+  Weiter mit **Antwort der Kasse simulieren**.
+}
