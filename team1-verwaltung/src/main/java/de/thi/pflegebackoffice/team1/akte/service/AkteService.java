@@ -17,6 +17,7 @@ import de.thi.pflegebackoffice.team1.akte.model.Pflegehaushalt;
 import de.thi.pflegebackoffice.team1.akte.model.Prozessinstanz;
 import de.thi.pflegebackoffice.team1.akte.model.Vorgang;
 import de.thi.pflegebackoffice.shared.fachmodell.Dokumentart;
+import de.thi.pflegebackoffice.shared.fachmodell.Herkunft;
 import de.thi.pflegebackoffice.shared.fachmodell.Kennungen;
 import de.thi.pflegebackoffice.shared.fachmodell.Zuordnungsstatus;
 import de.thi.pflegebackoffice.shared.fehler.FachlicherFehler;
@@ -40,8 +41,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import static de.thi.pflegebackoffice.team1.akte.service.AkteSuche.leer;
-import static de.thi.pflegebackoffice.team1.akte.service.AkteSuche.oderLeer;
+import static de.thi.pflegebackoffice.team1.Texte.leer;
+import static de.thi.pflegebackoffice.team1.Texte.oderLeer;
 
 /**
  * Fachlogik auf der Akte (Dokument, Vorgang, Pflegehaushalt): anlegen, zuordnen, ablegen, uebergeben.
@@ -60,7 +61,7 @@ public class AkteService {
         Dokument d = Dokument.findeMitKennung(dokumentId).orElseGet(() -> {
             Dokument neu = new Dokument();
             neu.dokumentId = dokumentId;
-            neu.herkunft = AkteSuche.herkunft(a.herkunft());
+            neu.herkunft = Herkunft.vonWert(a.herkunft());   // beim Eingang schon geprueft
             neu.dateiname = a.dateiname();
             neu.persist();
             return neu;

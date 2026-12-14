@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import static de.thi.pflegebackoffice.team1.Texte.leer;
 
 /**
  * KI-Dienst der Erkennung: fragt ein lokales Bildsprachmodell (z. B. Qwen-VL) ueber die Ollama-API.
@@ -205,10 +206,6 @@ public class KiErkennung {
                 LEISTUNGSARTEN.contains(a.leistungsart()) ? a.leistungsart() : "sonstige",
                 a.nachweisBeigefuegt(),
                 "Vorschlag von " + modell + ": alle Werte mit dem Dokument vergleichen." + unsicher);
-    }
-
-    private static boolean leer(String s) {
-        return s == null || s.isBlank();
     }
 
     /** Ollama nicht erreichbar oder 5xx: kurz wiederholen. */

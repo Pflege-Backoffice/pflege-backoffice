@@ -10,7 +10,6 @@
 package de.thi.pflegebackoffice.team1.akte.service;
 
 import de.thi.pflegebackoffice.shared.fachmodell.Dokumentart;
-import de.thi.pflegebackoffice.shared.fachmodell.Herkunft;
 import de.thi.pflegebackoffice.shared.fachmodell.Vorgangszustand;
 import de.thi.pflegebackoffice.shared.fachmodell.Zuordnungsstatus;
 import de.thi.pflegebackoffice.shared.fehler.FachlicherFehler;
@@ -23,19 +22,12 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
+import static de.thi.pflegebackoffice.team1.Texte.leer;
 
 /** Kleine Lese- und Umrechnungshilfen auf der Akte. */
 public final class AkteSuche {
 
     private AkteSuche() {
-    }
-
-    public static boolean leer(String s) {
-        return s == null || s.isBlank();
-    }
-
-    static String oderLeer(String s) {
-        return s == null ? "" : s;
     }
 
     static Dokument dokument(String dokumentId) {
@@ -89,15 +81,6 @@ public final class AkteSuche {
                         d.id, haushalt, d.daten.absender.trim(), d.daten.dokumentdatum, d.daten.betragCent,
                         Zuordnungsstatus.VERWORFEN)
                 .firstResultOptional();
-    }
-
-    /** BPMN-Wert ("Upload", "Team2", ...) -> Herkunft; unbekannt oder leer -> Upload. */
-    static Herkunft herkunft(String wert) {
-        try {
-            return Herkunft.vonWert(wert);
-        } catch (IllegalArgumentException unbekannt) {
-            return Herkunft.UPLOAD;
-        }
     }
 
     /** BPMN-Wert ("rechnung", "nachweis") -> Dokumentart; sonst null (unklar). */

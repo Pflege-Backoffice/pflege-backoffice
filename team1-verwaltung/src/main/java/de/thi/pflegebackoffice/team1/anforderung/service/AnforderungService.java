@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static de.thi.pflegebackoffice.team1.akte.service.AkteSuche.leer;
+import static de.thi.pflegebackoffice.team1.Texte.leer;
 
 /**
  * Fachlogik fuer T1_InformationAnfordern: Anforderung an den Kunden vermerken, erfuellt oder nicht

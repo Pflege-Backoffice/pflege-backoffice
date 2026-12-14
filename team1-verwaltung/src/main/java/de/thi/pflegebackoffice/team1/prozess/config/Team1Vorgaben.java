@@ -15,7 +15,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 /**
  * Fristen und Grenzen der Team-1-Modelle (Projektannahmen). Die Modelle lesen sie direkt, z. B.
  * {@code ${team1Vorgaben.eingangFrist}} in einem Timer, statt sie beim Start als Prozessvariablen zu setzen.
- * Konfiguriert unter {@code pflege.team1.vorgaben.*}; Dauern im ISO-8601-Format.
+ * Konfiguriert unter {@code pflege.team1.vorgaben.*}; Dauern im ISO-8601-Format. Ohne Eintrag gilt der
+ * Standardwert am Feld. Die Getter sind noetig, weil die Engine {@code team1Vorgaben.eingangFrist} als
+ * Bean-Eigenschaft ueber {@code getEingangFrist()} liest.
  */
 @Singleton
 @Named("team1Vorgaben")

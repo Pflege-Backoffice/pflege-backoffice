@@ -31,6 +31,8 @@ import jakarta.transaction.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import static de.thi.pflegebackoffice.team1.Texte.leer;
+import static de.thi.pflegebackoffice.team1.Texte.text;
 
 /**
  * Der Vorgang "Rechnung erstatten" in der Akte: eroeffnen, schliessen, an die Klaerungsstelle uebergeben.
@@ -158,15 +160,6 @@ public class VorgangService {
             case UEBERGEBEN -> "Vorgang mit dokumentierter Vorarbeit und Grund an die Klaerungsstelle uebergeben; nichts bleibt unbemerkt offen.";
             default -> "Vorgang kontrolliert beendet und Grund dokumentiert; ohne gueltige Freigabe wird nichts versandt.";
         };
-    }
-
-    private static boolean leer(String s) {
-        return s == null || s.isBlank();
-    }
-
-    private static String text(Map<String, Object> nachricht, String feld) {
-        Object wert = nachricht.get(feld);
-        return wert == null || wert.toString().isBlank() ? null : wert.toString();
     }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

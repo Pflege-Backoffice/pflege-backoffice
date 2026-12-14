@@ -22,6 +22,7 @@ import org.jboss.logging.Logger;
 
 import java.util.HashMap;
 import java.util.Map;
+import static de.thi.pflegebackoffice.team1.Texte.text;
 
 /**
  * Ordnet eine Nachricht aus der Queue team1.eingang dem passenden Prozess zu. Genau ein Prozess muss
@@ -75,7 +76,7 @@ public class EingangKorrelation {
         weitere.put("dateiname", text(e, "dateiname"));
         String herkunft = text(e, "herkunft");
         eingangStart.annehmen(Team1Konstanten.NACHRICHT_DOKUMENT_EINGEGANGEN, pflicht(e, "dokumentId"),
-                herkunft == null ? Herkunft.UPLOAD.wert() : herkunft, e.pflegehaushaltId(), null, weitere);
+                herkunft == null ? Herkunft.UPLOAD.wert() : herkunftWert(herkunft), e.pflegehaushaltId(), null, weitere);
     }
 
     private void dokumentUebergeben(Ereignis<?> e) {
@@ -145,11 +146,6 @@ public class EingangKorrelation {
     private static String quellTeam(Ereignis<?> e) {
         String quelle = e.quelle() == null ? "" : e.quelle();
         return quelle.startsWith("team3") ? Herkunft.TEAM3.wert() : Herkunft.TEAM2.wert();
-    }
-
-    private static String text(Ereignis<?> e, String feld) {
-        Object wert = e.nutzdatenFeld(feld);
-        return wert == null || wert.toString().isBlank() ? null : wert.toString();
     }
 
     private static String textOderLeer(Ereignis<?> e, String feld) {

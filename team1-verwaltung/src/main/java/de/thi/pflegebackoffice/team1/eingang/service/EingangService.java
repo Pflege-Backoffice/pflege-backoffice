@@ -24,6 +24,7 @@ import org.jboss.logging.Logger;
 
 import java.util.HashMap;
 import java.util.Map;
+import static de.thi.pflegebackoffice.team1.Texte.text;
 
 /**
  * Nachrichten aus T1_Dokumenteingang an andere Prozesse und Teams: Ereignis DOKUMENTENZUORDNUNG_GEMELDET
@@ -88,11 +89,6 @@ public class EingangService {
             throw new FachlicherFehler(409, "kein-erstattungsprozess", "Erstattungsprozess nicht verfuegbar",
                     "Kein Prozess startet mit " + Team1Konstanten.NACHRICHT_NEUE_RECHNUNG + " (T1_RechnungErstattung deployt?).");
         }
-    }
-
-    private static String text(Map<String, Object> nachricht, String feld) {
-        Object wert = nachricht.get(feld);
-        return wert == null || wert.toString().isBlank() ? null : wert.toString();
     }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)
