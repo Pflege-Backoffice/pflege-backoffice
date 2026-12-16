@@ -159,7 +159,7 @@ Erwartet:
 |---|---|---|
 | Team 2 | `/benachrichtigungen` | `anlass` = `EINGANG_ABGESCHLOSSEN`, `abschlussgrund` = `NACHWEIS_ABGELEGT` |
 | Team 2 | `/meldungen` | `ereignistyp` = `DOKUMENTENZUORDNUNG_GEMELDET`, `abschlussgrund` = `NACHWEIS_ABGELEGT` |
-| Team 3 | `/meldungen` | wie bei Team 2 (eine Meldung je Zeile in `T1_Teamempfaenger`) |
+| Team 3 | `/meldungen` | wie bei Team 2 (eigene Serviceaufgabe je Team) |
 
 ## Fall 2: Rechnung von Team 2 eröffnet einen Vorgang
 

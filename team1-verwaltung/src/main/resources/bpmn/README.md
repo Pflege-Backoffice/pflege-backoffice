@@ -27,7 +27,6 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_VorgangSchliessen` | Vorgang in der Akte schließen, ggf. Klärungsfall, Kunde und alle Teams informieren |
 | `T1_AbschlussgrundKundentext.dmn` | Abschlussgrund → verständlicher Text für den Kunden |
 | `T1_Nachrichtenrouting.dmn` | Routing-Tabelle: Nachricht → Team-1-interne Empfänger-Queues (Vorlesung 07) |
-| `T1_Teamempfaenger.dmn` | Meldung (Ereignistyp) → Teams, die sie per REST bekommen |
 
 Zustand, nächste Aktion und Frist für die Vorgangsübersicht setzt die Akte in den REST-Services
 (kein Listener schreibt sie als Prozessvariable).
@@ -102,12 +101,11 @@ Fachnachrichten aus den Modellen (kein Ereignisrahmen).
 | Kundenentscheidung anfordern (Kundenentscheidung, Sendeaufgabe) | `POST ${partnerApi.team2}/kundenentscheidungen` | nur Bestätigung; später `FREIGABE_ERTEILT_ODER_VERWEIGERT` über `team1.eingang` (`freigabe`, `kommentar`), sonst nach `freigabeFrist` `KEINE_ENTSCHEIDUNG` |
 | Einreichung an Team 3 übermitteln (Einreichen, Sendeaufgabe); Frist und Nachfassen übernimmt Team 3 | `POST ${partnerApi.team3}/kommunikationsauftraege` (`auftrag` = `einreichung`) | nur Bestätigung; später `ANTWORT_EINGEGANGEN` über `team1.eingang` (`antwortTyp` (fehlt → `UNBEKANNT`), `text` → `rueckfrageText`, `nachfassAnzahl`), sonst nach `antwortWartezeit` `KEINE_ANTWORT` |
 | Rücknahme an Team 3 (Erstattung) | `POST ${partnerApi.team3}/kommunikationsauftraege` (`auftrag` = `ruecknahme`) | – |
-| Dokumentenzuordnung an Team 2/3 melden (Eingang, 2×) | `POST ${teamUrl}/meldungen`, `ereignistyp` = `DOKUMENTENZUORDNUNG_GEMELDET` | – |
-| Abschlussinformation an alle Teams (Schließen) | `POST ${teamUrl}/meldungen`, `ereignistyp` = `VORGANG_GESCHLOSSEN` | – |
+| Dokumentenzuordnung an Team 2 / Team 3 melden (Eingang, 2× je zwei Serviceaufgaben) | `POST ${partnerApi.team2}/meldungen` bzw. `${partnerApi.team3}/meldungen`, `ereignistyp` = `DOKUMENTENZUORDNUNG_GEMELDET` | – |
+| Abschlussinformation an Team 2 / Team 3 senden (Schließen, zwei Serviceaufgaben) | `POST ${partnerApi.team2}/meldungen` bzw. `${partnerApi.team3}/meldungen`, `ereignistyp` = `VORGANG_GESCHLOSSEN` | – |
 
-Die drei Meldungen laufen als sequenzielle Mehrfachinstanz über
-`${partnerApi.empfaenger('<EREIGNISTYP>')}`: Die Bean fragt die Tabelle `T1_Teamempfaenger` und liefert die
-Basisadressen der Teams (`teamUrl`). Ein neues Team braucht nur eine neue Zeile.
+Jede Meldung an Team 2 und 3 ist eine eigene Serviceaufgabe je Team (erst Team 2, dann Team 3), wie
+„Eröffnung an Team 2 / Team 3 senden“: Im Diagramm steht, wer was bekommt.
 
 **Mocks:** Solange Team 2 und 3 ihre Schnittstellen nicht liefern, antworten
 `team2-material/…/team2/mock/Team2Mock` und `team3-abwesenheit/…/team3/mock/Team3Mock` unter denselben Pfaden

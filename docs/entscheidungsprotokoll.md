@@ -65,9 +65,9 @@ alten ersetzt).
      - Ohne Antwort (Sendeaufgabe): Kunde informieren (`POST …/team2/benachrichtigungen`), Rücknahme
        (`…/team3/kommunikationsauftraege`), Meldungen `DOKUMENTENZUORDNUNG_GEMELDET` und
        `VORGANG_GESCHLOSSEN` (`POST …/meldungen`, Feld `ereignistyp`). `VORGANG_EROEFFNET` geht als eigener
-       Aufruf mit Ereignisrahmen an `POST …/vorgaenge/eroeffnet` (je eine Serviceaufgabe für Team 2 und 3, PR #11). Meldungen an mehrere Teams laufen als
-       Mehrfachinstanz über `${partnerApi.empfaenger('<EREIGNISTYP>')}`; die Teams stehen in der Tabelle
-       `T1_Teamempfaenger` (ein neues Team = eine neue Zeile).
+       Aufruf mit Ereignisrahmen an `POST …/vorgaenge/eroeffnet` (je eine Serviceaufgabe für Team 2 und 3, PR #11). Jede Meldung ist je Team eine eigene
+       Serviceaufgabe (erst Team 2, dann Team 3); eine Entscheidungstabelle für die Empfänger lohnt nicht,
+       weil heute jede Meldung an beide Teams geht.
      - Rümpfe sind flache JSON-Objekte (die Fachnachricht aus dem Modell), kein Ereignisrahmen.
   2. **Team 2/3 → Team 1:** `POST /api/v1/team1/dokumentuebergaben` mit einer `DokumentUebergabe` als
      flachem Rumpf, ebenfalls ohne Ereignisrahmen (`herkunft` nennt den Absender). Team 1 legt das Ereignis

@@ -63,8 +63,8 @@ Eine MySQL-Datenbank `pflege_backoffice` (Entscheidung E-004):
   (über Camel `direct:` an die Korrelation). Ablauf: [team1-dokumenteingang-ablauf.md](team1-dokumenteingang-ablauf.md).
 - **Ausgehende Nachrichten Team 1:** intern Sendeaufgabe → ActiveMQ-REST → Queue `team1_<Nachricht>` → Camel
   (Routing-Tabelle `T1_Nachrichtenrouting`) → `team1_<Nachricht>_<Empfänger>` (E-008). An Team 2/3
-  synchron per `http-connector` an `${partnerApi.team2}`/`${partnerApi.team3}`; Meldungen an mehrere Teams
-  als Mehrfachinstanz über die Tabelle `T1_Teamempfaenger` (E-010).
+  synchron per `http-connector` an `${partnerApi.team2}`/`${partnerApi.team3}`; je Team eine
+  eigene Serviceaufgabe (E-010).
 - **MySQL-Isolationsstufe:** die Engine verlangt `READ_COMMITTED` (in `application.properties` gesetzt).
 - **Prozessmodelle deployen:** je Team eine Klasse wie `Team1ProzessDeployment`
   (beobachtet `CamundaEngineStartupEvent`).

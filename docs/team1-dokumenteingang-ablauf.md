@@ -110,9 +110,8 @@ sequenceDiagram
     Note over EN: abschlussgrund am benannten Zwischenereignis<br/>DMN T1_AbschlussgrundKundentext liefert den Kundentext
     EN->>TM: POST team2/benachrichtigungen (Kunden informieren)
     EN-)BR: Sendeaufgabe: team1_DokumentenzuordnungGemeldet
-    loop je Team aus DMN T1_Teamempfaenger
-        EN->>TM: POST teamX/meldungen (DOKUMENTENZUORDNUNG_GEMELDET)
-    end
+    EN->>TM: POST team2/meldungen (DOKUMENTENZUORDNUNG_GEMELDET)
+    EN->>TM: POST team3/meldungen (DOKUMENTENZUORDNUNG_GEMELDET)
     Note over EN: Eingang beendet (z. B. Nachweis abgelegt)
     BR-)RT: team1_DokumentenzuordnungGemeldet
     RT->>RT: DMN T1_Nachrichtenrouting, Ereignis DOKUMENTENZUORDNUNG_GEMELDET bauen

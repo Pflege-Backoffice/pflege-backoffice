@@ -5,7 +5,8 @@
     <bpmn:participant id="P_Team2" name="Team 2: Benachrichtigung"/>
     <bpmn:participant id="P_Teams" name="Team 2 / Team 3 (Abschlussnachricht)"/>
     <bpmn:messageFlow id="MF_Abschlussmitteilung" name="Mitteilung an Kunden: Abschluss" sourceRef="Info" targetRef="P_Team2"/>
-    <bpmn:messageFlow id="MF_VorgangGeschlossen" name="VorgangGeschlossen" sourceRef="Abschlussinfo" targetRef="P_Teams"/>
+    <bpmn:messageFlow id="MF_VorgangGeschlossen" name="VorgangGeschlossen" sourceRef="AbschlussinfoTeam2" targetRef="P_Teams"/>
+    <bpmn:messageFlow id="MF_VorgangGeschlossen_T3" name="VorgangGeschlossen" sourceRef="AbschlussinfoTeam3" targetRef="P_Teams"/>
   </bpmn:collaboration>
   <bpmn:process id="T1_VorgangSchliessen" name="Team 1 - Teilprozess: Vorgang schliessen" isExecutable="true" camunda:historyTimeToLive="180">
     <bpmn:laneSet id="LaneSet_Schliessen">
@@ -17,7 +18,8 @@
         <bpmn:flowNodeRef>GwUebergabe</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Uebergabe</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>GwMerge</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Abschlussinfo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>AbschlussinfoTeam2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>AbschlussinfoTeam3</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
@@ -104,8 +106,8 @@
         <bpmn:targetRef>DS_Akte</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
-    <bpmn:sendTask id="Abschlussinfo" name="Abschluss­information an alle Teams senden (REST)" camunda:asyncBefore="true">
-      <bpmn:documentation>Gemeinsames Ereignis "Vorgang geschlossen" synchron per REST an die Teams aus T1_Teamempfaenger (Mehrfachinstanz, ein Aufruf je Team): Endzustand, Abschlussgrund, Ergebnis und Prozessbezug (bezugVorgangId = Vorgang von Team 2/3).</bpmn:documentation>
+    <bpmn:serviceTask id="AbschlussinfoTeam2" name="Abschlussinformation an Team 2 senden" camunda:asyncBefore="true">
+      <bpmn:documentation>Aufruf an Team 2 (synchron per REST). Gemeinsames Ereignis "Vorgang geschlossen": Endzustand, Abschlussgrund, Ergebnis und Prozessbezug (bezugVorgangId = Vorgang von Team 2/3).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -122,7 +124,7 @@
         </camunda:inputOutput>
         <camunda:connector>
           <camunda:inputOutput>
-            <camunda:inputParameter name="url">${teamUrl}/meldungen</camunda:inputParameter>
+            <camunda:inputParameter name="url">${partnerApi.team2}/meldungen</camunda:inputParameter>
             <camunda:inputParameter name="method">POST</camunda:inputParameter>
             <camunda:inputParameter name="request-config">
               <camunda:map>
@@ -141,8 +143,46 @@
         </camunda:connector>
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
       </bpmn:extensionElements>
-      <bpmn:multiInstanceLoopCharacteristics isSequential="true" camunda:collection="${partnerApi.empfaenger(&#39;VORGANG_GESCHLOSSEN&#39;)}" camunda:elementVariable="teamUrl" />
-    </bpmn:sendTask>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="AbschlussinfoTeam3" name="Abschlussinformation an Team 3 senden" camunda:asyncBefore="true">
+      <bpmn:documentation>Aufruf an Team 3 (synchron per REST). Gemeinsames Ereignis "Vorgang geschlossen": Endzustand, Abschlussgrund, Ergebnis und Prozessbezug (bezugVorgangId = Vorgang von Team 2/3).</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="nachricht">
+            <camunda:map>
+              <camunda:entry key="ereignistyp">VORGANG_GESCHLOSSEN</camunda:entry>
+              <camunda:entry key="vorgangId">${vorgangId}</camunda:entry>
+              <camunda:entry key="pflegehaushaltId">${pflegehaushaltId}</camunda:entry>
+              <camunda:entry key="bezugVorgangId">${execution.getVariable('bezugVorgangId')}</camunda:entry>
+              <camunda:entry key="endzustand">${endzustand}</camunda:entry>
+              <camunda:entry key="abschlussgrund">${execution.getVariable('abschlussgrund')}</camunda:entry>
+              <camunda:entry key="ergebnisText">${execution.getVariable('tatsaechlichesErgebnis')}</camunda:entry>
+            </camunda:map>
+          </camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${partnerApi.team3}/meldungen</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="request-config">
+              <camunda:map>
+                <camunda:entry key="throw-http-error">TRUE</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="F_Abschlussinfo_2_3" sourceRef="AbschlussinfoTeam2" targetRef="AbschlussinfoTeam3" />
     <bpmn:endEvent id="End" name="Vorgang geschlossen"/>
     <bpmn:sequenceFlow id="Flow_1_Start_Doku" sourceRef="Start" targetRef="Kundentext"/>
     <bpmn:sequenceFlow id="Flow_2b_Kundentext_Akte" sourceRef="Kundentext" targetRef="Akte"/>
@@ -191,8 +231,8 @@
     <bpmn:sequenceFlow id="Flow_4d_Uebergabe_GwMerge" sourceRef="Uebergabe" targetRef="GwMerge"/>
     <bpmn:exclusiveGateway id="GwMerge"/>
     <bpmn:sequenceFlow id="Flow_4e_GwMerge_Info" sourceRef="GwMerge" targetRef="Info"/>
-    <bpmn:sequenceFlow id="Flow_4f_Info_Abschlussinfo" sourceRef="Info" targetRef="Abschlussinfo"/>
-    <bpmn:sequenceFlow id="Flow_5_Abschlussinfo_End" sourceRef="Abschlussinfo" targetRef="End"/>
+    <bpmn:sequenceFlow id="Flow_4f_Info_Abschlussinfo" sourceRef="Info" targetRef="AbschlussinfoTeam2"/>
+    <bpmn:sequenceFlow id="Flow_5_Abschlussinfo_End" sourceRef="AbschlussinfoTeam3" targetRef="End"/>
     <bpmn:dataStoreReference id="DS_Akte" name="Vorgangsakte"/>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_T1_VorgangSchliessen">
@@ -236,9 +276,16 @@
       <bpmndi:BPMNShape id="S_Info" bpmnElement="Info" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
         <dc:Bounds x="990" y="230" width="100" height="80"/>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S_Abschlussinfo" bpmnElement="Abschlussinfo">
+      <bpmndi:BPMNShape id="S_Abschlussinfo_T2" bpmnElement="AbschlussinfoTeam2">
         <dc:Bounds x="1130" y="230" width="100" height="80"/>
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Abschlussinfo_T3" bpmnElement="AbschlussinfoTeam3">
+        <dc:Bounds x="1130" y="340" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_F_Abschlussinfo_2_3" bpmnElement="F_Abschlussinfo_2_3">
+        <di:waypoint x="1180" y="310" />
+        <di:waypoint x="1180" y="340" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="S_End" bpmnElement="End">
         <dc:Bounds x="1282" y="252" width="36" height="36"/>
         <bpmndi:BPMNLabel>
@@ -292,8 +339,10 @@
         <di:waypoint x="1130" y="270"/>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_Flow_5_Abschlussinfo_End" bpmnElement="Flow_5_Abschlussinfo_End">
-        <di:waypoint x="1230" y="270"/>
-        <di:waypoint x="1282" y="270"/>
+      <di:waypoint x="1230" y="380" />
+      <di:waypoint x="1245" y="380" />
+      <di:waypoint x="1245" y="270" />
+      <di:waypoint x="1282" y="270" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Abschlussmitteilung" bpmnElement="MF_Abschlussmitteilung">
         <di:waypoint x="1040" y="230"/>
@@ -303,11 +352,12 @@
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_VorgangGeschlossen" bpmnElement="MF_VorgangGeschlossen">
-        <di:waypoint x="1180" y="310"/>
-        <di:waypoint x="1180" y="600"/>
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="1185" y="343" width="91" height="14"/>
-        </bpmndi:BPMNLabel>
+        <di:waypoint x="1155" y="310" />
+        <di:waypoint x="1155" y="600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_VorgangGeschlossen_T3" bpmnElement="MF_VorgangGeschlossen_T3">
+        <di:waypoint x="1205" y="420" />
+        <di:waypoint x="1205" y="600" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_DOA_Akte_Schliessen" bpmnElement="DOA_Akte_Schliessen">
         <di:waypoint x="590" y="310"/>

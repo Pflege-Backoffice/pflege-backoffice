@@ -120,7 +120,7 @@ Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
     Dokumenteingang ohne neuen Vorgang endet (Nachweis abgelegt, Dublette, nicht zuordenbar, nicht lesbar).
   - `UNTERLAGEN_NICHT_VORHANDEN` – Kundenportal an Team 1: Der Kunde hat die angeforderten Unterlagen nicht.
 - Zu entscheiden: Format der Nutzdaten und Empfänger. **Betroffene Teams:** alle
-- Stand Team 1: `DOKUMENTENZUORDNUNG_GEMELDET` geht per REST an die Teams aus `T1_Teamempfaenger`
+- Stand Team 1: `DOKUMENTENZUORDNUNG_GEMELDET` geht per REST an Team 2 und Team 3
   (`POST …/meldungen`, Nutzdaten `ereignistyp`, `dokumentId`, `abschlussgrund`, `herkunft`, `pflegehaushaltId`,
   `bezugVorgangId`, `bestehenderVorgangId`; E-010); die Rücknahme einer Einreichung, früher als
   `EINREICHUNG_ZURUECKGENOMMEN` vorgeschlagen, ist ein Kommunikationsauftrag an Team 3

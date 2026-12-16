@@ -54,8 +54,6 @@ public final class Team1Konstanten {
 
     /** Routing-Tabelle fuer die Nachrichten aus den Sendeaufgaben (Team-1-intern, JMS). */
     public static final String DMN_NACHRICHTENROUTING = "T1_Nachrichtenrouting";
-    /** Welche Teams eine Meldung von Team 1 per REST bekommen (Bean partnerApi). */
-    public static final String DMN_TEAMEMPFAENGER = "T1_Teamempfaenger";
 
     // KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: Erkennung ueber Queue und Camel (E-T1-020)
     /** Zwischenereignis T1_DokumentdatenErkennen. */
