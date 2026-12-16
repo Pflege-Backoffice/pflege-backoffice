@@ -347,10 +347,18 @@ Nachrichten und später in REST stehen nur die lesbaren Kennungen.
 
 Jede Nachricht zwischen Teams hat denselben Rahmen (IP 6.5). Nur `nutzdaten` unterscheidet sich.
 
+> **Stand E-010/E-011:** Die Teams rufen sich synchron per REST auf; diese Aufrufe tragen keinen Rahmen, sondern
+> nur die Nutzdaten als flaches JSON (Team 1 → Team 2/3: Fachfelder aus dem Modell; Team 2/3 → Team 1:
+> `DokumentUebergabe` an `POST /api/v1/team1/dokumentuebergaben`). Der Rahmen bleibt innerhalb von
+> Team 1 (Queue `team1.eingang`, Akte, Klärungsstelle, Ereignisprotokoll): Aus einer Übergabe legt Team 1
+> den Rahmen selbst an, `absenderVorgangId` wird dabei zur `vorgangId`. Späte Antworten von Team 2/3 kommen
+> dagegen mit Rahmen in die Queue `team1.eingang`; die `korrelationsId` aus dem Auftrag verbindet sie mit dem
+> wartenden Prozess (E-011). Ob das zu IP 6.5 passt: OP-014.
+
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
 | `ereignisId` | ja | eindeutige ID, vom Sender erzeugt; damit werden Doppelte erkannt |
-| `ereignistyp` | ja | eines der 15 gemeinsamen Ereignisse (+ Vorschläge `VORGANGSSTAND_GEAENDERT`, `DOKUMENTENZUORDNUNG_GEMELDET`, `UNTERLAGEN_NICHT_VORHANDEN`, `EINREICHUNG_ZURUECKGENOMMEN`) |
+| `ereignistyp` | ja | eines der 15 gemeinsamen Ereignisse (+ Vorschläge `VORGANGSSTAND_GEAENDERT`, `DOKUMENTENZUORDNUNG_GEMELDET`, `UNTERLAGEN_NICHT_VORHANDEN`) |
 | `zeitpunkt` | ja | wann es passiert ist (UTC) |
 | `quelle` | ja | wer sendet: `team1-verwaltung`, `team2-material`, `team3-abwesenheit`, `backend-simulator` |
 | `pflegehaushaltId` | ja | worum es geht |
@@ -375,6 +383,9 @@ Jede Nachricht zwischen Teams hat denselben Rahmen (IP 6.5). Nur `nutzdaten` unt
 
 **Beispiel:** Team 3 übergibt Team 1 einen Liefernachweis zu einem Vorgang, den Team 1 schon kennt
 (z. B. weil Team 1 den Nachweis angefordert hat). Bei einer neuen Rechnung wäre `bezugVorgangId` leer.
+So legt Team 1 das Ereignis intern ab; per REST schickt Team 3 nur die `DokumentUebergabe`
+(`dokumentId`, `pflegehaushaltId`, `herkunft`, `dokumentart`, `bezeichnung`, `bezugVorgangId`,
+`absenderVorgangId` = `VG-T3-0042`, `dateiname`).
 
 ```json
 {
@@ -447,8 +458,9 @@ Der frühere `Umschlag` ist mit dem Hello-Prozess entfernt (E-009, OP-007).
 | 9.3 | Zusätzliches Ereignis `VORGANGSSTAND_GEAENDERT`? | Ja, sonst kann die Übersicht Team 2/3 nicht aktuell zeigen. | OP-008 |
 | 9.4 | Werte `Freigabeergebnis` (`FREIGEGEBEN`, `AENDERUNG`, `ABGELEHNT`, `NICHT_BERECHTIGT`, `KEINE_ENTSCHEIDUNG`) und `Antworttyp` (`BESTAETIGUNG`, `TEILRESULTAT`, `ABLEHNUNG`, `RUECKFRAGE`, `NACHFORDERUNG`, `KEINE_ANTWORT`, `UNBEKANNT`) | bitte bestätigen oder korrigieren | OP-009 |
 | 9.5 | Wer verschickt Benachrichtigungen an den Kunden (fehlende Unterlagen, Rückfrage, Erinnerung, Abschluss)? Team 1 liefert den Text und erfährt nur, ob der Kunde informiert wurde. Die Unterlagen nennen mal Team 2, mal Team 3. | klären (betrifft dieses Modell nicht direkt) | OP-010 |
-| 9.6 | Drei zusätzliche Ereignistypen, die die Prozesse von Team 1 brauchen: `DOKUMENTENZUORDNUNG_GEMELDET` (Team 1 an alle: was aus einem Dokument ohne neuen Vorgang wurde), `UNTERLAGEN_NICHT_VORHANDEN` (Kundenportal an Team 1), `EINREICHUNG_ZURUECKGENOMMEN` (Rücknahme an die Gegenstelle, wenn der Kunde nach dem Versand abbricht) | Ja, bitte Format und Empfänger bestätigen | OP-011 |
+| 9.6 | Zwei zusätzliche Ereignistypen, die die Prozesse von Team 1 brauchen: `DOKUMENTENZUORDNUNG_GEMELDET` (Team 1 an alle: was aus einem Dokument ohne neuen Vorgang wurde), `UNTERLAGEN_NICHT_VORHANDEN` (Kundenportal an Team 1). Die Rücknahme einer Einreichung ist kein eigenes Ereignis mehr, sondern ein Kommunikationsauftrag an Team 3 (`auftrag=ruecknahme`, E-010) | Ja, bitte Format und Empfänger bestätigen | OP-011 |
 | 9.7 | Bedeutung von `vorgangId` und `bezugVorgangId`: `vorgangId` = Vorgang des Senders, `bezugVorgangId` = Vorgang der Gegenseite; `vorgangId` darf nur bei Ereignissen zu noch nicht zugeordneten Dokumenten fehlen. Routing von `VORGANG_GESCHLOSSEN` am Präfix von `bezugVorgangId` statt über ein neues Feld `herkunft`. | Ja | OP-012 |
+| 9.8 | Rahmen zwischen den Teams: REST-Aufrufe ohne Ereignisrahmen (E-010) statt des Rahmens aus IP 6.5; späte Antworten (`ANTWORT_EINGEGANGEN`, `FREIGABE_ERTEILT_ODER_VERWEIGERT`) mit Rahmen und `korrelationsId` in die Queue `team1.eingang` (E-011) | bitte bestätigen | OP-014 |
 
 ## 10. Bewusst (noch) nicht enthalten
 

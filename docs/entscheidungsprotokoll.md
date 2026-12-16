@@ -24,6 +24,73 @@ alten ersetzt).
 
 ---
 
+### E-011: Späte Antworten von Team 2 und 3 kommen über die Queue `team1.eingang` (ändert E-010)
+
+- **Datum:** 2026-12-16
+- **Entscheidung:**
+  1. Aufträge an Team 2/3 bleiben synchrone REST-Aufrufe (E-010). Die HTTP-Antwort bestätigt aber nur den
+     Auftrag; die eigentliche Antwort kommt später:
+     - `T1_Einreichen`: nach `POST …/team3/kommunikationsauftraege` wartet das Modell an einem
+       ereignisbasierten Gateway auf `ANTWORT_EINGEGANGEN` (Nachricht `AntwortEingegangen`) oder auf den
+       Timer `${team1Vorgaben.antwortWartezeit}` (Standard `P30D`, Auffangnetz; danach `KEINE_ANTWORT` →
+       Klärung durch die Prüfstelle). Frist und Nachfassen bei der Gegenstelle bleiben bei Team 3.
+     - `T1_Kundenentscheidung`: nach `POST …/team2/kundenentscheidungen` wartet das Modell auf
+       `FREIGABE_ERTEILT_ODER_VERWEIGERT` (Nachricht `FreigabeEingegangen`) oder auf
+       `${team1Vorgaben.freigabeFrist}` (danach `KEINE_ENTSCHEIDUNG`). Weiterhin nicht aufgerufen (OP-013).
+  2. Team 2/3 legen die Antwort als Ereignis (Rahmen aus IP 6.5) direkt in die Queue `team1.eingang`, mit der
+     `korrelationsId` aus dem Auftrag. Camel (`EingangKorrelation`) korreliert über `korrelationsId` mit
+     `correlateWithResult`; passt kein wartender Prozess oder fehlt die `korrelationsId`, geht die Nachricht in
+     `team1.eingang.fehler`. Doppelt zugestellte Antworten (gleiche `ereignisId`) werden übersprungen.
+  3. Die Mocks bestätigen sofort und schicken die Antwort nach `pflege.team2.mock.freigabe-verzoegerung-s`
+     bzw. `pflege.team3.mock.antwort-verzoegerung-s` Sekunden (Standard 5) in die Queue; ein negativer Wert
+     heißt „antwortet nie“ (Timer-Weg testen).
+- **Begründung:** Eine Pflegekasse antwortet erst nach Tagen, auch die Kundenentscheidung dauert. Das passt in
+  keine HTTP-Antwort. Team 3 wartet selbst über eine Queue auf die Gegenstelle; die Antwort an Team 1 über die
+  Queue geht nicht verloren, wenn Team 1 gerade nicht läuft, und das Warten steht sichtbar im Modell.
+- **Betroffene Teams:** Team 2, Team 3 (schreiben in `team1.eingang`)
+- **Löst:** OP-014 (späte Antworten)
+
+---
+
+### E-010: Team 1 spricht mit Team 2 und 3 synchron per REST, nicht über JMS (ergänzt E-008, Antworten geändert durch E-011)
+
+- **Datum:** 2026-12-16
+- **Entscheidung:**
+  1. **Team 1 → Team 2/3:** Die Modelle rufen die REST-Schnittstellen von Team 2 und 3 direkt per
+     `http-connector` auf (Basisadressen `pflege.team2.api-basis-url`, `pflege.team3.api-basis-url`,
+     Bean `partnerApi`). Keine Queues `team1_<Nachricht>_team2/_team3` mehr.
+     - Mit Antwort: Kundenentscheidung (`POST …/team2/kundenentscheidungen`), Einreichung an die Gegenstelle
+       (`POST …/team3/kommunikationsauftraege`). **Geändert durch E-011:** Die Antwort kommt nicht in der
+       HTTP-Antwort, sondern später über die Queue `team1.eingang`.
+     - Ohne Antwort (Sendeaufgabe): Kunde informieren (`POST …/team2/benachrichtigungen`), Rücknahme
+       (`…/team3/kommunikationsauftraege`), Meldungen `DOKUMENTENZUORDNUNG_GEMELDET` und
+       `VORGANG_GESCHLOSSEN` (`POST …/meldungen`, Feld `ereignistyp`). `VORGANG_EROEFFNET` geht als eigener
+       Aufruf mit Ereignisrahmen an `POST …/vorgaenge/eroeffnet` (je eine Serviceaufgabe für Team 2 und 3, PR #11). Meldungen an mehrere Teams laufen als
+       Mehrfachinstanz über `${partnerApi.empfaenger('<EREIGNISTYP>')}`; die Teams stehen in der Tabelle
+       `T1_Teamempfaenger` (ein neues Team = eine neue Zeile).
+     - Rümpfe sind flache JSON-Objekte (die Fachnachricht aus dem Modell), kein Ereignisrahmen.
+  2. **Team 2/3 → Team 1:** `POST /api/v1/team1/dokumentuebergaben` mit einer `DokumentUebergabe` als
+     flachem Rumpf, ebenfalls ohne Ereignisrahmen (`herkunft` nennt den Absender). Team 1 legt das Ereignis
+     `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` selbst an (Ereignisprotokoll), gibt es synchron über Camel (`direct:`)
+     an die Korrelation und antwortet `200`, `400` (ungültig) oder `409` (Eingang läuft schon oder ist
+     abgeschlossen). Der Ereignisrahmen bleibt Team-1-intern (Queue `team1.eingang`, Akte, Klärungsstelle).
+     Der Simulations-Endpunkt `/api/v1/team1/simulation/ereignisse` ist entfernt.
+  3. **Mocks:** Bis Team 2 und 3 liefern, antworten `team2-material/…/mock/Team2Mock` und
+     `team3-abwesenheit/…/mock/Team3Mock` (Antworten über `pflege.team2.mock.freigabe` und
+     `pflege.team3.mock.antwort-typ` einstellbar). Die Teams ersetzen sie durch ihre echten Schnittstellen
+     unter denselben Pfaden oder ändern die Basisadressen.
+  4. Team-1-intern bleibt JMS: Sendeaufgaben → ActiveMQ-REST → `team1_<Nachricht>` → Camel
+     (`T1_Nachrichtenrouting`) für Akte/Klärungsstelle und den Start der Erstattung; `team1.eingang` für
+     Kundenportal und Posteingang; Erkennung über `team1.erkennungsauftrag`/`team1.erkennungsergebnis`.
+- **Begründung:** Abstimmung mit den anderen Teams: Die Kommunikation zwischen den Teams läuft synchron
+  über den HTTP-Connector, nicht über Queues. Das frühere Verständnis (Nachrichten über JMS) war ein
+  Missverständnis.
+- **Betroffene Teams:** alle
+- **Offene Folgen:** Pfade und Rümpfe der Team-2/3-Schnittstellen mit den Teams abstimmen (Mocks sind
+  Vorschlag von Team 1). `T1_Kundenentscheidung` ist synchron, wird aber weiterhin nicht aufgerufen (OP-013).
+
+---
+
 ### E-009: Hello-Prozess und `Umschlag` entfernt
 
 - **Datum:** 2026-12-14

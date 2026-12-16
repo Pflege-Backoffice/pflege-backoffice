@@ -3,6 +3,7 @@
  * Verantwortlich: @Johannes-01
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Tests fuer die Fachlichkeit aus den DPE-Modellen
+ * Geaendert: @Johannes-01 (KI-generiert, Claude Code) – Team 2/3 per REST, Tests fuer POST /dokumentuebergaben
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.app;
@@ -20,8 +21,8 @@ import de.thi.pflegebackoffice.team1.akte.model.Vorgang;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
-import org.apache.camel.ConsumerTemplate;
 import org.apache.camel.ProducerTemplate;
 import org.awaitility.core.ConditionTimeoutException;
 import org.cibseven.bpm.engine.HistoryService;
@@ -39,6 +40,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -47,6 +49,7 @@ import java.util.stream.Collectors;
 
 import static io.restassured.RestAssured.given;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -80,7 +83,7 @@ class Team1DokumenteingangTest {
     ProducerTemplate producer;
 
     @Inject
-    ConsumerTemplate consumer;
+    TeamAufrufe teams;
 
     @Test
     void nachweisWirdImHaushaltAbgelegt() {
@@ -103,13 +106,14 @@ class Team1DokumenteingangTest {
         assertEquals(Zuordnungsstatus.ZUGEORDNET, d.zuordnungsstatus);
         assertEquals(Dokumentart.NACHWEIS, d.dokumentart);
         assertEquals(haushalt, d.pflegehaushalt.pflegehaushaltId);
-        // Sendeaufgaben -> Queue -> Routing-Tabelle -> Queues der Empfaenger
-        String anTeam2 = nachrichtFuer("team1_KundeInformieren_team2", dokumentId);
-        assertTrue(anTeam2.contains("\"anlass\":\"EINGANG_ABGESCHLOSSEN\""), anTeam2);
-        assertTrue(anTeam2.contains("\"abschlussgrund\":\"NACHWEIS_ABGELEGT\""), anTeam2);
-        String zuordnung = nachrichtFuer("team1_DokumentenzuordnungGemeldet_team3", dokumentId);
-        assertTrue(zuordnung.contains("\"ereignistyp\":\"DOKUMENTENZUORDNUNG_GEMELDET\""), zuordnung);
-        assertTrue(zuordnung.contains("\"eingangErgebnis\":\"NACHWEIS_ABGELEGT\""), zuordnung);
+        // Sendeaufgaben -> REST-Aufrufe an Team 2 und 3 (Mocks)
+        Map<String, Object> anTeam2 = teams.team2("/benachrichtigungen", "dokumentId", dokumentId);
+        assertEquals("EINGANG_ABGESCHLOSSEN", anTeam2.get("anlass"), anTeam2.toString());
+        assertEquals("NACHWEIS_ABGELEGT", anTeam2.get("abschlussgrund"), anTeam2.toString());
+        Map<String, Object> zuordnung = teams.team3("/meldungen", "dokumentId", dokumentId,
+                "ereignistyp", "DOKUMENTENZUORDNUNG_GEMELDET");
+        assertEquals("DOKUMENTENZUORDNUNG_GEMELDET", zuordnung.get("ereignistyp"), zuordnung.toString());
+        assertEquals("NACHWEIS_ABGELEGT", zuordnung.get("abschlussgrund"), zuordnung.toString());
     }
 
     // KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: echter T1_RechnungErstattung statt Platzhalter
@@ -261,7 +265,7 @@ class Team1DokumenteingangTest {
         String haushalt = haushaltAnlegen("Hilde Hinweis");
         String vorgangId = vorgangAnlegen(haushalt, Vorgangszustand.IN_BEARBEITUNG, null, null);
         String dokumentId = "DK-" + zufall();
-        String eingang = uebergabeStarten(dokumentId, haushalt, vorgangId);
+        String eingang = uebergabeStarten(dokumentId, haushalt, vorgangId, "RECHNUNG");
         taskService.complete(warteAufErfassen(eingang).getId(), daten("RECHNUNG", true, 4200L, "Hilde Hinweis"));
 
         warteAufEnde(eingang, "EndAbschlussBestehend");
@@ -279,7 +283,7 @@ class Team1DokumenteingangTest {
         String vorgangId = vorgangAnlegen(haushalt, Vorgangszustand.ERFOLGLOS_ABGESCHLOSSEN, bezug,
                 "NACHWEIS_NICHT_BESCHAFFBAR");
         String dokumentId = "DK-" + zufall();
-        String eingang = uebergabeStarten(dokumentId, haushalt, bezug);
+        String eingang = uebergabeStarten(dokumentId, haushalt, bezug, "NACHWEIS");
         taskService.complete(warteAufErfassen(eingang).getId(), daten("NACHWEIS", true, 0L, "Gerda Geschlossen"));
 
         Task pruefen = warte("Aufgabe NwPruefen", () -> taskService.createTaskQuery()
@@ -342,28 +346,139 @@ class Team1DokumenteingangTest {
         assertEquals("ERFASSUNG", runtimeService.getVariable(eingang, "herkunft"));
     }
 
-    // ---------- Hilfen ----------
+    // ---------- POST /api/v1/team1/dokumentuebergaben (Team 2/3 -> Team 1, E-010) ----------
 
-    /** Liest die Nachricht zu einem Dokument aus einer Empfaenger-Queue (JMS-Selektor auf dokumentId). */
-    private String nachrichtFuer(String queue, String dokumentId) {
-        String body = consumer.receiveBody("activemq:queue:" + queue + "?selector=dokumentId='" + dokumentId + "'",
-                MAX_WARTEZEIT.toMillis(), String.class);
-        assertNotNull(body, "keine Nachricht fuer " + dokumentId + " in " + queue);
-        return body;
+    @Test
+    void uebergabeVonTeam3_startetEingangUndProtokolliertMitAbsenderVorgang() {
+        String haushalt = haushaltAnlegen("Tom Team3");
+        String dokumentId = "DK-" + zufall();
+        String absender = "VG-T3-" + zufall();
+        uebergeben("""
+                {"dokumentId":"%s","pflegehaushaltId":"%s","herkunft":"TEAM3","dokumentart":"NACHWEIS",
+                 "bezeichnung":"Liefernachweis","absenderVorgangId":"%s","dateiname":"nachweis.pdf"}
+                """.formatted(dokumentId, haushalt, absender))
+                .statusCode(200).body("dokumentId", equalTo(dokumentId));
+
+        // synchron verarbeitet: der Eingang laeuft schon, wenn die Antwort da ist
+        ProcessInstance eingang = runtimeService.createProcessInstanceQuery()
+                .processDefinitionKey("T1_Dokumenteingang").processInstanceBusinessKey(dokumentId).singleResult();
+        assertNotNull(eingang, "Eingang sofort gestartet");
+        assertEquals("TEAM3", runtimeService.getVariable(eingang.getId(), "herkunft"));
+        // ohne bezugVorgangId wird der Vorgang des Senders zum Bezugsvorgang
+        assertEquals(absender, runtimeService.getVariable(eingang.getId(), "bezugVorgangId"));
+
+        // Team 1 legt den Ereignisrahmen selbst an (Absender aus herkunft, vorgangId = absenderVorgangId)
+        Ereignisprotokoll p = QuarkusTransaction.requiringNew().call(() -> Ereignisprotokoll
+                .find("pflegehaushaltId = ?1 and ereignistyp = ?2", haushalt,
+                        Ereignistyp.RECHNUNG_ODER_NACHWEIS_UEBERGEBEN).singleResult());
+        assertEquals("team3-abwesenheit", p.quelle);
+        assertEquals(absender, p.vorgangId);
+        assertTrue(p.ereignisId.startsWith("ER-"), p.ereignisId);
+        assertTrue(p.nutzdatenJson.contains(dokumentId), p.nutzdatenJson);
     }
 
-    /** Rechnung oder Nachweis von Team 2 mit Bezugsvorgang, ueber die Queue wie im Betrieb. */
-    private String uebergabeStarten(String dokumentId, String haushalt, String bezugVorgangId) {
-        producer.sendBody("activemq:queue:team1.eingang", """
-                {"ereignisId":"ER-%s","ereignistyp":"RECHNUNG_ODER_NACHWEIS_UEBERGEBEN","zeitpunkt":"%s",
-                 "quelle":"team2","pflegehaushaltId":"%s","schemaVersion":"1.0",
-                 "nutzdaten":{"dokumentId":"%s","herkunft":"TEAM2","bezugVorgangId":"%s","dateiname":"beleg.pdf"}}
-                """.formatted(UUID.randomUUID(), Instant.now(), haushalt, dokumentId, bezugVorgangId));
+    @Test
+    void ungueltigeUebergaben_werdenMit400AbgewiesenUndStartenNichts() {
+        String dokumentId = "DK-" + zufall();
+        List<String> rumpfe = List.of(
+                // Pflichtfelder fehlen
+                "{\"pflegehaushaltId\":\"PH-0001\",\"herkunft\":\"TEAM2\",\"dokumentart\":\"RECHNUNG\"}",
+                "{\"dokumentId\":\"%s\",\"herkunft\":\"TEAM2\",\"dokumentart\":\"RECHNUNG\"}",
+                "{\"dokumentId\":\"%s\",\"pflegehaushaltId\":\" \",\"herkunft\":\"TEAM2\",\"dokumentart\":\"RECHNUNG\"}",
+                "{\"dokumentId\":\"%s\",\"pflegehaushaltId\":\"PH-0001\",\"dokumentart\":\"RECHNUNG\"}",
+                "{\"dokumentId\":\"%s\",\"pflegehaushaltId\":\"PH-0001\",\"herkunft\":\"TEAM2\"}",
+                // herkunft ist kein Team bzw. unbekannt
+                "{\"dokumentId\":\"%s\",\"pflegehaushaltId\":\"PH-0001\",\"herkunft\":\"UPLOAD\",\"dokumentart\":\"RECHNUNG\"}",
+                "{\"dokumentId\":\"%s\",\"pflegehaushaltId\":\"PH-0001\",\"herkunft\":\"TEAM9\",\"dokumentart\":\"RECHNUNG\"}",
+                // unbekannte Dokumentart, kaputtes JSON, leerer Rumpf
+                "{\"dokumentId\":\"%s\",\"pflegehaushaltId\":\"PH-0001\",\"herkunft\":\"TEAM2\",\"dokumentart\":\"BRIEF\"}",
+                "{\"dokumentId\":\"%s\",",
+                "");
+        for (String rumpf : rumpfe) {
+            uebergeben(rumpf.replace("%s", dokumentId)).statusCode(400);
+        }
+        assertEquals(0L, runtimeService.createProcessInstanceQuery()
+                .processInstanceBusinessKey(dokumentId).count(), "kein Eingang gestartet");
+    }
+
+    @Test
+    void doppelteUebergabe_wirdMit409Abgewiesen() {
+        String haushalt = haushaltAnlegen("Doris Doppelt");
+        String dokumentId = "DK-" + zufall();
+        uebergabeStarten(dokumentId, haushalt, "VG-T2-" + zufall(), "RECHNUNG");
+
+        // dieselbe Uebergabe noch einmal (z. B. Wiederholung nach Zeitueberschreitung beim Aufrufer)
+        uebergeben(uebergabeRumpf(dokumentId, haushalt, "RECHNUNG")).statusCode(409);
+        assertEquals(1L, runtimeService.createProcessInstanceQuery().processDefinitionKey("T1_Dokumenteingang")
+                .processInstanceBusinessKey(dokumentId).count(), "weiterhin genau ein Eingang");
+        assertEquals(1L, protokollEintraege(haushalt, Ereignistyp.RECHNUNG_ODER_NACHWEIS_UEBERGEBEN),
+                "abgewiesene Uebergabe nicht protokolliert");
+    }
+
+    @Test
+    void uebergabeNachAbgeschlossenemEingang_wirdMit409Abgewiesen() {
+        String haushalt = haushaltAnlegen("Anna Abgeschlossen");
+        String dokumentId = "DK-" + zufall();
+        String eingang = uebergabeStarten(dokumentId, haushalt, "", "NACHWEIS");
+        taskService.complete(warteAufErfassen(eingang).getId(), daten("NACHWEIS", true, 0L, "Anna Abgeschlossen"));
+        warte("Eingang beendet", () -> historyService.createHistoricProcessInstanceQuery()
+                .processInstanceId(eingang).finished().count() == 1 ? true : null);
+
+        uebergeben(uebergabeRumpf(dokumentId, haushalt, "NACHWEIS")).statusCode(409);
+    }
+
+    @Test
+    void uebergabeDerAngefordertenKopie_setztDenWartendenEingangFort() {
+        String haushalt = haushaltAnlegen("Kurt Kopie");
+        String dokumentId = "DK-" + zufall();
+        String eingang = uebergabeStarten(dokumentId, haushalt, "", "RECHNUNG");
+        Task erstesErfassen = warteAufErfassen(eingang);
+        taskService.complete(erstesErfassen.getId(), daten("RECHNUNG", false, 0L, "Kurt Kopie"));
+        warte("Anforderung wartet auf die Kopie", () -> {
+            ProcessInstance pi = runtimeService.createProcessInstanceQuery()
+                    .superProcessInstanceId(eingang).processDefinitionKey("T1_InformationAnfordern").singleResult();
+            return pi != null && runtimeService.createEventSubscriptionQuery().processInstanceId(pi.getId())
+                    .eventName("UnterlagenEingegangen").count() == 1 ? true : null;
+        });
+
+        // Team 2 uebergibt die lesbare Kopie mit derselben Dokumentnummer
+        uebergeben(uebergabeRumpf(dokumentId, haushalt, "RECHNUNG")).statusCode(200);
+
+        Task zweitesErfassen = warte("erneute Erkennung", () -> {
+            Task t = warteAufErfassen(eingang);
+            return t.getId().equals(erstesErfassen.getId()) ? null : t;
+        });
+        assertNotNull(zweitesErfassen);
+        assertEquals(1L, runtimeService.createProcessInstanceQuery().processDefinitionKey("T1_Dokumenteingang")
+                .processInstanceBusinessKey(dokumentId).count(), "kein zweiter Eingang");
+    }
+
+    // ---------- Hilfen ----------
+
+    /** Rechnung oder Nachweis von Team 2 mit Bezugsvorgang, per REST wie im Betrieb (synchron verarbeitet). */
+    private String uebergabeStarten(String dokumentId, String haushalt, String bezugVorgangId,
+                                    String dokumentart) {
+        uebergeben("""
+                {"dokumentId":"%s","pflegehaushaltId":"%s","herkunft":"TEAM2","dokumentart":"%s",
+                 "bezugVorgangId":"%s","dateiname":"beleg.pdf"}
+                """.formatted(dokumentId, haushalt, dokumentart, bezugVorgangId))
+                .statusCode(200);
         return warte("Eingang " + dokumentId, () -> {
             ProcessInstance pi = runtimeService.createProcessInstanceQuery()
                     .processDefinitionKey("T1_Dokumenteingang").processInstanceBusinessKey(dokumentId).singleResult();
             return pi == null ? null : pi.getId();
         });
+    }
+
+    private static String uebergabeRumpf(String dokumentId, String haushalt, String dokumentart) {
+        return """
+                {"dokumentId":"%s","pflegehaushaltId":"%s","herkunft":"TEAM2","dokumentart":"%s","dateiname":"beleg.pdf"}
+                """.formatted(dokumentId, haushalt, dokumentart);
+    }
+
+    private static ValidatableResponse uebergeben(String rumpf) {
+        return given().contentType(ContentType.JSON).body(rumpf)
+                .when().post("/api/v1/team1/dokumentuebergaben").then();
     }
 
     private static String vorgangAnlegen(String haushalt, Vorgangszustand zustand, String bezugVorgangId,

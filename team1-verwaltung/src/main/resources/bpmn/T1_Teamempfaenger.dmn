@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
+  Verantwortlich: @Johannes-01
+  Hauptautor: KI-generiert (Claude Code, Anthropic)
+  KI-GENERIERT START (Claude Code, Anthropic)
+-->
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="Definitions_T1_Teamempfaenger" name="Team 1 - Teamempfaenger" namespace="http://pflege-backoffice.example/team1">
+  <decision id="T1_Teamempfaenger" camunda:historyTimeToLive="180" name="Teams, die eine Meldung von Team 1 bekommen">
+    <description>Legt fest, welche Teams eine Meldung von Team 1 per REST bekommen (Mehrfachinstanz ueber partnerApi.empfaenger). Je Meldung und Team eine Zeile; ein neues Team braucht nur eine neue Zeile, keine Aenderung am Modell.</description>
+    <decisionTable id="DT_Teamempfaenger" hitPolicy="COLLECT">
+      <input id="In_Ereignistyp" label="Meldung (Ereignistyp)">
+        <inputExpression id="InExpr_Ereignistyp" typeRef="string"><text>ereignistyp</text></inputExpression>
+      </input>
+      <output id="Out_Team" label="Team" name="team" typeRef="string" />
+      <rule id="R_Zuordnung_Team2">
+        <description>Das abgebende Team erfaehrt, was aus seinem Dokument geworden ist</description>
+        <inputEntry id="R_Zuordnung_Team2_I"><text>"DOKUMENTENZUORDNUNG_GEMELDET"</text></inputEntry>
+        <outputEntry id="R_Zuordnung_Team2_O"><text>"TEAM2"</text></outputEntry>
+      </rule>
+      <rule id="R_Zuordnung_Team3">
+        <inputEntry id="R_Zuordnung_Team3_I"><text>"DOKUMENTENZUORDNUNG_GEMELDET"</text></inputEntry>
+        <outputEntry id="R_Zuordnung_Team3_O"><text>"TEAM3"</text></outputEntry>
+      </rule>
+      <rule id="R_Geschlossen_Team2">
+        <description>Abschlussinformation</description>
+        <inputEntry id="R_Geschlossen_Team2_I"><text>"VORGANG_GESCHLOSSEN"</text></inputEntry>
+        <outputEntry id="R_Geschlossen_Team2_O"><text>"TEAM2"</text></outputEntry>
+      </rule>
+      <rule id="R_Geschlossen_Team3">
+        <inputEntry id="R_Geschlossen_Team3_I"><text>"VORGANG_GESCHLOSSEN"</text></inputEntry>
+        <outputEntry id="R_Geschlossen_Team3_O"><text>"TEAM3"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_T1_Teamempfaenger">
+      <dmndi:DMNShape id="DMNShape_T1_Teamempfaenger" dmnElementRef="T1_Teamempfaenger">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
+<!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

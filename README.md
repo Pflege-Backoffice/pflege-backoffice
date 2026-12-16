@@ -191,8 +191,8 @@ pflege-backoffice/
 │   │                       controller/ (REST), service/, model/ (Entities, Enums), dto/,
 │   │                       camel/ (Routen), config/
 │   └── camel/              Gemeinsames: Verteiler der Sendeaufgaben, Broker-Adresse
-├── team2-material/         Team 2 (noch leer)
-├── team3-abwesenheit/      Team 3 (noch leer)
+├── team2-material/         Team 2 (bisher nur Mock der Schnittstelle für Team 1, mock/)
+├── team3-abwesenheit/      Team 3 (bisher nur Mock der Schnittstelle für Team 1, mock/)
 ├── app/                    Die EINE Quarkus-Anwendung: application.properties, E2E-Tests
 ├── docs/                   Architektur, API-Konventionen, Entscheidungen, offene Punkte
 ├── beispieldaten/          Synthetische Beispieldateien
@@ -205,8 +205,9 @@ Merge-Konflikte klein. Neue Abhängigkeiten trägt ein Team in **seine** `pom.xm
 `shared/`, `app/` und die Eltern-`pom.xml` ändert nur der Integrationskreis.
 
 **BPMN-Modelle bearbeiten:** mit dem [Camunda Modeler](https://camunda.com/download/modeler/)
-(Typ „Camunda 7“). Service-Tasks rufen REST-Endpunkte per HTTP-Connector auf, Sendeaufgaben legen
-ihre Nachricht über die REST-Schnittstelle von ActiveMQ in eine Queue, statt Java-Delegates;
+(Typ „Camunda 7“). Service-Tasks rufen REST-Endpunkte per HTTP-Connector auf, auch die von Team 2
+und 3 (synchron, E-010); Team-1-interne Sendeaufgaben legen ihre Nachricht über die REST-Schnittstelle
+von ActiveMQ in eine Queue. Keine Java-Delegates;
 Methodenaufrufe in Ausdrücken sind erlaubt (siehe E-008, Beispiel `team1-verwaltung/src/main/resources/bpmn/`).
 
 ## Entwicklungsumgebung einrichten
@@ -352,5 +353,6 @@ Einfaches Modell (GitHub Flow):
 - [docs/api-konventionen.md](docs/api-konventionen.md) – **Vorschlag** für REST, Ereignis, Fehlerformat, JMS
 - [docs/entscheidungsprotokoll.md](docs/entscheidungsprotokoll.md) – getroffene Entscheidungen + Vorlage
 - [docs/offene-punkte.md](docs/offene-punkte.md) – offene Entscheidungen (u. a. Esper-Lizenz)
+- [docs/testanleitung-team-rest.md](docs/testanleitung-team-rest.md) – Testfälle Schritt für Schritt: REST zwischen Team 1 und Team 2/3
 - [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) – Lizenzen aller Abhängigkeiten
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

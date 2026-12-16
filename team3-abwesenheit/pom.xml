@@ -24,6 +24,20 @@
             <groupId>de.thi.pflegebackoffice</groupId>
             <artifactId>shared</artifactId>
         </dependency>
+        <!-- MOCK der Schnittstelle fuer Team 1 (REST) -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-rest-jackson</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-smallrye-openapi</artifactId>
+        </dependency>
+        <!-- MOCK: spaete Antwort in die Queue team1.eingang (wie spaeter die echte Antwort) -->
+        <dependency>
+            <groupId>org.apache.camel.quarkus</groupId>
+            <artifactId>camel-quarkus-activemq</artifactId>
+        </dependency>
         <!-- Weitere Abhaengigkeiten nach Bedarf, z. B. wie in team1-verwaltung/pom.xml:
              cibseven-bpm-quarkus-engine, camel-quarkus-activemq, quarkus-hibernate-orm-panache -->
     </dependencies>

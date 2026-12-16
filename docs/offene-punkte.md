@@ -108,22 +108,23 @@ Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
   informiert wurde.
 - Zu entscheiden: Wer verschickt die Nachricht? Die Unterlagen widersprechen sich – mal Team 2
   (Kundenkontakt, Freigaben), mal Team 3 (Kontakt nach außen).
-- Stand Team 1: Die Sendeaufgaben „Kunden informieren/erinnern“ legen die Nachricht in
-  `team1_KundeInformieren`; die Routing-Tabelle `T1_Nachrichtenrouting` schickt sie an
-  `team1_KundeInformieren_team2`. Ändert sich der Empfänger, ändert sich nur die Tabelle.
+- Stand Team 1: Die Sendeaufgaben „Kunden informieren/erinnern“ rufen synchron
+  `POST ${partnerApi.team2}/benachrichtigungen` auf (E-010, heute Mock); die Antwort sagt, ob der
+  Kunde informiert wurde. Ändert sich der Empfänger, ändert sich nur die URL in diesen Sendeaufgaben.
 - **Betroffene Teams:** Team 2, Team 3
 
 ## OP-011: Zusätzliche Ereignistypen für die Prozesse von Team 1
 
-- Projektannahme von Team 1, nicht in IP 6.4. Die Team-1-Prozesse brauchen drei weitere Ereignisse:
+- Projektannahme von Team 1, nicht in IP 6.4. Die Team-1-Prozesse brauchen zwei weitere Ereignisse:
   - `DOKUMENTENZUORDNUNG_GEMELDET` – Team 1 an alle: was aus einem Dokument geworden ist, wenn der
     Dokumenteingang ohne neuen Vorgang endet (Nachweis abgelegt, Dublette, nicht zuordenbar, nicht lesbar).
   - `UNTERLAGEN_NICHT_VORHANDEN` – Kundenportal an Team 1: Der Kunde hat die angeforderten Unterlagen nicht.
-  - `EINREICHUNG_ZURUECKGENOMMEN` – Rücknahme an die Gegenstelle, wenn der Kunde nach dem Versand abbricht.
 - Zu entscheiden: Format der Nutzdaten und Empfänger. **Betroffene Teams:** alle
-- Stand Team 1: `DOKUMENTENZUORDNUNG_GEMELDET` geht über die Routing-Tabelle `T1_Nachrichtenrouting`
-  an die Queues `team1_DokumentenzuordnungGemeldet_team2` und `…_team3` (Nutzdaten `dokumentId`, `herkunft`, `eingangErgebnis`, `zuordnungsstatus`, `abschlussgrund`,
-  `bezugVorgangId`, `vorgangId`, `uebergebenAn`); `UNTERLAGEN_NICHT_VORHANDEN` nimmt Team 1 auf der Queue
+- Stand Team 1: `DOKUMENTENZUORDNUNG_GEMELDET` geht per REST an die Teams aus `T1_Teamempfaenger`
+  (`POST …/meldungen`, Nutzdaten `ereignistyp`, `dokumentId`, `abschlussgrund`, `herkunft`, `pflegehaushaltId`,
+  `bezugVorgangId`, `bestehenderVorgangId`; E-010); die Rücknahme einer Einreichung, früher als
+  `EINREICHUNG_ZURUECKGENOMMEN` vorgeschlagen, ist ein Kommunikationsauftrag an Team 3
+  (`POST …/kommunikationsauftraege`, `auftrag=ruecknahme`) und braucht keinen eigenen Ereignistyp; `UNTERLAGEN_NICHT_VORHANDEN` nimmt Team 1 auf der Queue
   `team1.eingang` an (Nutzdaten `dokumentId` oder `bezugVorgangId`, dazu `grund`); das Kundenportal
   schickt es über `POST /api/v1/team1/unterlagen-nicht-vorhanden`, der Endpunkt legt es in dieselbe Queue.
 
@@ -157,13 +158,14 @@ Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
   - **Kundenfreigabe:** gilt immer als erteilt. `T1_EinreichungFreigeben` hält `FREIGEGEBEN` per REST
     fest; die Anforderung an Team 2 (`T1_Kundenentscheidung`, Ereignis 4/5) wird nicht aufgerufen.
     Ablehnung und Änderungswunsch sind im Modell, werden aber nicht erreicht.
-  - **Grundsatz Kommunikation:** Team 1 spricht mit anderen Teams nur über Nachrichten. Sobald eine
-    Nachricht in der Queue liegt, ist sie für Team 1 erledigt. Das gilt für die Einreichung und für
-    die Rücknahme an Team 3 (Kommunikationsauftrag, `auftrag` = `einreichung` | `ruecknahme`).
+  - **Grundsatz Kommunikation (geändert durch E-010):** Team 1 ruft Team 2 und 3 synchron per REST auf.
+    Team 3 bestätigt die Einreichung (Kommunikationsauftrag, `auftrag` = `einreichung`) nur; die Antwort der
+    Gegenstelle kommt später über `team1.eingang` (E-011). Die Rücknahme (`auftrag` = `ruecknahme`) ist mit
+    dem Aufruf erledigt.
   - **`NACHRICHT_VERSANDT` (IP 6.4, Nr. 6) und `FRIST_ABGELAUFEN` (Nr. 8)** nimmt Team 1 nicht mehr an.
-    Team 1 protokolliert den Versand selbst; auf die Antwort wartet es ohne eigenen Timer. Schickt
-    Team 3 diese Ereignisse, landen sie in `team1.eingang.fehler`.
-  - **Antwort:** Team 1 wartet nur auf `ANTWORT_EINGEGANGEN`. Frist und Nachfassen bei der Gegenstelle
+    Team 1 protokolliert den Versand selbst.
+  - **Antwort:** `ANTWORT_EINGEGANGEN` (`antwortTyp`, `text`, `nachfassAnzahl`) über `team1.eingang`,
+    korreliert über `korrelationsId` (E-011). Frist und Nachfassen bei der Gegenstelle
     sind Sache von Team 3 (Kommunikationsauftrag mit `antwortFrist` und `maxNachfassen`). Ein erneutes
     Nachfassen nach der Klärung durch die Prüfstelle gibt es nicht mehr.
   - Entfernte Teilprozesse: `T1_GegenstelleKontaktieren`, `T1_AufAntwortWarten`;
@@ -183,4 +185,22 @@ Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
   Team 1? Wann wird die Kundenfreigabe über Team 2 wieder eingebaut?
 - Danach Eintrag im `entscheidungsprotokoll.md`.
 - **Betroffene Teams:** Team 2, Team 3
+
+## OP-014: Späte Antworten und Ereignisrahmen zwischen den Teams
+
+- **Späte Antworten: entschieden (E-011).** Der REST-Aufruf bestätigt nur den Auftrag; Team 2/3 legen die
+  Antwort später mit der `korrelationsId` in `team1.eingang`, Camel korreliert sie mit dem Modell, das an einem
+  ereignisbasierten Gateway (Nachricht oder Timer) wartet. Noch mit Team 2/3 abzustimmen: dass sie in
+  `team1.eingang` schreiben, und die Nutzdaten (`antwortTyp`, `text`, `nachfassAnzahl` bzw. `freigabe`,
+  `kommentar`).
+- **Ereignisrahmen:** Laut `geschaeftsmodell.md`, Abschnitt 7, hat jede Nachricht zwischen den Teams den
+  Rahmen aus IP 6.5. Seit E-010 tragen die REST-Aufrufe zwischen den Teams keinen Rahmen mehr
+  (`POST /api/v1/team1/dokumentuebergaben` nimmt eine `DokumentUebergabe`). Team 1 legt den Rahmen für
+  das Ereignisprotokoll selbst an. Dabei entfällt die Dublettenerkennung über die `ereignisId` des Senders:
+  Ruft Team 2/3 dieselbe Übergabe zweimal auf, antwortet Team 1 beim zweiten Mal `409`, weil der Eingang
+  für die `dokumentId` schon läuft.
+- Zu entscheiden: Ist der Verzicht auf den Rahmen bei den REST-Aufrufen mit IP 6.5 vereinbar? (Die
+  Antworten über die Queue tragen den Rahmen.) Danach Eintrag im
+  `entscheidungsprotokoll.md`.
+- **Betroffene Teams:** alle
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

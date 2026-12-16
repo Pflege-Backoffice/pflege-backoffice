@@ -3,15 +3,15 @@
   <bpmn:collaboration id="Collab_T1_Kundenentscheidung">
     <bpmn:participant id="P_Team2" name="Team 2: Kundenkommunikation" />
     <bpmn:participant id="P_Kundenentscheidung" name="Kundenentscheidung einholen" processRef="T1_Kundenentscheidung" />
-    <bpmn:messageFlow id="MF_Anforderung" name="Kundenentscheidung angefordert" sourceRef="Anfordern" targetRef="P_Team2" />
-    <bpmn:messageFlow id="MF_Entscheidung" name="Freigabe erteilt oder verweigert" sourceRef="P_Team2" targetRef="MsgFreigabe" />
+    <bpmn:messageFlow id="MF_Anforderung" name="Kundenentscheidung angefordert (REST)" sourceRef="Anfordern" targetRef="P_Team2" />
+    <bpmn:messageFlow id="MF_Entscheidung" name="Freigabe erteilt oder verweigert (Queue team1.eingang)" sourceRef="P_Team2" targetRef="MsgFreigabe" />
   </bpmn:collaboration>
   <bpmn:message id="Msg_FreigabeEingegangen" name="FreigabeEingegangen" />
   <bpmn:process id="T1_Kundenentscheidung" name="Team 1 - Teilprozess: Kundenentscheidung einholen (ueber Team 2)" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Teamauftrag 1, Schritt 8 mit Team 2 (Abschnitt 7): Team 1 fordert die Entscheidung an, Team 2 holt sie beim Kunden ein, prueft die Berechtigung und meldet FREIGABE_ERTEILT_ODER_VERWEIGERT zurueck (Korrelation ueber vorgangId). Ohne Antwort innerhalb freigabeFrist (Standard 7 Tage) gilt KEINE_ENTSCHEIDUNG. Ergebnis: freigabe, kommentar.</bpmn:documentation>
+    <bpmn:documentation>Teamauftrag 1, Schritt 8 mit Team 2 (Abschnitt 7): Team 1 fordert die Entscheidung synchron per REST bei Team 2 an (E-010), Team 2 holt sie beim Kunden ein, prueft die Berechtigung und meldet spaeter FREIGABE_ERTEILT_ODER_VERWEIGERT in die Queue team1.eingang; Camel korreliert sie ueber korrelationsId mit diesem Prozess (OP-014). Ohne Antwort innerhalb freigabeFrist (Standard 7 Tage) gilt KEINE_ENTSCHEIDUNG. Ergebnis: freigabe, kommentar.</bpmn:documentation>
     <bpmn:startEvent id="Start" name="Entscheidung erforderlich" />
     <bpmn:sendTask id="Anfordern" name="Kundenentscheidung anfordern" camunda:asyncBefore="true">
-      <bpmn:documentation>Fordert bei Team 2 die Freigabe an (Integrationspaket 7.1). Team 2 zeigt dem Kunden Inhalt, Empfaenger, Anlagen und erwartete Folge (Teamauftrag 1, Schritt 7) und prueft, ob die freigebende Person berechtigt ist (Teamauftrag 6.1).</bpmn:documentation>
+      <bpmn:documentation>Fordert bei Team 2 per REST die Freigabe an (Integrationspaket 7.1, E-010); Team 2 bestaetigt nur den Auftrag, die Entscheidung kommt spaeter ueber die Queue. Team 2 zeigt dem Kunden Inhalt, Empfaenger, Anlagen und erwartete Folge (Teamauftrag 1, Schritt 7) und prueft, ob die freigebende Person berechtigt ist (Teamauftrag 6.1).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -29,7 +29,7 @@
         </camunda:inputOutput>
         <camunda:connector>
           <camunda:inputOutput>
-            <camunda:inputParameter name="url">${team1Broker.url}/team1_KundenentscheidungAnfordern?type=queue</camunda:inputParameter>
+            <camunda:inputParameter name="url">${partnerApi.team2}/kundenentscheidungen</camunda:inputParameter>
             <camunda:inputParameter name="method">POST</camunda:inputParameter>
             <camunda:inputParameter name="request-config">
               <camunda:map>
@@ -39,7 +39,7 @@
             <camunda:inputParameter name="headers">
               <camunda:map>
                 <camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry>
-                <camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
               </camunda:map>
             </camunda:inputParameter>
             <camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter>

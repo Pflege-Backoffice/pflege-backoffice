@@ -47,7 +47,7 @@
         </camunda:inputOutput>
         <camunda:connector>
           <camunda:inputOutput>
-            <camunda:inputParameter name="url">${team1Broker.url}/team1_KundeInformieren?type=queue</camunda:inputParameter>
+            <camunda:inputParameter name="url">${partnerApi.team2}/benachrichtigungen</camunda:inputParameter>
             <camunda:inputParameter name="method">POST</camunda:inputParameter>
             <camunda:inputParameter name="request-config">
               <camunda:map>
@@ -57,7 +57,7 @@
             <camunda:inputParameter name="headers">
               <camunda:map>
                 <camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry>
-                <camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
               </camunda:map>
             </camunda:inputParameter>
             <camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter>
@@ -104,12 +104,13 @@
         <bpmn:targetRef>DS_Akte</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
-    <bpmn:sendTask id="Abschlussinfo" name="Abschluss­information an alle Teams senden (JMS)" camunda:asyncBefore="true">
-      <bpmn:documentation>Gemeinsames Ereignis "Vorgang geschlossen" an Team 2 und 3: Endzustand, Abschlussgrund, Ergebnis und Prozessbezug (bezugVorgangId = Vorgang von Team 2/3).</bpmn:documentation>
+    <bpmn:sendTask id="Abschlussinfo" name="Abschluss­information an alle Teams senden (REST)" camunda:asyncBefore="true">
+      <bpmn:documentation>Gemeinsames Ereignis "Vorgang geschlossen" synchron per REST an die Teams aus T1_Teamempfaenger (Mehrfachinstanz, ein Aufruf je Team): Endzustand, Abschlussgrund, Ergebnis und Prozessbezug (bezugVorgangId = Vorgang von Team 2/3).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
             <camunda:map>
+              <camunda:entry key="ereignistyp">VORGANG_GESCHLOSSEN</camunda:entry>
               <camunda:entry key="vorgangId">${vorgangId}</camunda:entry>
               <camunda:entry key="pflegehaushaltId">${pflegehaushaltId}</camunda:entry>
               <camunda:entry key="bezugVorgangId">${execution.getVariable('bezugVorgangId')}</camunda:entry>
@@ -121,7 +122,7 @@
         </camunda:inputOutput>
         <camunda:connector>
           <camunda:inputOutput>
-            <camunda:inputParameter name="url">${team1Broker.url}/team1_VorgangGeschlossen?type=queue</camunda:inputParameter>
+            <camunda:inputParameter name="url">${teamUrl}/meldungen</camunda:inputParameter>
             <camunda:inputParameter name="method">POST</camunda:inputParameter>
             <camunda:inputParameter name="request-config">
               <camunda:map>
@@ -131,7 +132,7 @@
             <camunda:inputParameter name="headers">
               <camunda:map>
                 <camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry>
-                <camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
               </camunda:map>
             </camunda:inputParameter>
             <camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter>
@@ -140,6 +141,7 @@
         </camunda:connector>
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
       </bpmn:extensionElements>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true" camunda:collection="${partnerApi.empfaenger(&#39;VORGANG_GESCHLOSSEN&#39;)}" camunda:elementVariable="teamUrl" />
     </bpmn:sendTask>
     <bpmn:endEvent id="End" name="Vorgang geschlossen"/>
     <bpmn:sequenceFlow id="Flow_1_Start_Doku" sourceRef="Start" targetRef="Kundentext"/>

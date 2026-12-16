@@ -1,0 +1,44 @@
+meta {
+  name: Dokument von Team 2 uebergeben
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/dokumentuebergaben
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "dokumentId": "DK-0101",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "herkunft": "TEAM2",
+    "dokumentart": "RECHNUNG",
+    "bezeichnung": "Rechnung Pflegehilfsmittel",
+    "absenderVorgangId": "VG-T2-0007",
+    "dateiname": "DK-0101.pdf"
+  }
+}
+
+tests {
+  test("200 mit dokumentId", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().dokumentId).to.equal("DK-0101");
+  });
+}
+
+docs {
+  # Dokument von Team 2 uebergeben
+
+  Team 2 übergibt eine Rechnung synchron per REST (E-010). Team 1 startet `T1_Dokumenteingang` mit
+  Business Key `dokumentId`. Ein zweiter Aufruf mit derselben `dokumentId` gibt `409`, solange der Eingang
+  läuft oder nachdem er beendet ist; nur eine angeforderte Kopie setzt einen wartenden Eingang fort.
+  Bei jedem Lauf eine neue `dokumentId` wählen.
+}

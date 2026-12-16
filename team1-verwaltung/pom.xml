@@ -57,6 +57,11 @@
             <groupId>org.apache.camel.quarkus</groupId>
             <artifactId>camel-quarkus-bean</artifactId>
         </dependency>
+        <!-- REST-Eingang von Team 2/3: synchron ueber Camel an die Korrelation -->
+        <dependency>
+            <groupId>org.apache.camel.quarkus</groupId>
+            <artifactId>camel-quarkus-direct</artifactId>
+        </dependency>
         <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->
         <!-- KI-GENERIERT START (Claude Code, Anthropic) – Verantwortlich: @Jackson085 -->
         <!-- Dokumenterkennung: Circuit Breaker vor dem KI-Dienst, @Retry fuer Ollama, PDF als Bild an das VLM -->

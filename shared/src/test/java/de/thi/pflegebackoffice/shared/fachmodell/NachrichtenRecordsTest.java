@@ -26,8 +26,8 @@ class NachrichtenRecordsTest {
                 // korrelationsId gesetzt: leere XML-Elemente werden beim Einlesen zu "" statt null
                 // vorgangId = Vorgang des Senders (Team 3), bezugVorgangId = Vorgang bei Team 1
                 "team3-abwesenheit", "PH-0001", "VG-T3-0042", Kennungen.neueKorrelationsId(),
-                new DokumentUebergabe("DK-0001", Herkunft.TEAM3, Dokumentart.NACHWEIS,
-                        "Liefernachweis", "VG-T1-0001", "liefernachweis.pdf"));
+                new DokumentUebergabe("DK-0001", "PH-0001", Herkunft.TEAM3, Dokumentart.NACHWEIS,
+                        "Liefernachweis", "VG-T1-0001", "VG-T3-0042", "liefernachweis.pdf"));
 
         String json = NachrichtenFormate.JSON_MAPPER.writeValueAsString(original);
         assertTrue(json.contains("\"herkunft\":\"TEAM3\""), json);

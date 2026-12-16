@@ -48,8 +48,8 @@
       </bpmn:timerEventDefinition>
     </bpmn:intermediateCatchEvent>
     <bpmn:exclusiveGateway id="GwManuell" name="" />
-    <bpmn:userTask id="Erfassen" name="Dokumentdaten erfassen" camunda:candidateGroups="backoffice">
-      <bpmn:documentation>Rolle: Pflege-Backoffice (Prueferin). Anlass: Dokument eingegangen, mit KI-Vorschlag oder ohne (erkennungHinweis nennt den Grund). Eingaben: Dokument und Hinweis der Erkennung mit Unsicherheit (schreibgeschuetzt). Ergebnis: bestaetigte oder korrigierte Dokumentdaten; lesbar = nein, wenn das Dokument auch fuer einen Menschen nicht verwertbar ist (dann fordert der Dokumenteingang eine neue Kopie an). Keine erfundenen Werte uebernehmen. Ob Nachweise fehlen, entscheidet spaeter T1_Nachweisbedarf. Keine eigene Frist: bleibt die Aufgabe liegen, greift die Eingangsfrist von T1_Dokumenteingang (Handbuch 5.4).</bpmn:documentation>
+    <bpmn:userTask id="Erfassen" name="Dokumentdaten erfassen" camunda:asyncAfter="true" camunda:candidateGroups="backoffice">
+      <bpmn:documentation>Rolle: Pflege-Backoffice (Prueferin). Anlass: Dokument eingegangen, mit KI-Vorschlag oder ohne (erkennungHinweis nennt den Grund). Eingaben: Dokument und Hinweis der Erkennung mit Unsicherheit (schreibgeschuetzt). Ergebnis: bestaetigte oder korrigierte Dokumentdaten; lesbar = nein, wenn das Dokument auch fuer einen Menschen nicht verwertbar ist (dann fordert der Dokumenteingang eine neue Kopie an). Keine erfundenen Werte uebernehmen. Ob Nachweise fehlen, entscheidet spaeter T1_Nachweisbedarf. Frist: team1Vorgaben.erfassungFrist (Projektannahme), danach einmalige Eskalation an die Pruefstelle, die Aufgabe bleibt offen.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="erkennungHinweis" label="Hinweis der automatischen Erkennung" type="string">

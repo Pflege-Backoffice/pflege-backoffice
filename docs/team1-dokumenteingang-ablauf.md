@@ -14,17 +14,18 @@ Beteiligte:
 | Name im Diagramm | Was es ist |
 |---|---|
 | Kundenportal | Oberfläche des Kunden (Upload, Meldung „Unterlagen nicht vorhanden“) bzw. Posteingang im Backoffice |
-| Backend-System | anderes System oder Team 2/3, schickt direkt in die Queue |
+| Backend-System | anderes System, schickt direkt in die Queue |
+| Team-Eingang REST | `eingang/controller/DokumentUebergabeController` für Team 2/3: `POST /api/v1/team1/dokumentuebergaben` mit einer `DokumentUebergabe`, legt daraus das Ereignis an und gibt es synchron über Camel (`direct:`) an die Korrelation (E-010) |
 | Eingang REST | `eingang/controller/DokumentController` für Oberflächen: `POST /api/v1/team1/dokumente` und `/unterlagen-nicht-vorhanden`; legt das Ereignis in die Queue |
 | Camel | `eingang/camel/EingangRouten` / `eingang/service/EingangKorrelation`, Queue `team1.eingang` |
 | Engine | CIB seven mit `T1_Dokumenteingang` und seinen Teilprozessen |
 | Team-1-API | `akte/controller/AkteController` (`AkteService`), `anforderung/controller/AnforderungController` (`AnforderungService`) und `prozess/controller/AufgabenController`, `/api/v1/team1/...`, von Serviceaufgaben per `http-connector` aufgerufen (Fall 1) |
-| Broker | ActiveMQ: Sendeaufgaben legen ihre Nachricht per REST (`/api/message`) in `team1_<Nachricht>` (Fall 2) |
+| Broker | ActiveMQ: Team-1-interne Sendeaufgaben legen ihre Nachricht per REST (`/api/message`) in `team1_<Nachricht>` (Fall 2) |
 | Routing | `camel/AusgangRouten`: Routing-Tabelle `T1_Nachrichtenrouting` → Queues `team1_<Nachricht>_<Empfänger>` |
 | Akte | MySQL: Dokument, Vorgang, Anforderung, Ereignisprotokoll |
 | Erkennung | KI-Dienst hinter Queue und Camel (`ErkennungRouten`, `KiErkennung` mit Ollama; E-T1-020) |
 | Sachbearbeitung | Benutzeraufgaben in der Tasklist |
-| Teams | Queues `…_team2`, `…_team3` (Team 2 benachrichtigt auch den Kunden) |
+| Teams | REST-Schnittstellen von Team 2/3, synchron per `http-connector` aus den Modellen (heute Mocks; Team 2 benachrichtigt auch den Kunden; E-010) |
 | Klärungsstelle | XML-Dateien in `pflege.team1.klaerungsstelle.verzeichnis` |
 
 ## 1. Regelfall: Dokument geht ein, wird erkannt, zugeordnet und abgelegt
@@ -35,6 +36,7 @@ sequenceDiagram
     participant KP as Kundenportal
     participant BS as Backend-System
     participant RS as Eingang REST
+    participant TR as Team-Eingang REST
     participant CM as Camel
     participant EN as Engine
     participant API as Team-1-API
@@ -49,8 +51,12 @@ sequenceDiagram
         KP->>RS: POST /dokumente (Ereignis DOKUMENT_EINGEGANGEN)
         RS-)CM: team1.eingang
         RS-->>KP: 202 (ereignisId, dokumentId)
-    else anderes System oder Team 2/3
-        BS-)CM: team1.eingang (DOKUMENT_EINGEGANGEN oder RECHNUNG_ODER_NACHWEIS_UEBERGEBEN)
+    else anderes System
+        BS-)CM: team1.eingang (DOKUMENT_EINGEGANGEN)
+    else Team 2/3 (synchron)
+        TM->>TR: POST /dokumentuebergaben (DokumentUebergabe)
+        TR->>CM: direct:team1.ereignis
+        Note over TR: Antwort 200 erst nach der Korrelation (400/409 bei Fehler)
     end
     CM->>AK: Dublette? (Ereignisprotokoll)
     CM->>EN: Startnachricht, correlateWithResult
@@ -102,12 +108,14 @@ sequenceDiagram
     end
 
     Note over EN: abschlussgrund am benannten Zwischenereignis<br/>DMN T1_AbschlussgrundKundentext liefert den Kundentext
-    EN-)BR: Sendeaufgabe: team1_KundeInformieren
+    EN->>TM: POST team2/benachrichtigungen (Kunden informieren)
     EN-)BR: Sendeaufgabe: team1_DokumentenzuordnungGemeldet
+    loop je Team aus DMN T1_Teamempfaenger
+        EN->>TM: POST teamX/meldungen (DOKUMENTENZUORDNUNG_GEMELDET)
+    end
     Note over EN: Eingang beendet (z. B. Nachweis abgelegt)
-    BR-)RT: beide Queues
+    BR-)RT: team1_DokumentenzuordnungGemeldet
     RT->>RT: DMN T1_Nachrichtenrouting, Ereignis DOKUMENTENZUORDNUNG_GEMELDET bauen
-    RT-)TM: team1_KundeInformieren_team2, …Zuordnung…_team2/_team3
     RT->>AK: …_akte: Ergebnis und Ereignisprotokoll
     opt eingangErgebnis = UEBERGEBEN (inhaltsbasiertes Routing)
         RT->>RT: Ereignis als XML-Datei an die Klärungsstelle
@@ -118,7 +126,7 @@ Nicht gezeigt, aber modelliert:
 
 - **Klärungsstelle:** Dokumentart unklar, nicht zuordenbar oder nicht lesbar beenden den Eingang mit einer Übergabe an die Klärungsstelle. Danach folgen Kundentext, Kunden informieren und Meldung wie oben; die Klärungsstelle bekommt das Ereignis als XML-Datei.
 - **Posteingang als Datei:** Ein Scan als XML-Datei im Posteingangsordner wird von Camel in JSON gewandelt und in `team1.eingang` gelegt (wie ein Upload).
-- **Eingangsfrist:** Läuft sie ab, ruft der Ereignis-Teilprozess `PUT /akte/dokumente/{id}/uebergabe` auf und sendet danach wie oben an Team 2 und die Meldung.
+- **Eingangsfrist:** Läuft sie ab, ruft der Ereignis-Teilprozess `PUT /akte/dokumente/{id}/uebergabe` auf und informiert danach wie oben Team 2, die Akte und Team 2/3.
 - **Fristen in den Benutzeraufgaben:** Laufen sie ab, eskaliert die Engine per `POST /aufgaben/eskalation`.
 - **Erkennung nicht verfügbar:** Ist der Dienst aus, gestört oder der Circuit Breaker offen, antwortet Camel sofort mit `NICHT_VERFUEGBAR`; antwortet niemand, greift die Zeitüberschreitung. Beides führt direkt zur manuellen Erfassung.
 
@@ -135,12 +143,12 @@ sequenceDiagram
     participant EN as Engine
     participant API as Team-1-API
     participant AK as Akte
-    participant BR as Broker
+    participant TM as Teams
 
     Note over EN: T1_InformationAnfordern (aus dem Eingang)
     EN->>API: POST /akte/anforderungen
     API->>AK: Anforderung anlegen, Vorgang WARTET_AUF_KUNDE,<br/>Ereignis UNTERLAGEN_FEHLEN
-    EN-)BR: Sendeaufgabe: team1_KundeInformieren (anlass ANFORDERUNG) → Team 2
+    EN->>TM: POST team2/benachrichtigungen (anlass ANFORDERUNG)
     Note over EN: Empfangsaufgabe wartet; Erinnerung parallel (nicht unterbrechend, alle nachweisFrist)
 
     alt neue Kopie (gleiche Dokumentnummer)
@@ -161,12 +169,12 @@ sequenceDiagram
         EN->>API: PUT /akte/anforderungen/{id}/nicht-beschaffbar
         Note over EN: Eingang übergibt an die Klärungsstelle
     else endgültige Frist abgelaufen (nachweisFrist × (maxInfoErinnerungen + 1))
-        Note over EN: vorher je Frist: Sendeaufgabe team1_KundeInformieren (anlass ERINNERUNG), Warten läuft weiter
+        Note over EN: vorher je Frist: POST team2/benachrichtigungen (anlass ERINNERUNG), Warten läuft weiter
         EN->>API: PUT /akte/anforderungen/{id}/nicht-beschaffbar
     end
 ```
 
 Die Anforderung wartet während ihrer ganzen Laufzeit (Empfangsaufgabe, Erinnerung als nicht unterbrechendes Randereignis; Review A4, E-T1-019), deshalb geht eine nachgereichte Unterlage nicht verloren. Wartet für den Vorgang keine Anforderung, antwortet „fortsetzen“ mit `fortgesetzt = false`; der Eingang setzt dann einen Hinweis im Vorgang, damit die Sachbearbeitung davon erfährt. Ein Nachweis, dessen Vorgang schon wegen des fehlenden Nachweises geschlossen wurde, geht nach dem Ablegen an die Aufgabe „Nachweis zu geschlossenem Vorgang prüfen“ (Sachbearbeitung).
 
-Nachrichten aus den Sendeaufgaben, die Camel nicht weiterleiten kann, landen in `team1.ausgang.fehler`. Fehlerhafte Nachrichten auf `team1.eingang` legt Camel unverändert in `team1.eingang.fehler` ab, zum Beispiel ein Dokument, dessen Eingang schon abgeschlossen ist. Weil die REST-Endpunkte nur annehmen (202), sieht die Oberfläche solche Fehler nicht direkt; sie verfolgt den Stand über die `dokumentId`.
+Nachrichten aus den Sendeaufgaben, die Camel nicht weiterleiten kann, landen in `team1.ausgang.fehler`. Fehlerhafte Nachrichten auf `team1.eingang` legt Camel unverändert in `team1.eingang.fehler` ab, zum Beispiel ein Dokument, dessen Eingang schon abgeschlossen ist. Weil die REST-Endpunkte der Oberflächen nur annehmen (202), sieht die Oberfläche solche Fehler nicht direkt; sie verfolgt den Stand über die `dokumentId`. Team 2/3 rufen `POST /dokumentuebergaben` synchron auf und bekommen Fehler direkt als Antwort (400/409).
 <!-- KI-GENERIERT ENDE (Claude Code, Anthropic) -->

@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
+ * Geaendert: @Johannes-01 (KI-generiert, Claude Code) – Team 2/3 per REST; spaete Antworten ueber korrelationsId
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.eingang.service;
@@ -26,14 +27,15 @@ import java.util.Map;
 import static de.thi.pflegebackoffice.team1.Texte.text;
 
 /**
- * Ordnet eine Nachricht aus der Queue team1.eingang dem passenden Prozess zu. Genau ein Prozess muss
- * passen, sonst geht die Nachricht in die Fehler-Queue.
+ * Ordnet eine Nachricht dem passenden Prozess zu: aus der Queue team1.eingang (Kundenportal, Posteingang)
+ * oder synchron aus {@code POST /api/v1/team1/dokumentuebergaben} (Team 2/3). Genau ein Prozess muss passen, sonst
+ * geht die Nachricht in die Fehler-Queue bzw. der Aufruf scheitert.
  * - DOKUMENT_EINGEGANGEN (Kunde, Posteingang) und RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) starten
  *   T1_Dokumenteingang; wartet der Eingang derselben Dokumentnummer auf eine neue Kopie, setzt das
  *   Dokument stattdessen diese Anforderung fort.
  * - UNTERLAGEN_NICHT_VORHANDEN geht an die wartende Anforderung (ueber dokumentId oder bezugVorgangId).
- * - FREIGABE_ERTEILT_ODER_VERWEIGERT (Team 2) und ANTWORT_EINGEGANGEN (Team 3) gehen an den wartenden
- *   Erstattungsvorgang (ueber vorgangId).
+ * - ANTWORT_EINGEGANGEN (Team 3) und FREIGABE_ERTEILT_ODER_VERWEIGERT (Team 2) sind die spaeten Antworten auf
+ *   einen REST-Auftrag von Team 1; sie gehen an den Prozess, der mit derselben korrelationsId wartet.
  * Jedes Ereignis kommt ins Ereignisprotokoll; ein schon bekanntes wird uebersprungen.
  */
 @ApplicationScoped
@@ -60,11 +62,11 @@ public class EingangKorrelation {
             case DOKUMENT_EINGEGANGEN -> dokumentEingegangen(e);
             case RECHNUNG_ODER_NACHWEIS_UEBERGEBEN -> dokumentUebergeben(e);
             case UNTERLAGEN_NICHT_VORHANDEN -> unterlagenNichtVorhanden(e);
-            case FREIGABE_ERTEILT_ODER_VERWEIGERT -> anVorgang(e, Team1Konstanten.NACHRICHT_FREIGABE_EINGEGANGEN,
-                    Map.of("freigabe", pflicht(e, "freigabe"), "kommentar", textOderLeer(e, "kommentar")));
-            case ANTWORT_EINGEGANGEN -> anVorgang(e, Team1Konstanten.NACHRICHT_ANTWORT_EINGEGANGEN,
-                    Map.of("antwortTyp", pflicht(e, "antwortTyp"), "rueckfrageText", textOderLeer(e, "text"),
+            case ANTWORT_EINGEGANGEN -> antwortAnAuftrag(e, Team1Konstanten.NACHRICHT_ANTWORT_EINGEGANGEN,
+                    Map.of("antwortTyp", textOder(e, "antwortTyp", "UNBEKANNT"), "rueckfrageText", textOder(e, "text", ""),
                             "nachfassAnzahl", zahl(e, "nachfassAnzahl")));
+            case FREIGABE_ERTEILT_ODER_VERWEIGERT -> antwortAnAuftrag(e, Team1Konstanten.NACHRICHT_FREIGABE_EINGEGANGEN,
+                    Map.of("freigabe", pflicht(e, "freigabe"), "kommentar", textOder(e, "kommentar", "")));
             default -> throw new IllegalArgumentException(e.ereignistyp() + " ist keine Nachricht an Team 1");
         }
         if (e.pflegehaushaltId() != null && !e.pflegehaushaltId().isBlank()) {
@@ -109,17 +111,6 @@ public class EingangKorrelation {
         nachricht.correlateWithResult();
     }
 
-    // Antwort von Team 2/3 an den Erstattungsvorgang, der darauf wartet
-    private void anVorgang(Ereignis<?> e, String nachricht, Map<String, Object> variablen) {
-        if (e.vorgangId() == null || e.vorgangId().isBlank()) {
-            throw new IllegalArgumentException("vorgangId fehlt in " + e.ereignistyp());
-        }
-        runtimeService.createMessageCorrelation(nachricht)
-                .processInstanceVariableEquals("vorgangId", e.vorgangId())
-                .setVariables(variablen)
-                .correlateWithResult();
-    }
-
     /**
      * "Wartende Anforderung fortsetzen": Nachricht UnterlagenEingegangen an die Anforderung des Vorgangs.
      * Die Anforderung wartet waehrend ihrer ganzen Laufzeit (Empfangsaufgabe, Erinnerung parallel),
@@ -134,19 +125,34 @@ public class EingangKorrelation {
                 .correlateAllWithResult().isEmpty();
     }
 
+    /** Spaete Antwort von Team 2/3 an den Prozess, der mit derselben korrelationsId wartet. */
+    private void antwortAnAuftrag(Ereignis<?> e, String nachricht, Map<String, Object> variablen) {
+        if (e.korrelationsId() == null || e.korrelationsId().isBlank()) {
+            throw new IllegalArgumentException("korrelationsId fehlt in " + e.ereignistyp());
+        }
+        runtimeService.createMessageCorrelation(nachricht)
+                .processInstanceVariableEquals("korrelationsId", e.korrelationsId())
+                .setVariables(variablen)
+                .correlateWithResult();
+    }
+
+    private static String textOder(Ereignis<?> e, String feld, String sonst) {
+        String wert = text(e, feld);
+        return wert == null ? sonst : wert;
+    }
+
+    private static Long zahl(Ereignis<?> e, String feld) {
+        String wert = text(e, feld);
+        try {
+            return wert == null ? 0L : Long.valueOf(wert);
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Nutzdatenfeld " + feld + " ist keine Zahl: " + wert, ex);
+        }
+    }
+
     private static String quellTeam(Ereignis<?> e) {
         String quelle = e.quelle() == null ? "" : e.quelle();
         return quelle.startsWith("team3") ? Herkunft.TEAM3.name() : Herkunft.TEAM2.name();
-    }
-
-    private static String textOderLeer(Ereignis<?> e, String feld) {
-        String wert = text(e, feld);
-        return wert == null ? "" : wert;
-    }
-
-    private static Integer zahl(Ereignis<?> e, String feld) {
-        String wert = text(e, feld);
-        return wert == null ? 0 : Integer.valueOf(wert);
     }
 
     private static String pflicht(Ereignis<?> e, String feld) {

@@ -268,7 +268,7 @@
         </bpmn:sequenceFlow>
         <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_nichtVersandt" name="nein" sourceRef="ES_KundeBrichtAb_GwVersandt" targetRef="ES_KundeBrichtAb_GwMerge" />
         <bpmn:sendTask id="ES_KundeBrichtAb_Ruecknahme" name="Ruecknahme an Team 3 uebermitteln" camunda:asyncBefore="true">
-          <bpmn:documentation>Die Einreichung liegt der Gegenstelle bereits vor: Team 3 wird mit der Ruecknahme beauftragt (auftrag = ruecknahme, Korrelation ueber vorgangId). Mit dem Auftrag ist die Ruecknahme fuer Team 1 erledigt.</bpmn:documentation>
+          <bpmn:documentation>Die Einreichung liegt der Gegenstelle bereits vor: Team 3 wird synchron per REST mit der Ruecknahme beauftragt (auftrag = ruecknahme, Bezug ueber vorgangId). Mit dem Auftrag ist die Ruecknahme fuer Team 1 erledigt.</bpmn:documentation>
           <bpmn:extensionElements>
             <camunda:inputOutput>
               <camunda:inputParameter name="nachricht">
@@ -288,7 +288,7 @@
             </camunda:inputOutput>
             <camunda:connector>
               <camunda:inputOutput>
-                <camunda:inputParameter name="url">${team1Broker.url}/team1_Kommunikationsauftrag?type=queue</camunda:inputParameter>
+                <camunda:inputParameter name="url">${partnerApi.team3}/kommunikationsauftraege</camunda:inputParameter>
                 <camunda:inputParameter name="method">POST</camunda:inputParameter>
                 <camunda:inputParameter name="request-config">
                   <camunda:map>
@@ -298,7 +298,7 @@
                 <camunda:inputParameter name="headers">
                   <camunda:map>
                     <camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry>
-                    <camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry>
+                    <camunda:entry key="Accept">application/json</camunda:entry>
                   </camunda:map>
                 </camunda:inputParameter>
                 <camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter>

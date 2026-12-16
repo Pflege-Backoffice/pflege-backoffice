@@ -1,0 +1,39 @@
+meta {
+  name: Uebergabe mit falscher Herkunft
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/dokumentuebergaben
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "dokumentId": "DK-0102",
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "herkunft": "UPLOAD",
+    "dokumentart": "RECHNUNG"
+  }
+}
+
+tests {
+  test("400 falsche-herkunft", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().type).to.contain("falsche-herkunft");
+  });
+}
+
+docs {
+  # Uebergabe mit falscher Herkunft
+
+  Über `/dokumentuebergaben` übergeben nur Team 2 und Team 3 (`herkunft` = `TEAM2` oder `TEAM3`).
+  Erwartet: 400, kein Eingang.
+}

@@ -28,6 +28,7 @@ public class Team1ProzessDeployment {
             .addClasspathResource("bpmn/T1_DokumentZuordnen.bpmn")
             .addClasspathResource("bpmn/T1_InformationAnfordern.bpmn")
             .addClasspathResource("bpmn/T1_Nachrichtenrouting.dmn")
+            .addClasspathResource("bpmn/T1_Teamempfaenger.dmn")
             .addClasspathResource("bpmn/T1_AbschlussgrundKundentext.dmn")
             // KI-GENERIERT ENDE (Claude Code, Anthropic)
             // KI-GENERIERT START (Claude Code, Anthropic) – @Jackson085: Vorgangsmodelle aus dem DPE-Repo (noch simuliert).
