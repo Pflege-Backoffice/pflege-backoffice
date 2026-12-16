@@ -8,7 +8,7 @@
   </bpmn:collaboration>
   <bpmn:message id="Msg_FreigabeEingegangen" name="FreigabeEingegangen" />
   <bpmn:process id="T1_Kundenentscheidung" name="Team 1 - Teilprozess: Kundenentscheidung einholen (ueber Team 2)" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Teamauftrag 1, Schritt 8 mit Team 2 (Abschnitt 7): Team 1 fordert die Entscheidung an, Team 2 holt sie beim Kunden ein, prueft die Berechtigung und meldet FREIGABE_ERTEILT_ODER_VERWEIGERT zurueck (Korrelation ueber vorgangId). Ohne Antwort innerhalb freigabeFrist gilt KEINE_ENTSCHEIDUNG. Ergebnis: freigabe, kommentar.</bpmn:documentation>
+    <bpmn:documentation>Teamauftrag 1, Schritt 8 mit Team 2 (Abschnitt 7): Team 1 fordert die Entscheidung an, Team 2 holt sie beim Kunden ein, prueft die Berechtigung und meldet FREIGABE_ERTEILT_ODER_VERWEIGERT zurueck (Korrelation ueber vorgangId). Ohne Antwort innerhalb freigabeFrist (Standard 7 Tage) gilt KEINE_ENTSCHEIDUNG. Ergebnis: freigabe, kommentar.</bpmn:documentation>
     <bpmn:startEvent id="Start" name="Entscheidung erforderlich" />
     <bpmn:sendTask id="Anfordern" name="Kundenentscheidung anfordern" camunda:asyncBefore="true">
       <bpmn:documentation>Fordert bei Team 2 die Freigabe an (Integrationspaket 7.1). Team 2 zeigt dem Kunden Inhalt, Empfaenger, Anlagen und erwartete Folge (Teamauftrag 1, Schritt 7) und prueft, ob die freigebende Person berechtigt ist (Teamauftrag 6.1).</bpmn:documentation>
@@ -53,7 +53,7 @@
     <bpmn:intermediateCatchEvent id="MsgFreigabe" name="Entscheidung eingegangen">
       <bpmn:messageEventDefinition id="MsgFreigabe_med" messageRef="Msg_FreigabeEingegangen" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:intermediateCatchEvent id="TimerFrist" name="Freigabefrist abgelaufen">
+    <bpmn:intermediateCatchEvent id="TimerFrist" name="7 Tage ohne Entscheidung">
       <bpmn:timerEventDefinition id="TimerFrist_ted">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.freigabeFrist}</bpmn:timeDuration>
       </bpmn:timerEventDefinition>

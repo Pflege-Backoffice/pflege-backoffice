@@ -119,12 +119,11 @@
           </camunda:inputOutput>
           <camunda:connectorId>http-connector</camunda:connectorId>
         </camunda:connector>
-        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
         <camunda:executionListener expression="${execution.setVariable(&#39;bereitstellungAnzahl&#39;, 0)}" event="start" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="GwErkennen" />
-    <bpmn:callActivity id="DatenErkennen" name="Dokumentdaten erkennen und pruefen" calledElement="T1_DokumentdatenErkennen">
+    <bpmn:callActivity id="DatenErkennen" name="Dokumentdaten ermitteln" calledElement="T1_DokumentdatenErkennen">
       <bpmn:documentation>Teilprozess T1_DokumentdatenErkennen (Teamauftrag Schritt 2): KI-Erkennung mit Rueckfallweg (Teamauftrag 10), danach immer menschliche Pruefung. Rueckgabe: erfasste Dokumentdaten, erkennungStatus, erkennungHinweis, erkennungVersuche.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:in source="dokumentId" target="dokumentId" />
@@ -140,7 +139,6 @@
         <camunda:out source="erkennungStatus" target="erkennungStatus" />
         <camunda:out source="erkennungHinweis" target="erkennungHinweis" />
         <camunda:out source="erkennungVersuche" target="erkennungVersuche" />
-        <camunda:out source="erfassungEskaliert" target="erfassungEskaliert" />
       </bpmn:extensionElements>
     </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GwLesbar" name="Lesbar und verwertbar?" default="F_lesbar_limit">
@@ -587,7 +585,6 @@
               <camunda:entry key="erkennungStatus">${execution.getVariable('erkennungStatus')}</camunda:entry>
               <camunda:entry key="erkennungHinweis">${execution.getVariable('erkennungHinweis')}</camunda:entry>
               <camunda:entry key="erkennungVersuche">${execution.getVariable('erkennungVersuche')}</camunda:entry>
-              <camunda:entry key="erfassungEskaliert">${execution.getVariable('erfassungEskaliert')}</camunda:entry>
             </camunda:map>
           </camunda:inputParameter>
         </camunda:inputOutput>
@@ -623,7 +620,6 @@
           <camunda:inputParameter name="anfrage">
             <camunda:map>
               <camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry>
-              
             </camunda:map>
           </camunda:inputParameter>
         </camunda:inputOutput>

@@ -54,7 +54,7 @@ die Engine wiederholt ihn (`failedJobRetryTimeCycle`) und legt danach einen Vorf
 | Wartende Anforderung fortsetzen (Sendeaufgabe mit Antwort `fortgesetzt`) | `POST …/eingang/vorgaenge/{vorgangId}/fortsetzen` |
 | Hinweis im Vorgang setzen | `PUT …/akte/vorgaenge/{vorgangId}/hinweis` |
 | Eingang an Klärungsstelle (Eingangsfrist) | `PUT …/akte/dokumente/{dokumentId}/uebergabe` |
-| An Prüfstelle eskalieren | `POST …/aufgaben/eskalation` |
+| An Prüfstelle eskalieren (Zuordnen) | `POST …/aufgaben/eskalation` |
 | Vorgang eröffnen (Erstattung) | `POST …/vorgaenge` |
 | Vorgang in der Akte schließen (Schließen) | `PUT …/vorgaenge/{vorgangId}/schliessen` |
 | Klärungsfall an Klärungsstelle übergeben (Schließen) | `PUT …/vorgaenge/{vorgangId}/klaerungsfall` |
@@ -80,7 +80,7 @@ von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
 | Kundenentscheidung anfordern (Kundenentscheidung) → Team 2 | `team1_KundenentscheidungAnfordern` |
 | Kommunikationsauftrag: Einreichung (Einreichen), Rücknahme (Erstattung) → Team 3, Frist und Nachfassen übernimmt Team 3; sobald die Nachricht raus ist, ist sie für Team 1 erledigt | `team1_Kommunikationsauftrag` |
 | Endereignis „Rechnung zur Erstattung übergeben“ | `team1_NeueRechnungZugeordnet` |
-| Erkennung beauftragen (Erkennen) | `team1.erkennungsauftrag` (Fall 3, Antwort über `team1.erkennungsergebnis`, siehe unten) |
+| Indexierung des Dokuments beauftragen (Erkennen) | `team1.erkennungsauftrag` (Fall 3, Antwort über `team1.erkennungsergebnis`, siehe unten) |
 
 Camel (`team1/camel/AusgangRouten`) liest diese Queues, fragt die Routing-Tabelle
 `T1_Nachrichtenrouting` nach den Empfängern und schreibt in je eine Queue
@@ -155,7 +155,7 @@ Posteingang: Das Backoffice legt einen Scan als XML-Datei (Ereignis `DOKUMENT_EI
 
 Fachprozess und Integration sind getrennt (Folie 07, Fall 3; KI Option 1):
 
-1. Sendeaufgabe „Erkennung beauftragen“ legt `{"dokumentId": …}` selbst in die Queue `team1.erkennungsauftrag`
+1. Sendeaufgabe „Indexierung des Dokuments beauftragen“ legt `{"dokumentId": …}` selbst in die Queue `team1.erkennungsauftrag`
    (Folie 09, S. 19–21): `http-connector` an die REST-Schnittstelle von ActiveMQ, Zugang `pflege.team1.broker.*`
 2. Route `team1-erkennung-auftrag`: Auftrag → KI-Dienst `KiErkennung` → Queue `team1.erkennungsergebnis`.
    Der KI-Dienst liest `<dokumentId>.pdf` aus `pflege.team1.erkennung.dokumente` (Testdaten: `beispieldaten/dokumente/`),
@@ -167,7 +167,7 @@ Fachprozess und Integration sind getrennt (Folie 07, Fall 3; KI Option 1):
    nur geloggt und verworfen (keine Fehler-Queue), der Prozess läuft in die Zeitüberschreitung. Unlesbares Dokument → `NICHT_MASCHINENLESBAR`.
    `pflege.team1.erkennung.aktiv=false` → immer sofort `NICHT_VERFUEGBAR`.
 3. Route `team1-erkennung-ergebnis`: Ergebnis → Nachricht `ErkennungAbgeschlossen` über `dokumentId` an das
-   Zwischenereignis „Erkennungsergebnis erhalten“ (`correlateWithResult`). Wartet der Prozess noch nicht, wiederholt
+   Zwischenereignis „Indexdaten erhalten“ (`correlateWithResult`; Alternative am ereignisbasierten Gateway: Timer 15 Minuten). Wartet der Prozess noch nicht, wiederholt
    Camel bis zu 10-mal im Abstand von 1 s, danach wird es geloggt und verworfen.
    Ungültige Ergebnisse werden ohne Wiederholung verworfen. Bewusst keine Fehler-Queue (abweichend von
    `docs/api-konventionen.md` §5).
@@ -178,7 +178,7 @@ Ergebnis von Hand schicken (z. B. ActiveMQ-Konsole http://localhost:8161/admin, 
 {"dokumentId": "DK-0001", "erkennungStatus": "NICHT_VERFUEGBAR"}
 ```
 
-Antwortet niemand, greift im Modell der Timer `erkennungTimeout` (PT5M).
+Antwortet niemand, greift im Modell der Timer `erkennungTimeout` (PT15M).
 
 Ollama unter Windows, Anwendung in WSL: Ollama lauscht nur auf `127.0.0.1`. Unter Windows `OLLAMA_HOST=0.0.0.0`
 setzen (Ollama neu starten) und in `.env` `OLLAMA_URL=http://<Windows-IP>:11434`; läuft die Anwendung unter
