@@ -21,7 +21,7 @@
     <bpmn:messageFlow id="Flow_0gx255f" name="Antwort" sourceRef="P_Team3" targetRef="Phase_Einreichen" />
   </bpmn:collaboration>
   <bpmn:process id="T1_RechnungErstattung" name="Team 1 - Verwaltung und Erstattung (Rechnung/Nachweis bis zum Ergebnis)" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Technischer Hinweis: Endzustand und Abschlussgrund der Ausnahmewege werden als take-Listener am Fluss in das jeweilige Endereignis des Teilprozesses Vorgang bearbeiten gesetzt. Vorgangsuebersicht (Teamauftrag 2, Integrationspaket 7.1): Zustand, naechste Aktion und Frist setzt die Akte in den REST-Services der Teilprozesse; die gemeinsame Vorgangsuebersicht liest sie dort. Der Abschluss geht zusaetzlich per JMS an alle Teams (Vorgang schliessen). Prozessbeginn: Der Dokumenteingang (T1_Dokumenteingang) hat eine neue Rechnung erfasst, geprueft und zugeordnet (Nachricht NeueRechnungZugeordnet); hochgeladen, erfasst oder von Team 2/Team 3 uebergeben wird im Eingang. Prozessende: Ergebnis festgestellt, mit dem erwarteten Ergebnis abgeglichen, Kunde informiert, Vorgang geschlossen oder an eine Klaerungsstelle uebergeben. Endzustaende: ERFOLGREICH_ABGESCHLOSSEN, ERFOLGLOS_ABGESCHLOSSEN, UEBERGEBEN, ABGEBROCHEN. Jeder Endpfad (auch Uebergabe und Abbruch) laeuft ueber den Teilprozess Vorgang schliessen: Kunde informieren, Vorgang in der Akte schliessen, Abschlussinformation an alle Teams. Alle Wege enden im eingebetteten Teilprozess "Vorgang bearbeiten"; danach wird genau einmal geschlossen, waehrend des Schliessens koennen Vorgangsfrist und Kunde bricht ab nicht mehr ausloesen (Review A8). Eine Prozessinstanz entspricht einem Vorgang (Handbuch 5.2): Nur eine neue Rechnung eroeffnet einen Vorgang. Gehoert ein Dokument zu einem bestehenden Vorgang, haengt der Eingang es in der Akte an, setzt eine wartende Anforderung dieses Vorgangs (UnterlagenEingegangen ueber vorgangId) fort und informiert den Kunden; der Vorgang selbst bekommt dafuer keine eigene Nachricht. Nachweis, Dublette, nicht zuordenbar und nicht lesbar enden ebenfalls im Eingang ohne Vorgang. Jeder Wartezustand hat eine Frist; die Vorgangsfrist (Ereignis-Unterprozess) faengt alles Uebrige ab. Teilprozesse: Information anfordern, Ergebnis abgleichen, Vorgang schliessen (Team 1); Kundenentscheidung, Kunden informieren (Team 2); Team 2 und Team 3 werden per Sendeaufgabe (Queue) beauftragt; sobald die Nachricht in der Queue liegt, ist sie fuer Team 1 erledigt (Einreichung und Ruecknahme an Team 3) und antworten ueber die Queue team1.eingang; bis sie liefern, spielt POST /api/v1/team1/simulation/ereignisse ihre Antworten ein (Integrationspaket 7.5). AUFTEILUNG IN PHASEN (Entwurf): Der Eingang (Schritte 1-3) ist ein eigener Prozess (T1_Dokumenteingang). Nach Vorgang eroeffnen ruft der Hauptprozess drei Phasen als eigene Dateien auf: T1_NachweisePruefen "Nachweise vervollstaendigen" (Schritte 4-6), T1_EinreichungFreigeben "Einreichung freigeben lassen" (7-8) und T1_Einreichen "Einreichen" (9-11). Einreichung uebermitteln (Sendeaufgabe an Team 3) und Uebermittlung protokollieren liegen in der Phase T1_Einreichen, ebenso Ergebnis abgleichen und die beiden Ereignis-Unterprozesse (Vorgangsfrist, Kunde bricht ab), alle im Teilprozess Vorgang bearbeiten; Vorgang schliessen folgt danach. Jede Phase gibt phasenStatus zurueck (WEITER, ENDE, ERGEBNIS, NACHREICHEN); bei ENDE sind endzustand und abschlussgrund gesetzt und der Teilprozess Vorgang bearbeiten endet. Alle Variablen kommen per camunda:out variables=all zurueck.</bpmn:documentation>
+    <bpmn:documentation>Rechnung erstatten: Eine Prozessinstanz entspricht einem Vorgang (Handbuch 5.2). Der Vorgang beginnt, wenn der Dokumenteingang eine neue Rechnung zugeordnet hat, und endet, wenn das Ergebnis festgestellt, abgeglichen, der Kunde informiert und der Vorgang geschlossen oder an die Klaerungsstelle uebergeben ist. Die Bearbeitung laeuft in drei Phasen: T1_NachweisePruefen (Schritte 4-6), T1_EinreichungFreigeben (7-8) und T1_Einreichen (9-11), danach Ergebnis abgleichen. Jede Phase gibt phasenStatus zurueck (WEITER, ENDE, ERGEBNIS, NACHREICHEN); bei ENDE sind endzustand und abschlussgrund gesetzt. Jeder Weg endet in "Vorgang bearbeiten" und wird danach genau einmal ueber "Vorgang schliessen" abgeschlossen. Endzustaende: ERFOLGREICH_ABGESCHLOSSEN, ERFOLGLOS_ABGESCHLOSSEN, UEBERGEBEN, ABGEBROCHEN (Handbuch 7.2). Jeder Wartezustand hat eine Frist, die Vorgangsfrist faengt alles Uebrige ab. Zustand, naechste Aktion und Frist fuer die Vorgangsuebersicht haelt die Akte (Teamauftrag 2, Integrationspaket 7.1).</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_Main">
       <bpmn:lane id="L_System" name="System">
         <bpmn:flowNodeRef>StartRechnung</bpmn:flowNodeRef>
@@ -37,11 +37,11 @@
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="StartRechnung" name="Neue Rechnung zugeordnet">
-      <bpmn:documentation>Der Vorgang beginnt, wenn der Dokumenteingang (T1_Dokumenteingang) eine neue Rechnung erfasst, als lesbar geprueft und eindeutig zugeordnet hat (Review A1: Eingang und Vorgang getrennt; Handbuch 5.2: eine Prozessinstanz entspricht einem Vorgang). Nachricht NeueRechnungZugeordnet mit fester Nutzdatenliste: dokumentId, herkunft, pflegehaushaltId, bezugVorgangId, die erfassten Dokumentdaten und Erkennungsangaben sowie Fristen und Zaehler, die beim Eingang mitgegeben wurden (nicht gesetzte Werte kommen als null an). Prozessbeginn laut Teamauftrag 3 (hochgeladen, erfasst oder von Team 2/3 uebergeben) liegt im Eingang; fuer Team 2 und 3 aendert sich an der Uebergabe nichts.</bpmn:documentation>
+      <bpmn:documentation>Der Vorgang beginnt, wenn der Dokumenteingang eine neue Rechnung erfasst, als lesbar geprueft und eindeutig zugeordnet hat (Handbuch 5.2). Nachricht NeueRechnungZugeordnet mit dokumentId, herkunft, pflegehaushaltId, bezugVorgangId sowie den erfassten Dokumentdaten und Erkennungsangaben; nicht gesetzte Werte kommen als null an.</bpmn:documentation>
       <bpmn:messageEventDefinition id="StartRechnung_med" messageRef="Msg_RechnungZugeordnet" />
     </bpmn:startEvent>
     <bpmn:serviceTask id="Eroeffnen" name="Vorgang eroeffnen" camunda:asyncBefore="true">
-      <bpmn:documentation>Ereignis: Vorgang eroeffnet (gemeinsames Ereignis Nr. 2; Handbuch 5.2: eine Prozessinstanz entspricht einem Vorgang). Legt zur Rechnung aus dem Dokumenteingang den Vorgang in der Akte an (Kennung VG-T1-..., Haushalt der Rechnung, Prozessbezug bezugVorgangId) und haengt die Rechnung daran. Wird der Schritt wiederholt, liefert die Akte denselben Vorgang. Fristen und Grenzen der Vorgangsmodelle sind Konfiguration (team1Vorgaben), keine Prozessvariablen. Die Listener setzen nur Zaehler und sichere Standardwerte fuer die Phasen (im Zweifel der vorsichtige Pfad). Umsetzung (Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector an die Team-1-API, POST /vorgaenge.</bpmn:documentation>
+      <bpmn:documentation>Gemeinsames Ereignis Nr. 2 "Vorgang eroeffnet" (Handbuch 5.2): legt den Vorgang in der Akte an (Kennung VG-T1-..., Haushalt der Rechnung, Prozessbezug bezugVorgangId) und haengt die Rechnung daran. Wird der Schritt wiederholt, liefert die Akte denselben Vorgang. Die Listener setzen nur Zaehler und sichere Standardwerte fuer die Phasen.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -78,18 +78,18 @@
         <camunda:executionListener expression="${execution.setVariable(&#39;rueckfrageAnzahl&#39;, 0)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;aenderungAnzahl&#39;, 0)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;bezugVorgangId&#39;, execution.getVariable(&#39;bezugVorgangId&#39;) != null ? execution.getVariable(&#39;bezugVorgangId&#39;) : &#39;&#39;)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;freigabe&#39;, execution.getVariable(&#39;freigabe&#39;) != null ? execution.getVariable(&#39;freigabe&#39;) : &#39;abgelehnt&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;freigabe&#39;, execution.getVariable(&#39;freigabe&#39;) != null ? execution.getVariable(&#39;freigabe&#39;) : &#39;ABGELEHNT&#39;)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;antwortTyp&#39;, execution.getVariable(&#39;antwortTyp&#39;) != null ? execution.getVariable(&#39;antwortTyp&#39;) : &#39;KEINE_ANTWORT&#39;)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;nichtBeschaffbar&#39;, execution.getVariable(&#39;nichtBeschaffbar&#39;) != null ? execution.getVariable(&#39;nichtBeschaffbar&#39;) : false)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;betragCent&#39;, execution.getVariable(&#39;betragCent&#39;) != null ? execution.getVariable(&#39;betragCent&#39;) : 0)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;erwarteterBetragCent&#39;, execution.getVariable(&#39;erwarteterBetragCent&#39;) != null ? execution.getVariable(&#39;erwarteterBetragCent&#39;) : null)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;infoErhalten&#39;, false)}" event="start" />
-        <camunda:executionListener expression="${execution.setVariable(&#39;leistungsart&#39;, execution.getVariable(&#39;leistungsart&#39;) != null ? execution.getVariable(&#39;leistungsart&#39;) : &#39;sonstige&#39;)}" event="start" />
+        <camunda:executionListener expression="${execution.setVariable(&#39;leistungsart&#39;, execution.getVariable(&#39;leistungsart&#39;) != null ? execution.getVariable(&#39;leistungsart&#39;) : &#39;SONSTIGE&#39;)}" event="start" />
         <camunda:executionListener expression="${execution.setVariable(&#39;nachweisBeigefuegt&#39;, execution.getVariable(&#39;nachweisBeigefuegt&#39;) != null ? execution.getVariable(&#39;nachweisBeigefuegt&#39;) : false)}" event="start" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:sendTask id="EroeffnetMelden" name="Vorgang eroeffnet an alle Teams melden" camunda:asyncBefore="true">
-      <bpmn:documentation>Gemeinsames Ereignis Nr. 2 / Integrationspaket 7.1 (Team 1 an alle Teams: Vorgang eroeffnet; Review-Antwort des Dozenten): Das abgebende Team 2/3 erfaehrt sofort, zu welchem Team-1-Vorgang sein Dokument gehoert (vorgangId ist ab jetzt die Korrelationskennung), nicht erst beim Abschluss. Umsetzung (Fall 2 der Vorlesung 07): Die Sendeaufgabe legt VorgangEroeffnetGemeldet in die Queue team1_VorgangEroeffnetGemeldet; Camel macht daraus das Ereignis VORGANG_EROEFFNET und verteilt es nach T1_Nachrichtenrouting an Team 2 und 3.</bpmn:documentation>
+      <bpmn:documentation>Meldet VORGANG_EROEFFNET an Team 2 und 3 (Gemeinsames Ereignis Nr. 2, Integrationspaket 7.1): Das abgebende Team erfaehrt sofort, zu welchem Team-1-Vorgang sein Dokument gehoert; vorgangId ist ab jetzt die Korrelationskennung.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -128,7 +128,7 @@
     <bpmn:sequenceFlow id="F_Eroeffnen_Phase" sourceRef="Eroeffnen" targetRef="EroeffnetMelden" />
     <bpmn:sequenceFlow id="F_Eroeffnet_Phase" sourceRef="EroeffnetMelden" targetRef="SP_Bearbeiten" />
     <bpmn:subProcess id="SP_Bearbeiten" name="Vorgang bearbeiten">
-      <bpmn:documentation>Review A8 (Antwort des Dozenten): Die ganze fachliche Bearbeitung (drei Phasen, Einreichung, Abgleich) und die beiden Ereignis-Teilprozesse Vorgangsfrist und Kunde bricht ab liegen in diesem eingebetteten Teilprozess. Jeder Weg endet hier mit gesetztem endzustand und abschlussgrund; geschlossen wird genau einmal danach (Vorgang schliessen). Waehrend des Schliessens ist dieser Teilprozess beendet, die Ereignisse koennen also nicht mehr ausloesen: kein doppeltes Schliessen, keine zweite Kundenmitteilung. Ein Abbruch, der waehrend des Schliessens eintrifft, findet keinen Empfaenger mehr; der Kunde erhaelt die regulaere Abschlussmitteilung.</bpmn:documentation>
+      <bpmn:documentation>Die ganze fachliche Bearbeitung (drei Phasen, Einreichung, Abgleich) und die Ereignis-Teilprozesse Vorgangsfrist und "Kunde bricht ab" liegen in diesem Teilprozess. Jeder Weg endet mit gesetztem endzustand und abschlussgrund; geschlossen wird genau einmal danach. Waehrend des Schliessens koennen die Ereignisse nicht mehr ausloesen: kein doppeltes Schliessen, keine zweite Kundenmitteilung.</bpmn:documentation>
       <bpmn:startEvent id="StartBearbeiten" name="Vorgang eroeffnet" />
       <bpmn:sequenceFlow id="F_Bearbeiten_Start" sourceRef="StartBearbeiten" targetRef="Phase_NachweisePruefen" />
       <bpmn:callActivity id="Phase_NachweisePruefen" name="Nachweise vervollstaendigen" calledElement="T1_NachweisePruefen">
@@ -169,14 +169,14 @@
       <bpmn:endEvent id="PhaseC_Ende" name="Nicht freigegeben: Grund dokumentiert" />
       <bpmn:endEvent id="PhaseD_Ende" name="Rueckmeldung nicht klaerbar: Grund dokumentiert" />
       <bpmn:subProcess id="ES_Vorgangsfrist" name="Vorgangsfrist ueberschritten" triggeredByEvent="true">
-        <bpmn:documentation>Auffangnetz: Bleibt ein Vorgang (egal in welcher Aufgabe oder welchem Wartezustand) laenger als vorgangFrist offen, werden alle offenen Aufgaben und Teilprozesse abgebrochen und der Vorgang mit dokumentiertem Grund an die Klaerungsstelle uebergeben (ueber Vorgang schliessen, d. h. inklusive Kundeninformation). vorgangFrist = P90D, deutlich ueber der Summe der Einzelfristen (Projektannahme).</bpmn:documentation>
+        <bpmn:documentation>Auffangnetz: Bleibt ein Vorgang laenger als team1Vorgaben.vorgangFrist offen, werden alle offenen Aufgaben abgebrochen und der Vorgang mit dokumentiertem Grund an die Klaerungsstelle uebergeben, einschliesslich Kundeninformation. Die Frist liegt deutlich ueber der Summe der Einzelfristen (Projektannahme).</bpmn:documentation>
         <bpmn:startEvent id="ES_Vorgangsfrist_Start" name="Vorgangsfrist ueberschritten">
           <bpmn:timerEventDefinition id="ES_Vorgangsfrist_ted">
             <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.vorgangFrist}</bpmn:timeDuration>
           </bpmn:timerEventDefinition>
         </bpmn:startEvent>
         <bpmn:intermediateThrowEvent id="ES_Vorgangsfrist_Festhalten" name="Uebergabe festgehalten">
-          <bpmn:documentation>Haelt nur Endzustand (UEBERGEBEN), Abschlussgrund (VORGANGSFRIST_UEBERSCHRITTEN) und den internen Hinweis fest; den Klaerungsfall legt "Vorgang schliessen" an (einziger Abschluss, Review A8). Muster wie im Dokumenteingang: Ausgabeparameter an einem Zwischenereignis, weil Endereignisse keine erlauben.</bpmn:documentation>
+          <bpmn:documentation>Haelt Endzustand UEBERGEBEN, Abschlussgrund VORGANGSFRIST_UEBERSCHRITTEN und den internen Hinweis fest; den Klaerungsfall legt "Vorgang schliessen" an.</bpmn:documentation>
           <bpmn:extensionElements>
             <camunda:inputOutput>
               <camunda:outputParameter name="endzustand">UEBERGEBEN</camunda:outputParameter>
@@ -190,12 +190,12 @@
         <bpmn:sequenceFlow id="ES_Vorgangsfrist_F_Festgehalten" sourceRef="ES_Vorgangsfrist_Festhalten" targetRef="ES_Vorgangsfrist_End" />
       </bpmn:subProcess>
       <bpmn:subProcess id="ES_KundeBrichtAb" name="Kunde bricht Vorgang ab" triggeredByEvent="true">
-        <bpmn:documentation>Nachricht VorgangAbbrechen (Korrelation ueber vorgangId): bricht alle offenen Aufgaben und Teilprozesse ab, dokumentiert den Grund und beendet den Vorgang. War die Einreichung bereits versandt (Review A9), wird die Gegenstelle ueber den Baustein von Team 3 ueber die Ruecknahme informiert; scheitert die Uebermittlung, wird der Vorgang mit Hinweis an die Klaerungsstelle uebergeben.</bpmn:documentation>
+        <bpmn:documentation>Nachricht VorgangAbbrechen (Korrelation ueber vorgangId): bricht alle offenen Aufgaben ab, dokumentiert den Grund und beendet den Vorgang. War die Einreichung bereits versandt, wird die Gegenstelle ueber Team 3 von der Ruecknahme informiert; scheitert das, geht der Vorgang mit Hinweis an die Klaerungsstelle.</bpmn:documentation>
         <bpmn:startEvent id="ES_KundeBrichtAb_Start" name="Kunde bricht Vorgang ab">
           <bpmn:messageEventDefinition id="ES_KundeBrichtAb_med" messageRef="Msg_VorgangAbbrechen" />
         </bpmn:startEvent>
         <bpmn:serviceTask id="ES_KundeBrichtAb_Svc" name="Vorgang auf Kundenwunsch abbrechen" camunda:asyncBefore="true">
-          <bpmn:documentation>Setzt ABGEBROCHEN / KUNDE_BRICHT_AB und fragt in der Akte, ob schon eine Einreichung an Team 3 raus ist (versandtAm an der Einreichung). Die Variable nachrichtVersandt der laufenden Phase kommt beim Abbruch nicht zurueck, darum per REST (Fall 1): GET /vorgaenge/{vorgangId}/einreichung/versand.</bpmn:documentation>
+          <bpmn:documentation>Setzt ABGEBROCHEN / KUNDE_BRICHT_AB und fragt in der Akte, ob die Einreichung schon an Team 3 versandt wurde.</bpmn:documentation>
           <bpmn:extensionElements>
             <camunda:executionListener expression="${execution.setVariable(&#39;endzustand&#39;, &#39;ABGEBROCHEN&#39;)}" event="start" />
             <camunda:executionListener expression="${execution.setVariable(&#39;abschlussgrund&#39;, &#39;KUNDE_BRICHT_AB&#39;)}" event="start" />
@@ -230,7 +230,7 @@
         </bpmn:sequenceFlow>
         <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_nichtVersandt" name="nein" sourceRef="ES_KundeBrichtAb_GwVersandt" targetRef="ES_KundeBrichtAb_GwMerge" />
         <bpmn:sendTask id="ES_KundeBrichtAb_Ruecknahme" name="Ruecknahme an Team 3 uebermitteln" camunda:asyncBefore="true">
-          <bpmn:documentation>Review A9: Die Einreichung liegt der Gegenstelle bereits vor. Team 3 wird mit der Ruecknahme beauftragt (auftrag = ruecknahme, Korrelation ueber vorgangId). Wie beim Versand ist die Ruecknahme fuer Team 1 erledigt, sobald die Nachricht in der Queue liegt. Fall 2 der Vorlesung 07: POST in die Queue team1_Kommunikationsauftrag.</bpmn:documentation>
+          <bpmn:documentation>Die Einreichung liegt der Gegenstelle bereits vor: Team 3 wird mit der Ruecknahme beauftragt (auftrag = ruecknahme, Korrelation ueber vorgangId). Mit dem Auftrag ist die Ruecknahme fuer Team 1 erledigt.</bpmn:documentation>
           <bpmn:extensionElements>
             <camunda:inputOutput>
               <camunda:inputParameter name="nachricht">
@@ -319,7 +319,7 @@
     <bpmn:sequenceFlow id="F_Bearbeiten_Schliessen" sourceRef="SP_Bearbeiten" targetRef="Schliessen" />
     <bpmn:sequenceFlow id="F_Schliessen_Gw" sourceRef="Schliessen" targetRef="GwEndzustand" />
     <bpmn:callActivity id="Schliessen" name="Vorgang schliessen" calledElement="T1_VorgangSchliessen">
-      <bpmn:documentation>Einziger Abschluss des Vorgangs (Review A8): endzustand und abschlussgrund wurden im Teilprozess Vorgang bearbeiten gesetzt (Ergebnis wie erwartet, Ergebnis abweichend, Phasenende, Uebermittlung fehlgeschlagen, Vorgangsfrist, Kunde bricht ab). Kunde wird informiert, Vorgang in der Akte geschlossen bzw. an die Klaerungsstelle uebergeben, Abschlussinformation an alle Teams. Weil Vorgang bearbeiten hier schon beendet ist, kann kein Ereignis-Teilprozess das Schliessen unterbrechen.</bpmn:documentation>
+      <bpmn:documentation>Einziger Abschluss des Vorgangs: endzustand und abschlussgrund kommen aus "Vorgang bearbeiten". Der Kunde wird informiert, der Vorgang in der Akte geschlossen oder an die Klaerungsstelle uebergeben und die Abschlussinformation an alle Teams gemeldet.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:in variables="all" />
         <camunda:out source="uebergebenAn" target="uebergebenAn" />

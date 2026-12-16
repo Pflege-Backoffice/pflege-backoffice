@@ -7,10 +7,9 @@
 package de.thi.pflegebackoffice.shared.fachmodell;
 
 /**
- * Uebersetzt Enum-Konstanten in den Wert, den der BPMN-Prozess benutzt, und zurueck.
- * Meist ist das einfach der Name (NEU -> "NEU"). Wo der Prozess anders schreibt
- * (RECHNUNG -> "rechnung"), ueberschreibt das Enum {@link #wert()}.
- * In JSON/XML steht immer der Name der Konstante.
+ * Enum, dessen Konstanten auch in BPMN und DMN vorkommen. Dort steht immer der Konstantenname
+ * (RECHNUNG -> "RECHNUNG"), genauso wie in JSON/XML. {@link #vonWert} liefert bei unbekanntem
+ * Wert eine klare Fehlermeldung.
  */
 public interface BpmnWert {
 

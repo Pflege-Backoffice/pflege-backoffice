@@ -5,28 +5,28 @@
     <decisionTable id="DT_Nachweisbedarf" hitPolicy="FIRST">
       <input id="In_Leistungsart" label="Leistungsart der Rechnung">
         <inputExpression id="InExpr_Leistungsart" typeRef="string"><text>leistungsart</text></inputExpression>
-        <inputValues id="InVal_Leistungsart"><text>"entlastungsleistung","verhinderungspflege","pflegehilfsmittel","sonstige"</text></inputValues>
+        <inputValues id="InVal_Leistungsart"><text>"ENTLASTUNGSLEISTUNG","VERHINDERUNGSPFLEGE","PFLEGEHILFSMITTEL","SONSTIGE"</text></inputValues>
       </input>
       <output id="Out_Erforderlich" label="Nachweis erforderlich" name="nachweisErforderlich" typeRef="boolean" />
       <output id="Out_Bezeichnung" label="Bezeichnung des Nachweises" name="nachweisBezeichnung" typeRef="string" />
       <output id="Out_Zweck" label="Zweck (fuer die Anforderung)" name="nachweisZweck" typeRef="string" />
       <rule id="R1">
         <description>Pflegehilfsmittel: die Rechnung genuegt (Projektannahme)</description>
-        <inputEntry id="R1_I1"><text>"pflegehilfsmittel"</text></inputEntry>
+        <inputEntry id="R1_I1"><text>"PFLEGEHILFSMITTEL"</text></inputEntry>
         <outputEntry id="R1_O1"><text>false</text></outputEntry>
         <outputEntry id="R1_O2"><text>""</text></outputEntry>
         <outputEntry id="R1_O3"><text>""</text></outputEntry>
       </rule>
       <rule id="R2">
         <description>Entlastungsleistung (Projektannahme)</description>
-        <inputEntry id="R2_I1"><text>"entlastungsleistung"</text></inputEntry>
+        <inputEntry id="R2_I1"><text>"ENTLASTUNGSLEISTUNG"</text></inputEntry>
         <outputEntry id="R2_O1"><text>true</text></outputEntry>
         <outputEntry id="R2_O2"><text>"Leistungsnachweis des Anbieters mit Leistungszeitraum"</text></outputEntry>
         <outputEntry id="R2_O3"><text>"Die Pflegekasse erstattet Entlastungsleistungen nur mit Nachweis der erbrachten Leistung."</text></outputEntry>
       </rule>
       <rule id="R3">
         <description>Verhinderungspflege (Projektannahme)</description>
-        <inputEntry id="R3_I1"><text>"verhinderungspflege"</text></inputEntry>
+        <inputEntry id="R3_I1"><text>"VERHINDERUNGSPFLEGE"</text></inputEntry>
         <outputEntry id="R3_O1"><text>true</text></outputEntry>
         <outputEntry id="R3_O2"><text>"Nachweis ueber Ersatzpflegeperson und Verhinderungszeitraum"</text></outputEntry>
         <outputEntry id="R3_O3"><text>"Die Pflegekasse erstattet Verhinderungspflege nur mit Angaben zur Ersatzpflege und zum Zeitraum."</text></outputEntry>

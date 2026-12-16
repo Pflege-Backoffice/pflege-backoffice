@@ -66,8 +66,8 @@ class RechnungErstattungTest {
         String vorgangId = vorgangEroeffnet(pi);
 
         // Schritt 4: Ziel und Gegenstelle; Pflegehilfsmittel brauchen keinen Nachweis
-        aufgabeErledigen(vorgangId, "Ziel", "backoffice", Map.of("leistungsart", "pflegehilfsmittel", "betragCent", 12000L,
-                "erwartetesErgebnis", "erstattung", "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
+        aufgabeErledigen(vorgangId, "Ziel", "backoffice", Map.of("leistungsart", "PFLEGEHILFSMITTEL", "betragCent", 12000L,
+                "erwartetesErgebnis", "ERSTATTUNG", "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "SIMULIERT_JMS"));
 
         // Schritte 7-8: Happy Path, der Kunde gibt immer frei
 
@@ -79,7 +79,7 @@ class RechnungErstattungTest {
         simulieren("ANTWORT_EINGEGANGEN", h, vorgangId, Map.of("antwortTyp", "BESTAETIGUNG", "text", "Erstattung bewilligt"));
 
         // Schritt 12: Ergebnis festhalten und abgleichen
-        aufgabeErledigen(vorgangId, "Festhalten", "backoffice", Map.of("tatsaechlichesErgebnis", "erstattung", "betragErstattetCent", 12000L));
+        aufgabeErledigen(vorgangId, "Festhalten", "backoffice", Map.of("tatsaechlichesErgebnis", "ERSTATTUNG", "betragErstattetCent", 12000L));
 
         await("Vorgang geschlossen").atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
                 .until(() -> historyService.createHistoricProcessInstanceQuery().processInstanceId(pi).finished().count() == 1);
@@ -101,8 +101,8 @@ class RechnungErstattungTest {
         String h = haushalt();
         String pi = starten(h, rechnung(h));
         String vorgangId = vorgangEroeffnet(pi);
-        aufgabeErledigen(vorgangId, "Ziel", "backoffice", Map.of("leistungsart", "pflegehilfsmittel", "erwartetesErgebnis", "erstattung",
-                "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
+        aufgabeErledigen(vorgangId, "Ziel", "backoffice", Map.of("leistungsart", "PFLEGEHILFSMITTEL", "erwartetesErgebnis", "ERSTATTUNG",
+                "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "SIMULIERT_JMS"));
         nachrichtFuer("team1_Kommunikationsauftrag_team3", vorgangId);
         wartetAuf("AntwortEingegangen", vorgangId);
 
@@ -136,8 +136,8 @@ class RechnungErstattungTest {
 
     private String starten(String haushalt, String rechnung) {
         return runtimeService.createMessageCorrelation("NeueRechnungZugeordnet")
-                .setVariables(Map.of("dokumentId", rechnung, "pflegehaushaltId", haushalt, "herkunft", "Upload",
-                        "leistungsart", "pflegehilfsmittel", "betragCent", 12000L, "nachweisBeigefuegt", false))
+                .setVariables(Map.of("dokumentId", rechnung, "pflegehaushaltId", haushalt, "herkunft", "UPLOAD",
+                        "leistungsart", "PFLEGEHILFSMITTEL", "betragCent", 12000L, "nachweisBeigefuegt", false))
                 .correlateStartMessage().getId();
     }
 
@@ -180,7 +180,7 @@ class RechnungErstattungTest {
             d.pflegehaushalt = Pflegehaushalt.findeMitKennung(haushalt).orElseThrow();
             d.dokumentart = Dokumentart.RECHNUNG;
             d.zuordnungsstatus = Zuordnungsstatus.ZUGEORDNET;
-            d.daten.leistungsart = "pflegehilfsmittel";
+            d.daten.leistungsart = "PFLEGEHILFSMITTEL";
             d.persist();
         });
         return id;

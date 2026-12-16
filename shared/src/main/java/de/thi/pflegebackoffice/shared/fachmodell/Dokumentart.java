@@ -10,20 +10,9 @@ package de.thi.pflegebackoffice.shared.fachmodell;
 /** Ist das Dokument eine Rechnung oder ein Nachweis? */
 // EIGENER CODE START (@Johannes-01)
 public enum Dokumentart implements BpmnWert {
-    RECHNUNG("rechnung"),
-    NACHWEIS("nachweis");
+    RECHNUNG,
+    NACHWEIS;
     // EIGENER CODE ENDE (@Johannes-01)
-
-    private final String wert;
-
-    Dokumentart(String wert) {
-        this.wert = wert;
-    }
-
-    @Override
-    public String wert() {
-        return wert;
-    }
 
     public static Dokumentart vonWert(String wert) {
         return BpmnWert.vonWert(Dokumentart.class, wert);

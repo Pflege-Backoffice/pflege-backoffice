@@ -15,7 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 /**
  * Nutzdaten der Nachricht DokumentEingegangen (Upload im Kundenportal oder Erfassung im Posteingang).
- * Fehlt die herkunft, setzt der Prozess "Upload".
+ * Fehlt die herkunft, setzt der Prozess UPLOAD.
  */
 public record DokumentEingangDaten(
         @Schema(description = "Kennung des eingegangenen Dokuments", example = "DK-0001")
@@ -23,9 +23,9 @@ public record DokumentEingangDaten(
         @Pattern(regexp = "DK-\\d{4,}")
         // KI-GENERIERT ENDE (Claude Code, Anthropic)
         @NotBlank @Size(max = 100) String dokumentId,
-        @Schema(description = "Eingangsweg des Dokuments; ohne Angabe gilt Upload",
-                example = "Upload", enumeration = {"Upload", "Erfassung"})
-        @Pattern(regexp = "Upload|Erfassung") String herkunft,
+        @Schema(description = "Eingangsweg des Dokuments; ohne Angabe gilt UPLOAD",
+                example = "UPLOAD", enumeration = {"UPLOAD", "ERFASSUNG"})
+        @Pattern(regexp = "UPLOAD|ERFASSUNG") String herkunft,
         // KI-GENERIERT START (Claude Code, Anthropic) – @Johannes-01
         @Schema(description = "Name der hochgeladenen Datei", example = "rechnung-november.pdf")
         @Size(max = 255) String dateiname

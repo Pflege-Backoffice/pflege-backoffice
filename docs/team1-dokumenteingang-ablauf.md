@@ -75,7 +75,7 @@ sequenceDiagram
     Note over EN,SB: Teilprozess T1_DokumentZuordnen
     EN->>API: POST /akte/dokumente/{id}/zuordnung-suchen
     API->>AK: Haushalt, offene Vorgänge, Dubletten suchen
-    API-->>EN: zuordnung = eindeutig / bestehend / dublette / klären
+    API-->>EN: zuordnung = EINDEUTIG / BESTEHEND / DUBLETTE / UNKLAR
     opt nicht eindeutig
         EN->>SB: Aufgabe Zuordnung klären oder Dublette prüfen
         SB->>EN: complete (Ergebnis)

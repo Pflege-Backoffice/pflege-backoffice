@@ -6,15 +6,8 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.dto;
 
-import com.fasterxml.jackson.annotation.JsonValue;
-
-/** Ergebnis der Akte-Suche; im JSON klein geschrieben, so wie das Gateway "Zuordnung?" es prueft. */
+/** Ergebnis der Akte-Suche; das Gateway "Zuordnung?" prueft den Konstantennamen. */
 public enum Zuordnungsergebnis {
-    EINDEUTIG, BESTEHEND, DUBLETTE, UNKLAR;
-
-    @JsonValue
-    public String wert() {
-        return name().toLowerCase();
-    }
+    EINDEUTIG, BESTEHEND, DUBLETTE, UNKLAR
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

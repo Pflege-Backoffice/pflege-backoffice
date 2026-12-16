@@ -134,7 +134,7 @@ class GeschaeftsobjekteTest {
 
         Dokument rechnung = dokument(ph, v, Dokumentart.RECHNUNG, "Rechnung Ersatzpflege");
         rechnung.daten.betragCent = 12_345L;
-        rechnung.daten.leistungsart = "verhinderungspflege";
+        rechnung.daten.leistungsart = "VERHINDERUNGSPFLEGE";
         rechnung.daten.zeitraum = "01.11.2026-15.11.2026";
 
         Nachweisbedarf bedarf = new Nachweisbedarf();

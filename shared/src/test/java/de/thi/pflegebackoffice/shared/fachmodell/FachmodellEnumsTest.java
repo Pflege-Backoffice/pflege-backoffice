@@ -21,15 +21,15 @@ class FachmodellEnumsTest {
 
     @Test
     void herkunftDecktBpmnWerteAb() {
-        for (String w : List.of("Upload", "Erfassung", "Team2", "Team3")) {
+        for (String w : List.of("UPLOAD", "ERFASSUNG", "TEAM2", "TEAM3")) {
             assertEquals(w, Herkunft.vonWert(w).wert());
         }
     }
 
     @Test
     void dokumentartDecktBpmnWerteAb() {
-        assertEquals(Dokumentart.RECHNUNG, Dokumentart.vonWert("rechnung"));
-        assertEquals(Dokumentart.NACHWEIS, Dokumentart.vonWert("nachweis"));
+        assertEquals(Dokumentart.RECHNUNG, Dokumentart.vonWert("RECHNUNG"));
+        assertEquals(Dokumentart.NACHWEIS, Dokumentart.vonWert("NACHWEIS"));
     }
 
     @Test
@@ -65,7 +65,7 @@ class FachmodellEnumsTest {
     @Test
     void unbekannterWertWirdAbgewiesen() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> Herkunft.vonWert("upload"));
+                () -> Herkunft.vonWert("Upload"));
         assertTrue(e.getMessage().contains("Herkunft"), e.getMessage());
         assertThrows(IllegalArgumentException.class, () -> Dokumentart.vonWert(null));
     }

@@ -30,7 +30,7 @@
       </bpmn:extensionElements>
     </bpmn:businessRuleTask>
     <bpmn:sendTask id="Info" name="Kunden ueber den Abschluss informieren" camunda:asyncBefore="true">
-      <bpmn:documentation>Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8). Fachcodes gehen nicht an den Kunden: Den Grund liefert grundKundentext aus T1_AbschlussgrundKundentext, uebergabeHinweis bleibt intern. Umsetzung (Fall 2 der Vorlesung 07): wie im Dokumenteingang legt die Sendeaufgabe KundeInformieren in die Queue team1_KundeInformieren; Camel leitet sie nach T1_Nachrichtenrouting an Team 2 weiter.</bpmn:documentation>
+      <bpmn:documentation>Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8). Den Grund liefert grundKundentext; Fachcodes und uebergabeHinweis gehen nicht an den Kunden.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -68,7 +68,7 @@
       </bpmn:extensionElements>
     </bpmn:sendTask>
     <bpmn:serviceTask id="Akte" name="Vorgang in der Akte schliessen" camunda:asyncBefore="true">
-      <bpmn:documentation>Handbuch 7.4 Vorgang schliessen: Endzustand (ERFOLGREICH_ABGESCHLOSSEN | ERFOLGLOS_ABGESCHLOSSEN | UEBERGEBEN | ABGEBROCHEN) und Abschlussgrund kommen vom Hauptprozess. Die Akte setzt den Endzustand, haelt Grund und Zeitpunkt fest und legt das Ergebnis an (Ergebnis der Gegenstelle aus tatsaechlichesErgebnis, Nutzen je Endzustand); naechste Aktion und Frist der Vorgangsuebersicht sind danach leer. Ist der Vorgang schon geschlossen (Schritt wiederholt), aendert sich nichts. Umsetzung (Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector, PUT /vorgaenge/{vorgangId}/schliessen.</bpmn:documentation>
+      <bpmn:documentation>Schliesst den Vorgang in der Akte (Handbuch 7.4): setzt den Endzustand (ERFOLGREICH_ABGESCHLOSSEN | ERFOLGLOS_ABGESCHLOSSEN | UEBERGEBEN | ABGEBROCHEN), haelt Grund und Zeitpunkt fest und legt das Ergebnis an. Naechste Aktion und Frist der Vorgangsuebersicht sind danach leer. Ist der Vorgang schon geschlossen, aendert sich nichts.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">
@@ -105,7 +105,7 @@
       </bpmn:dataOutputAssociation>
     </bpmn:serviceTask>
     <bpmn:sendTask id="Abschlussinfo" name="Abschluss­information an alle Teams senden (JMS)" camunda:asyncBefore="true">
-      <bpmn:documentation>Gemeinsames Ereignis Vorgang geschlossen (Team 1 an alle Teams): Endzustand, Abschlussgrund, Ergebnis und Prozessbezug (bezugVorgangId = Vorgang von Team 2/3). Umsetzung (Fall 2 der Vorlesung 07): Die Sendeaufgabe legt VorgangGeschlossen in die Queue team1_VorgangGeschlossen; Camel macht daraus das Ereignis VORGANG_GESCHLOSSEN (Nutzdaten Abschlussinformation) und verteilt es nach T1_Nachrichtenrouting an Team 2 und 3.</bpmn:documentation>
+      <bpmn:documentation>Gemeinsames Ereignis "Vorgang geschlossen" an Team 2 und 3: Endzustand, Abschlussgrund, Ergebnis und Prozessbezug (bezugVorgangId = Vorgang von Team 2/3).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -151,7 +151,7 @@
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_ueb_nein" name="nein" sourceRef="GwUebergabe" targetRef="GwMerge"/>
     <bpmn:serviceTask id="Uebergabe" name="Klaerungsfall an Klaerungs­stelle uebergeben" camunda:asyncBefore="true">
-      <bpmn:documentation>Handbuch 7.2 Uebergeben: Die weitere Bearbeitung liegt nachvollziehbar bei einer anderen Stelle. Die Akte traegt den Vorgang als naechste Aktion der Klaerungsstelle ein, mit dem internen Hinweis (uebergabeHinweis, geht nicht an den Kunden). Umsetzung (Fall 1 der Vorlesung 07): REST-Aufruf per HTTP-Connector, PUT /vorgaenge/{vorgangId}/klaerungsfall.</bpmn:documentation>
+      <bpmn:documentation>Handbuch 7.2 Uebergeben: Die weitere Bearbeitung liegt nachvollziehbar bei einer anderen Stelle. Die Akte traegt die Klaerungsstelle als naechste Aktion ein, mit dem internen uebergabeHinweis, der nicht an den Kunden geht.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">

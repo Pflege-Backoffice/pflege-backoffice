@@ -53,11 +53,11 @@ class NachweisTest {
     @Test
     void abgelegterNachweisWirdAnDenVorgangGehaengt() {
         String h = haushalt();
-        String nachweis = dokument(h, Dokumentart.NACHWEIS, "verhinderungspflege", Zuordnungsstatus.ZUGEORDNET);
-        String vorgangId = eroeffnen(dokument(h, Dokumentart.RECHNUNG, "verhinderungspflege", Zuordnungsstatus.ZUGEORDNET));
+        String nachweis = dokument(h, Dokumentart.NACHWEIS, "VERHINDERUNGSPFLEGE", Zuordnungsstatus.ZUGEORDNET);
+        String vorgangId = eroeffnen(dokument(h, Dokumentart.RECHNUNG, "VERHINDERUNGSPFLEGE", Zuordnungsstatus.ZUGEORDNET));
 
         given().contentType(ContentType.JSON).body("""
-                        {"leistungsart":"verhinderungspflege","bezeichnung":"Nachweis Ersatzpflege","zweck":"Test"}
+                        {"leistungsart":"VERHINDERUNGSPFLEGE","bezeichnung":"Nachweis Ersatzpflege","zweck":"Test"}
                         """)
                 .when().post("/api/v1/team1/vorgaenge/" + vorgangId + "/nachweis-pruefen")
                 .then().statusCode(200).body("nachweisVorhanden", is(true));
@@ -73,9 +73,9 @@ class NachweisTest {
     @Test
     void pflegehilfsmittelBrauchenKeinenNachweis() {
         String h = haushalt();
-        String vorgangId = eroeffnen(dokument(h, Dokumentart.RECHNUNG, "pflegehilfsmittel", Zuordnungsstatus.ZUGEORDNET));
+        String vorgangId = eroeffnen(dokument(h, Dokumentart.RECHNUNG, "PFLEGEHILFSMITTEL", Zuordnungsstatus.ZUGEORDNET));
         String pi = starten(vorgangId, h);
-        zielFestlegen(pi, "pflegehilfsmittel");
+        zielFestlegen(pi, "PFLEGEHILFSMITTEL");
 
         await("Teilprozess beendet").atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
                 .until(() -> historyService.createHistoricProcessInstanceQuery().processInstanceId(pi).finished().count() == 1);
@@ -86,9 +86,9 @@ class NachweisTest {
     @Test
     void fehlenderNachweisWirdAngefordert() {
         String h = haushalt();
-        String vorgangId = eroeffnen(dokument(h, Dokumentart.RECHNUNG, "verhinderungspflege", Zuordnungsstatus.ZUGEORDNET));
+        String vorgangId = eroeffnen(dokument(h, Dokumentart.RECHNUNG, "VERHINDERUNGSPFLEGE", Zuordnungsstatus.ZUGEORDNET));
         String pi = starten(vorgangId, h);
-        zielFestlegen(pi, "verhinderungspflege");
+        zielFestlegen(pi, "VERHINDERUNGSPFLEGE");
 
         // Anforderung laeuft, der Vorgang wartet auf den Kunden
         await("Anforderung gestartet").atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(300))
@@ -106,7 +106,7 @@ class NachweisTest {
     @Test
     void unpassenderNachweisNachDerLetztenAnforderungIstNichtBeschaffbar() {
         String h = haushalt();
-        String vorgangId = eroeffnen(dokument(h, Dokumentart.RECHNUNG, "verhinderungspflege", Zuordnungsstatus.ZUGEORDNET));
+        String vorgangId = eroeffnen(dokument(h, Dokumentart.RECHNUNG, "VERHINDERUNGSPFLEGE", Zuordnungsstatus.ZUGEORDNET));
         pruefen(vorgangId, true);
         assertEquals(Nachweisstatus.OFFEN, bedarf(vorgangId).status);
 
@@ -125,7 +125,7 @@ class NachweisTest {
 
     private static void pruefen(String vorgangId, boolean weitereErlaubt) {
         given().contentType(ContentType.JSON).body("""
-                        {"leistungsart":"verhinderungspflege","bezeichnung":"Nachweis Ersatzpflege","zweck":"Test","weitereAnforderungErlaubt":%s}
+                        {"leistungsart":"VERHINDERUNGSPFLEGE","bezeichnung":"Nachweis Ersatzpflege","zweck":"Test","weitereAnforderungErlaubt":%s}
                         """.formatted(weitereErlaubt))
                 .when().post("/api/v1/team1/vorgaenge/" + vorgangId + "/nachweis-pruefen")
                 .then().statusCode(200).body("nachweisVorhanden", is(false));
@@ -141,7 +141,7 @@ class NachweisTest {
         v.put("vorgangId", vorgangId);
         v.put("pflegehaushaltId", haushalt);
         v.put("dokumentId", "");
-        v.put("leistungsart", "sonstige");
+        v.put("leistungsart", "SONSTIGE");
         v.put("betragCent", 12000L);
         v.put("gegenstelle", "Pflegekasse Muster");
         return runtimeService.startProcessInstanceByKey("T1_NachweisePruefen", v).getId();
@@ -151,8 +151,8 @@ class NachweisTest {
         Task ziel = await("Aufgabe Ziel").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
                 .until(() -> taskService.createTaskQuery().processInstanceId(pi).taskDefinitionKey("Ziel").singleResult(),
                         t -> t != null);
-        taskService.complete(ziel.getId(), Map.of("leistungsart", leistungsart, "erwartetesErgebnis", "erstattung",
-                "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "simuliert_jms"));
+        taskService.complete(ziel.getId(), Map.of("leistungsart", leistungsart, "erwartetesErgebnis", "ERSTATTUNG",
+                "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "SIMULIERT_JMS"));
     }
 
     private static String eroeffnen(String rechnung) {

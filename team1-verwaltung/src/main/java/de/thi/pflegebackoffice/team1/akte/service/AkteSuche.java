@@ -83,7 +83,7 @@ public final class AkteSuche {
                 .firstResultOptional();
     }
 
-    /** BPMN-Wert ("rechnung", "nachweis") -> Dokumentart; sonst null (unklar). */
+    /** Formularwert (RECHNUNG, NACHWEIS) -> Dokumentart; sonst null (unklar). */
     static Dokumentart dokumentart(String wert) {
         try {
             return Dokumentart.vonWert(wert);

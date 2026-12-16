@@ -8,7 +8,7 @@
     <bpmn:messageFlow id="MF_Ergebnis" name="Erkennungsergebnis" sourceRef="P_KI" targetRef="MsgErgebnis" />
   </bpmn:collaboration>
   <bpmn:process id="T1_DokumentdatenErkennen" name="Team 1 - Teilprozess: Dokumentdaten erkennen und pruefen" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Schritt 2 des Teamauftrags (Dokumentdaten erkennen und darstellen) mit dem KI-Rueckfallweg aus Teamauftrag 10. Die lokale KI-Erkennung (VLM) ist ressourcenintensiv und in der Entwicklung optional. Sie wird wie ein Backend asynchron angebunden (Folie 07, KI Option 1 und Fall 3: Sende- und Empfangsaufgabe, Queue, Camel): Erkennung beauftragen legt den Auftrag in die Queue team1.erkennungsauftrag, Camel ruft den Dienst auf und korreliert das Ergebnis als Nachricht ErkennungAbgeschlossen. Ist der Dienst aus, abgeschaltet (Konfiguration erkennung.aktiv=false) oder der Circuit Breaker offen, antwortet Camel sofort mit NICHT_VERFUEGBAR; technische Wiederholungen macht Camel, nicht das Modell. Antwortet niemand, greift erkennungTimeout. Jeder Weg endet in derselben menschlichen Pruefung (Handbuch 5.7). Fristen sind Konfiguration (team1Vorgaben): erkennungTimeout (PT5M), erfassungFrist (P2D, danach einmalige Eskalation an die Pruefstelle). Rueckgabe: erfasste Dokumentdaten, erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR, NICHT_VERFUEGBAR, ZEITUEBERSCHREITUNG), erkennungHinweis, erkennungVersuche (Zahl der Auftraege), erfassungEskaliert.</bpmn:documentation>
+    <bpmn:documentation>Dokumentdaten erkennen und darstellen (Teamauftrag Schritt 2) mit Rueckfallweg (Teamauftrag 10): Die lokale KI-Erkennung liefert einen Vorschlag; ist sie nicht verfuegbar, antwortet sie nicht rechtzeitig oder ist das Dokument nicht maschinenlesbar, geht es ohne Vorschlag weiter. Jeder Weg endet in derselben menschlichen Pruefung (Handbuch 5.7). Fristen: team1Vorgaben.erkennungTimeout und erfassungFrist (danach einmalige Eskalation an die Pruefstelle). Rueckgabe: erfasste Dokumentdaten, erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR, NICHT_VERFUEGBAR, ZEITUEBERSCHREITUNG), erkennungHinweis, erkennungVersuche, erfassungEskaliert.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_Erkennen">
       <bpmn:lane id="L_Engine" name="System">
         <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
@@ -32,7 +32,7 @@
       </bpmn:extensionElements>
     </bpmn:startEvent>
     <bpmn:sendTask id="Beauftragen" name="Erkennung beauftragen" camunda:asyncBefore="true">
-      <bpmn:documentation>Sendeaufgabe: legt den Erkennungsauftrag (dokumentId, Verweis auf die Datei) als JMS-Nachricht in die Queue team1.erkennungsauftrag. Camel uebergibt ihn an unseren KI-Dienst (Backend, steuert das lokale Modell ueber Ollama) und schickt das Ergebnis als Nachricht ErkennungAbgeschlossen zurueck. Ist der Dienst aus, per Konfiguration abgeschaltet (erkennung.aktiv=false) oder der Circuit Breaker offen, antwortet Camel sofort mit erkennungStatus NICHT_VERFUEGBAR - ohne Wartezeit bis zum Timeout. asyncBefore: Der Auftrag geht erst nach einem Commit raus. Eine sehr schnelle Antwort kann trotzdem eintreffen, bevor die Empfangsaufgabe wartet; die Korrelationsroute in Camel wiederholt deshalb bei "kein wartender Prozess" einige Male mit kurzer Verzoegerung (CIB seven puffert keine Nachrichten). Umsetzung wie Folie 09 S. 19-21: HTTP-Connector an die REST-Schnittstelle von ActiveMQ (POST ${team1Broker.url}/team1.erkennungsauftrag?type=queue, Basic-Auth). erkennungBeauftragt = false, wenn der Broker nicht mit 200 antwortet; dann greift die Zeitueberschreitung.</bpmn:documentation>
+      <bpmn:documentation>Beauftragt die KI-Erkennung mit dem Dokument (dokumentId). Ist der Dienst ausgefallen oder abgeschaltet, kommt sofort NICHT_VERFUEGBAR zurueck. erkennungBeauftragt = false, wenn der Auftrag nicht abgegeben werden konnte; dann greift die Zeitueberschreitung.</bpmn:documentation>
       <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="dokumentId">${dokumentId}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Broker.url}/team1.erkennungsauftrag?type=queue</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="erkennungBeauftragt">${statusCode == 200}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
         <camunda:executionListener expression="${execution.setVariable(&#39;erkennungVersuche&#39;, erkennungVersuche + 1)}" event="start" />
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
@@ -40,11 +40,11 @@
     </bpmn:sendTask>
     <bpmn:eventBasedGateway id="WartenErgebnis" name="Auf Erkennungs­ergebnis warten" />
     <bpmn:intermediateCatchEvent id="MsgErgebnis" name="Erkennungs­ergebnis erhalten">
-      <bpmn:documentation>Nachrichtenbasiertes Zwischenereignis (Pflichtbaustein Projektvorgaben): KI-Dienst bzw. Simulator (Datei oder Postman) -&gt; JMS-Queue -&gt; Apache Camel -&gt; Korrelation von ErkennungAbgeschlossen ueber dokumentId. Nutzdaten: erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR oder NICHT_VERFUEGBAR) und bei VORSCHLAG absender, datum, betragCent, zeitraum, dokumentart, bezugsperson, leistungsart, nachweisBeigefuegt sowie erkennungHinweis mit der Unsicherheit. Unbekannte Werte von erkennungStatus gelten als NICHT_VERFUEGBAR; den Hinweis fuer die Pruefaufgabe ergaenzt die Korrelation (ErkennungKorrelation).</bpmn:documentation>
+      <bpmn:documentation>Ergebnis der KI-Erkennung (Nachricht ErkennungAbgeschlossen, Korrelation ueber dokumentId). Nutzdaten: erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR oder NICHT_VERFUEGBAR), bei VORSCHLAG die erkannten Felder (absender, datum, betragCent, zeitraum, dokumentart, bezugsperson, leistungsart, nachweisBeigefuegt) und erkennungHinweis mit der Unsicherheit. Unbekannte Statuswerte gelten als NICHT_VERFUEGBAR.</bpmn:documentation>
       <bpmn:messageEventDefinition id="MsgErgebnis_med" messageRef="Msg_ErkennungAbgeschlossen" />
     </bpmn:intermediateCatchEvent>
     <bpmn:intermediateCatchEvent id="ErkTimeout" name="Zeitueber­schreitung">
-      <bpmn:documentation>Notbremse, falls der Dienst haengt (ausgefallene oder abgeschaltete Dienste meldet Camel sofort). erkennungTimeout etwas ueber der normalen Rechenzeit waehlen.</bpmn:documentation>
+      <bpmn:documentation>Notbremse, falls die Erkennung haengt. team1Vorgaben.erkennungTimeout liegt etwas ueber der normalen Rechenzeit.</bpmn:documentation>
       <bpmn:extensionElements><camunda:inputOutput><camunda:outputParameter name="erkennungStatus">ZEITUEBERSCHREITUNG</camunda:outputParameter><camunda:outputParameter name="erkennungHinweis">Automatische Erkennung hat nicht rechtzeitig geantwortet - bitte alle Daten manuell aus dem Dokument erfassen.</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements>
       <bpmn:timerEventDefinition id="ErkTimeout_ted">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.erkennungTimeout}</bpmn:timeDuration>
@@ -52,7 +52,7 @@
     </bpmn:intermediateCatchEvent>
     <bpmn:exclusiveGateway id="GwManuell" name="" />
     <bpmn:userTask id="Erfassen" name="Dokumentdaten erfassen" camunda:candidateGroups="backoffice">
-      <bpmn:documentation>Rolle: Pflege-Backoffice (Prueferin). Anlass: Dokument eingegangen - mit KI-Vorschlag (Normalfall) oder ohne, wenn die Erkennung nicht verfuegbar war, nicht rechtzeitig geantwortet hat oder das Dokument nicht maschinenlesbar war (erkennungHinweis sagt, welcher Fall vorliegt). Eingaben: Dokument und Hinweis der automatischen Erkennung mit Unsicherheit (schreibgeschuetzt angezeigt). Ergebnis: bestaetigte oder korrigierte Dokumentdaten (die Zuordnung zu Pflegehaushalt und Vorgang ermittelt danach die Akte-Suche in T1_DokumentZuordnen); lesbar = nein, wenn das Dokument auch fuer einen Menschen nicht verwertbar ist (dann fordert der Dokumenteingang automatisch eine neue Kopie an). Keine erfundenen Werte uebernehmen. Frist: team1Vorgaben.erfassungFrist (P2D, Projektannahme) - danach bleibt die Aufgabe offen, wird aber einmalig an die Pruefstelle eskaliert (keine zyklische Erinnerung); Auffangnetz bleibt die Eingangsfrist im Dokumenteingang. Ob Nachweise fehlen, entscheidet nicht die Sachbearbeitung per Checkbox, sondern die Entscheidungstabelle T1_Nachweisbedarf.</bpmn:documentation>
+      <bpmn:documentation>Rolle: Pflege-Backoffice (Prueferin). Anlass: Dokument eingegangen, mit KI-Vorschlag oder ohne (erkennungHinweis nennt den Grund). Eingaben: Dokument und Hinweis der Erkennung mit Unsicherheit (schreibgeschuetzt). Ergebnis: bestaetigte oder korrigierte Dokumentdaten; lesbar = nein, wenn das Dokument auch fuer einen Menschen nicht verwertbar ist (dann fordert der Dokumenteingang eine neue Kopie an). Keine erfundenen Werte uebernehmen. Ob Nachweise fehlen, entscheidet spaeter T1_Nachweisbedarf. Frist: team1Vorgaben.erfassungFrist (Projektannahme), danach einmalige Eskalation an die Pruefstelle, die Aufgabe bleibt offen.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="erkennungHinweis" label="Hinweis der automatischen Erkennung" type="string">
@@ -69,18 +69,18 @@
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="rechnung" name="rechnung" />
-            <camunda:value id="nachweis" name="nachweis" />
+            <camunda:value id="RECHNUNG" name="Rechnung" />
+            <camunda:value id="NACHWEIS" name="Nachweis" />
           </camunda:formField>
           <camunda:formField id="bezugsperson" label="Erkannte Bezugsperson" type="string" />
           <camunda:formField id="leistungsart" label="Leistungsart" type="enum">
             <camunda:validation>
               <camunda:constraint name="required" />
             </camunda:validation>
-            <camunda:value id="entlastungsleistung" name="entlastungsleistung" />
-            <camunda:value id="verhinderungspflege" name="verhinderungspflege" />
-            <camunda:value id="pflegehilfsmittel" name="pflegehilfsmittel" />
-            <camunda:value id="sonstige" name="sonstige" />
+            <camunda:value id="ENTLASTUNGSLEISTUNG" name="Entlastungsleistung" />
+            <camunda:value id="VERHINDERUNGSPFLEGE" name="Verhinderungspflege" />
+            <camunda:value id="PFLEGEHILFSMITTEL" name="Pflegehilfsmittel" />
+            <camunda:value id="SONSTIGE" name="Sonstige" />
           </camunda:formField>
           <camunda:formField id="nachweisBeigefuegt" label="Liegt dem Dokument ein Nachweis bei?" type="boolean" />
         </camunda:formData>
@@ -94,7 +94,7 @@
     </bpmn:boundaryEvent>
     <bpmn:endEvent id="EndEskaliert" name="Pruefstelle eingebunden" />
     <bpmn:serviceTask id="Eskalieren" name="An Pruefstelle eskalieren">
-      <bpmn:documentation>Einmalige Eskalation (Teamauftrag 5: weitere Eskalationsstufe anzeigen; Handbuch 5.5: zustaendige Rolle). Die Aufgabe "Dokumentdaten pruefen und erfassen" bleibt unveraendert offen; zusaetzlich sieht sie jetzt die Pruefstelle, die Prioritaet steigt und die Vorgangsuebersicht zeigt "ueberfaellig". Kein Abbruch: Der Kunde soll nicht unter internem Verzug leiden. Keine zyklische Erinnerung (Teamregel "keine periodische Erinnerung"). Umsetzung: REST-Aufruf per HTTP-Connector an die Team-1-API. POST /aufgaben/eskalation (Gruppe pruefstelle, Prioritaet 80).</bpmn:documentation>
+      <bpmn:documentation>Einmalige Eskalation (Teamauftrag 5; Handbuch 5.5): "Dokumentdaten pruefen und erfassen" bleibt offen, zusaetzlich sieht die Pruefstelle die Aufgabe, die Prioritaet steigt und die Vorgangsuebersicht zeigt "ueberfaellig". Kein Abbruch und keine zyklische Erinnerung: Der Kunde soll nicht unter internem Verzug leiden.</bpmn:documentation>
       <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="prozessinstanzId">${execution.processInstanceId}</camunda:entry><camunda:entry key="aufgabe">Erfassen</camunda:entry><camunda:entry key="gruppe">pruefstelle</camunda:entry><camunda:entry key="prioritaet">${80}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/aufgaben/eskalation</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="eskaliert">${S(response).prop('erledigt').boolValue()}</camunda:outputParameter><camunda:outputParameter name="erfassungEskaliert">${S(response).prop(&#39;erledigt&#39;).boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
       </bpmn:extensionElements>
     </bpmn:serviceTask>

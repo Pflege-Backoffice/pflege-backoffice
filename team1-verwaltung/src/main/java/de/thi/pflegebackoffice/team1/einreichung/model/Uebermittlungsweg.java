@@ -13,20 +13,9 @@ import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 /** Wie eine Einreichung an die Gegenstelle geht. */
 // EIGENER CODE START (@Johannes-01)
 public enum Uebermittlungsweg implements BpmnWert {
-    SIMULIERT_JMS("simuliert_jms"),
-    MANUELL("manuell");
+    SIMULIERT_JMS,
+    MANUELL;
     // EIGENER CODE ENDE (@Johannes-01)
-
-    private final String wert;
-
-    Uebermittlungsweg(String wert) {
-        this.wert = wert;
-    }
-
-    @Override
-    public String wert() {
-        return wert;
-    }
 
     public static Uebermittlungsweg vonWert(String wert) {
         return BpmnWert.vonWert(Uebermittlungsweg.class, wert);

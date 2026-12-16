@@ -95,7 +95,7 @@ Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
 
 ## OP-009: Werte von `Freigabeergebnis` und `Antworttyp` bestätigen
 
-- `Freigabeergebnis` (liefert Team 2): `freigegeben, aenderung, abgelehnt, nicht_berechtigt, keine_entscheidung`.
+- `Freigabeergebnis` (liefert Team 2): `FREIGEGEBEN, AENDERUNG, ABGELEHNT, NICHT_BERECHTIGT, KEINE_ENTSCHEIDUNG`.
 - `Antworttyp` (liefert Team 3): `BESTAETIGUNG, TEILRESULTAT, ABLEHNUNG, RUECKFRAGE, NACHFORDERUNG,
   KEINE_ANTWORT, UNBEKANNT`. Liegen vorerst bei Team 1, weil nur Team 1 sie speichert.
 - **Betroffene Teams:** Team 2, Team 3
@@ -154,7 +154,7 @@ Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
 
 - Stand Team 1 (2026-12-12, vorläufig für den Happy Path, noch nicht mit Johannes, Hendran und
   Team 2/3 abgestimmt):
-  - **Kundenfreigabe:** gilt immer als erteilt. `T1_EinreichungFreigeben` hält `freigegeben` per REST
+  - **Kundenfreigabe:** gilt immer als erteilt. `T1_EinreichungFreigeben` hält `FREIGEGEBEN` per REST
     fest; die Anforderung an Team 2 (`T1_Kundenentscheidung`, Ereignis 4/5) wird nicht aufgerufen.
     Ablehnung und Änderungswunsch sind im Modell, werden aber nicht erreicht.
   - **Grundsatz Kommunikation:** Team 1 spricht mit anderen Teams nur über Nachrichten. Sobald eine

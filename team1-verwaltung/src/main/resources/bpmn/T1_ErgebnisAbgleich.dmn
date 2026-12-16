@@ -5,14 +5,14 @@
     <decisionTable id="DT_ErgebnisAbgleich" hitPolicy="FIRST">
       <input id="In_Erwartet" label="Erwartetes Ergebnis">
         <inputExpression id="InExpr_Erwartet" typeRef="string"><text>erwartetesErgebnis</text></inputExpression>
-        <inputValues id="InVal_Erwartet"><text>"erstattung","teilerstattung"</text></inputValues>
+        <inputValues id="InVal_Erwartet"><text>"ERSTATTUNG","TEILERSTATTUNG"</text></inputValues>
       </input>
       <input id="In_Tatsaechlich" label="Tatsaechliches Ergebnis">
         <inputExpression id="InExpr_Tatsaechlich" typeRef="string"><text>tatsaechlichesErgebnis</text></inputExpression>
-        <inputValues id="InVal_Tatsaechlich"><text>"erstattung","teilerstattung","ablehnung","sonstiges"</text></inputValues>
+        <inputValues id="InVal_Tatsaechlich"><text>"ERSTATTUNG","TEILERSTATTUNG","ABLEHNUNG","SONSTIGES"</text></inputValues>
       </input>
       <input id="In_Differenz" label="Differenz erstattet - erwartet (Cent)">
-        <inputExpression id="InExpr_Differenz" typeRef="long" expressionLanguage="feel"><text>if betragErstattetCent = null or (erwarteterBetragCent = null and erwartetesErgebnis = "teilerstattung") then null else betragErstattetCent - (if erwarteterBetragCent = null then betragCent else erwarteterBetragCent)</text></inputExpression>
+        <inputExpression id="InExpr_Differenz" typeRef="long" expressionLanguage="feel"><text>if betragErstattetCent = null or (erwarteterBetragCent = null and erwartetesErgebnis = "TEILERSTATTUNG") then null else betragErstattetCent - (if erwarteterBetragCent = null then betragCent else erwarteterBetragCent)</text></inputExpression>
       </input>
       <output id="Out_Status" label="Abgleichstatus" name="abgleichStatus" typeRef="string">
         <outputValues id="OutVal_Status"><text>"ENTSPRICHT","ABWEICHUNG","NEGATIV"</text></outputValues>
@@ -20,21 +20,21 @@
       <rule id="R1">
         <description>Ablehnung ist immer negativ</description>
         <inputEntry id="R1_I1"><text></text></inputEntry>
-        <inputEntry id="R1_I2"><text>"ablehnung"</text></inputEntry>
+        <inputEntry id="R1_I2"><text>"ABLEHNUNG"</text></inputEntry>
         <inputEntry id="R1_I3"><text></text></inputEntry>
         <outputEntry id="R1_O1"><text>"NEGATIV"</text></outputEntry>
       </rule>
       <rule id="R2">
         <description>Sonstiges Ergebnis muss erklaert werden</description>
         <inputEntry id="R2_I1"><text></text></inputEntry>
-        <inputEntry id="R2_I2"><text>"sonstiges"</text></inputEntry>
+        <inputEntry id="R2_I2"><text>"SONSTIGES"</text></inputEntry>
         <inputEntry id="R2_I3"><text></text></inputEntry>
         <outputEntry id="R2_O1"><text>"ABWEICHUNG"</text></outputEntry>
       </rule>
       <rule id="R3">
         <description>Mindestens der erwartete Betrag wurde erstattet</description>
         <inputEntry id="R3_I1"><text></text></inputEntry>
-        <inputEntry id="R3_I2"><text>"erstattung","teilerstattung"</text></inputEntry>
+        <inputEntry id="R3_I2"><text>"ERSTATTUNG","TEILERSTATTUNG"</text></inputEntry>
         <inputEntry id="R3_I3"><text>&gt;= 0</text></inputEntry>
         <outputEntry id="R3_O1"><text>"ENTSPRICHT"</text></outputEntry>
       </rule>
@@ -47,15 +47,15 @@
       </rule>
       <rule id="R5">
         <description>Betrag unbekannt: volle Erstattung wie erwartet</description>
-        <inputEntry id="R5_I1"><text>"erstattung"</text></inputEntry>
-        <inputEntry id="R5_I2"><text>"erstattung"</text></inputEntry>
+        <inputEntry id="R5_I1"><text>"ERSTATTUNG"</text></inputEntry>
+        <inputEntry id="R5_I2"><text>"ERSTATTUNG"</text></inputEntry>
         <inputEntry id="R5_I3"><text>null</text></inputEntry>
         <outputEntry id="R5_O1"><text>"ENTSPRICHT"</text></outputEntry>
       </rule>
       <rule id="R6">
         <description>Betrag unbekannt oder kein erwarteter Teilbetrag erfasst: Teilerstattung erwartet, mindestens Teilerstattung erhalten</description>
-        <inputEntry id="R6_I1"><text>"teilerstattung"</text></inputEntry>
-        <inputEntry id="R6_I2"><text>"erstattung","teilerstattung"</text></inputEntry>
+        <inputEntry id="R6_I1"><text>"TEILERSTATTUNG"</text></inputEntry>
+        <inputEntry id="R6_I2"><text>"ERSTATTUNG","TEILERSTATTUNG"</text></inputEntry>
         <inputEntry id="R6_I3"><text>null</text></inputEntry>
         <outputEntry id="R6_O1"><text>"ENTSPRICHT"</text></outputEntry>
       </rule>

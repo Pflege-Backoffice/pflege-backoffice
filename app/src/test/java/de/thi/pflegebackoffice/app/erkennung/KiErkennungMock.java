@@ -20,7 +20,7 @@ public class KiErkennungMock extends KiErkennung {
     @Override
     public Erkennungsergebnis erkennen(Erkennungsauftrag auftrag) {
         return new Erkennungsergebnis(auftrag.dokumentId(), "VORSCHLAG", "Pflegedienst Sonnenschein GmbH",
-                "2026-11-28", 12450L, "11/2026", "rechnung", "", "entlastungsleistung", false,
+                "2026-11-28", 12450L, "11/2026", "RECHNUNG", "", "ENTLASTUNGSLEISTUNG", false,
                 "Testdaten des Erkennungs-Mocks (keine echte Texterkennung).");
     }
 }

@@ -8,10 +8,10 @@
   </bpmn:collaboration>
   <bpmn:message id="Msg_FreigabeEingegangen" name="FreigabeEingegangen" />
   <bpmn:process id="T1_Kundenentscheidung" name="Team 1 - Teilprozess: Kundenentscheidung einholen (ueber Team 2)" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Teamauftrag 1, Schritt 8 mit Team 2 (Teamauftrag 1, Abschnitt 7): Team 1 fordert die Entscheidung an, Team 2 holt sie beim Kunden ein, prueft die Berechtigung und meldet sie als Ereignis FREIGABE_ERTEILT_ODER_VERWEIGERT zurueck (Queue team1.eingang, Korrelation ueber vorgangId). Ohne Antwort innerhalb freigabeFrist gilt keine_entscheidung. Bis Team 2 liefert, wird die Antwort ueber POST /api/v1/team1/simulation/ereignisse eingespielt (Integrationspaket 7.5); das Modell bleibt beim Austausch gleich. Ergebnis: freigabe, kommentar.</bpmn:documentation>
+    <bpmn:documentation>Teamauftrag 1, Schritt 8 mit Team 2 (Abschnitt 7): Team 1 fordert die Entscheidung an, Team 2 holt sie beim Kunden ein, prueft die Berechtigung und meldet FREIGABE_ERTEILT_ODER_VERWEIGERT zurueck (Korrelation ueber vorgangId). Ohne Antwort innerhalb freigabeFrist gilt KEINE_ENTSCHEIDUNG. Ergebnis: freigabe, kommentar.</bpmn:documentation>
     <bpmn:startEvent id="Start" name="Entscheidung erforderlich" />
     <bpmn:sendTask id="Anfordern" name="Kundenentscheidung anfordern" camunda:asyncBefore="true">
-      <bpmn:documentation>Integrationspaket 7.1 (Team 1 an Team 2: Anforderung einer Freigabe, Benachrichtigung oder Berechtigungspruefung). Team 2 zeigt dem Kunden Inhalt, Empfaenger, Anlagen und erwartete Folge (Teamauftrag 1, Schritt 7) und prueft, ob die freigebende Person berechtigt ist (Teamauftrag 6.1). Fall 2 der Vorlesung 07: POST in die Queue team1_KundenentscheidungAnfordern, Camel verteilt nach T1_Nachrichtenrouting an Team 2.</bpmn:documentation>
+      <bpmn:documentation>Fordert bei Team 2 die Freigabe an (Integrationspaket 7.1). Team 2 zeigt dem Kunden Inhalt, Empfaenger, Anlagen und erwartete Folge (Teamauftrag 1, Schritt 7) und prueft, ob die freigebende Person berechtigt ist (Teamauftrag 6.1).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -61,14 +61,14 @@
     <bpmn:intermediateThrowEvent id="KeineEntscheidung" name="Keine Entscheidung festgehalten">
       <bpmn:extensionElements>
         <camunda:inputOutput>
-          <camunda:outputParameter name="freigabe">keine_entscheidung</camunda:outputParameter>
+          <camunda:outputParameter name="freigabe">KEINE_ENTSCHEIDUNG</camunda:outputParameter>
           <camunda:outputParameter name="kommentar" />
         </camunda:inputOutput>
       </bpmn:extensionElements>
     </bpmn:intermediateThrowEvent>
     <bpmn:exclusiveGateway id="GwMerge" />
     <bpmn:serviceTask id="Festhalten" name="Freigabe festhalten" camunda:asyncBefore="true">
-      <bpmn:documentation>Teamauftrag 1, Schritt 8: Freigabe, Ablehnung oder Aenderungswunsch ist gespeichert (an der Einreichung, mit Kommentar und Zeitpunkt). Werte: freigegeben | aenderung | abgelehnt | nicht_berechtigt (Berechtigungspruefung bei Team 2) | keine_entscheidung (Frist abgelaufen). REST per HTTP-Connector (Fall 1): PUT /vorgaenge/{vorgangId}/einreichung/freigabe.</bpmn:documentation>
+      <bpmn:documentation>Speichert die Entscheidung mit Kommentar und Zeitpunkt an der Einreichung (Teamauftrag 1, Schritt 8). Werte: FREIGEGEBEN | AENDERUNG | ABGELEHNT | NICHT_BERECHTIGT (Berechtigungspruefung bei Team 2) | KEINE_ENTSCHEIDUNG (Frist abgelaufen).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="anfrage">

@@ -55,22 +55,22 @@ public class KiErkennung {
     private static final Pattern DATUM = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     private static final int MAX_SEITEN = 3;
     private static final int DPI = 150;
-    private static final Set<String> DOKUMENTARTEN = Set.of("rechnung", "nachweis");
+    private static final Set<String> DOKUMENTARTEN = Set.of("RECHNUNG", "NACHWEIS");
     private static final Set<String> LEISTUNGSARTEN =
-            Set.of("entlastungsleistung", "verhinderungspflege", "pflegehilfsmittel", "sonstige");
+            Set.of("ENTLASTUNGSLEISTUNG", "VERHINDERUNGSPFLEGE", "PFLEGEHILFSMITTEL", "SONSTIGE");
 
     private static final String PROMPT = """
             Du liest ein deutsches Dokument aus der Pflege (Rechnung oder Leistungsnachweis) fuer eine Pflegekasse.
             Antworte nur mit JSON nach dem vorgegebenen Schema. Erfinde nichts: Was du nicht sicher lesen kannst,
             laesst du leer und nennst es in "unsicherheit".
             - lesbar: false, wenn das Dokument unscharf, abgeschnitten oder ohne erkennbaren Text ist
-            - dokumentart: "rechnung" (mit Betrag) oder "nachweis" (Leistungsnachweis ohne Betrag)
+            - dokumentart: "RECHNUNG" (mit Betrag) oder "NACHWEIS" (Leistungsnachweis ohne Betrag)
             - absender: Name des Ausstellers (Pflegedienst, Sanitaetshaus …)
             - datum: Rechnungs- bzw. Ausstellungsdatum als JJJJ-MM-TT
             - betragCent: Gesamtbetrag in Cent (124,50 EUR = 12450), 0 wenn kein Betrag
             - zeitraum: Leistungszeitraum, wie er auf dem Dokument steht
             - bezugsperson: pflegebeduerftige Person, fuer die die Leistung erbracht wurde
-            - leistungsart: entlastungsleistung (§ 45b), verhinderungspflege (§ 39), pflegehilfsmittel (§ 40) oder sonstige
+            - leistungsart: ENTLASTUNGSLEISTUNG (§ 45b), VERHINDERUNGSPFLEGE (§ 39), PFLEGEHILFSMITTEL (§ 40) oder SONSTIGE
             - nachweisBeigefuegt: true, wenn einer Rechnung ein Leistungsnachweis beiliegt
             """;
 
@@ -79,14 +79,14 @@ public class KiErkennung {
               "bezugsperson","leistungsart","nachweisBeigefuegt","unsicherheit"],
              "properties":{
               "lesbar":{"type":"boolean"},
-              "dokumentart":{"type":"string","enum":["rechnung","nachweis"]},
+              "dokumentart":{"type":"string","enum":["RECHNUNG","NACHWEIS"]},
               "absender":{"type":"string"},
               "datum":{"type":"string"},
               "betragCent":{"type":"integer"},
               "zeitraum":{"type":"string"},
               "bezugsperson":{"type":"string"},
               "leistungsart":{"type":"string",
-                "enum":["entlastungsleistung","verhinderungspflege","pflegehilfsmittel","sonstige"]},
+                "enum":["ENTLASTUNGSLEISTUNG","VERHINDERUNGSPFLEGE","PFLEGEHILFSMITTEL","SONSTIGE"]},
               "nachweisBeigefuegt":{"type":"boolean"},
               "unsicherheit":{"type":"string"}}}
             """;
@@ -203,7 +203,7 @@ public class KiErkennung {
                 a.zeitraum(),
                 DOKUMENTARTEN.contains(a.dokumentart()) ? a.dokumentart() : null,
                 a.bezugsperson(),
-                LEISTUNGSARTEN.contains(a.leistungsart()) ? a.leistungsart() : "sonstige",
+                LEISTUNGSARTEN.contains(a.leistungsart()) ? a.leistungsart() : "SONSTIGE",
                 a.nachweisBeigefuegt(),
                 "Vorschlag von " + modell + ": alle Werte mit dem Dokument vergleichen." + unsicher);
     }

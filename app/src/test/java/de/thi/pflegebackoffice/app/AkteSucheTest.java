@@ -30,8 +30,8 @@ class AkteSucheTest {
     @Test
     void ohneHaushaltUnklar() {
         String dok = dokument(null);
-        suchen(dok, null, "rechnung", 5000, "Niemand Bekanntes", null, null)
-                .body("zuordnung", is("unklar"));
+        suchen(dok, null, "RECHNUNG", 5000, "Niemand Bekanntes", null, null)
+                .body("zuordnung", is("UNKLAR"));
     }
 
     @Test
@@ -39,12 +39,12 @@ class AkteSucheTest {
         String h1 = haushalt("Anna Eins");
         String h2 = haushalt("Bernd Zwei");
         String absender = "Pflegedienst " + zufall();
-        suchen(dokument(h1), h1, "rechnung", 13100, "Anna Eins", null, null, absender).body("zuordnung", is("eindeutig"));
+        suchen(dokument(h1), h1, "RECHNUNG", 13100, "Anna Eins", null, null, absender).body("zuordnung", is("EINDEUTIG"));
 
         // gleicher Pflegedienst, Betrag und Tag - aber anderer Haushalt: keine Dublette
-        suchen(dokument(h2), h2, "rechnung", 13100, "Bernd Zwei", null, null, absender).body("zuordnung", is("eindeutig"));
+        suchen(dokument(h2), h2, "RECHNUNG", 13100, "Bernd Zwei", null, null, absender).body("zuordnung", is("EINDEUTIG"));
         // derselbe Haushalt: Dublette
-        suchen(dokument(h1), h1, "rechnung", 13100, "Anna Eins", null, null, absender).body("zuordnung", is("dublette"));
+        suchen(dokument(h1), h1, "RECHNUNG", 13100, "Anna Eins", null, null, absender).body("zuordnung", is("DUBLETTE"));
     }
 
     @Test
@@ -54,8 +54,8 @@ class AkteSucheTest {
         String wartet = vorgang(h, Vorgangszustand.WARTET_AUF_KUNDE, bezug);
         vorgang(h, Vorgangszustand.WARTET_AUF_KUNDE, "VG-T2-" + zufall());   // wartet auf etwas anderes
 
-        suchen(dokument(h), h, "nachweis", 0, "Clara Bezug", bezug, null)
-                .body("zuordnung", is("bestehend")).body("bestehenderVorgangId", is(wartet));
+        suchen(dokument(h), h, "NACHWEIS", 0, "Clara Bezug", bezug, null)
+                .body("zuordnung", is("BESTEHEND")).body("bestehenderVorgangId", is(wartet));
     }
 
     @Test
@@ -64,8 +64,8 @@ class AkteSucheTest {
         vorgang(h, Vorgangszustand.WARTET_AUF_KUNDE, null);
         vorgang(h, Vorgangszustand.WARTET_AUF_KUNDE, null);
 
-        suchen(dokument(h), h, "nachweis", 0, "Dora Doppelt", null, null)
-                .body("zuordnung", is("unklar")).body("zuordnungsHinweis", containsString("Mehrere Vorgaenge"));
+        suchen(dokument(h), h, "NACHWEIS", 0, "Dora Doppelt", null, null)
+                .body("zuordnung", is("UNKLAR")).body("zuordnungsHinweis", containsString("Mehrere Vorgaenge"));
     }
 
     @Test
@@ -73,8 +73,8 @@ class AkteSucheTest {
         String h = haushalt("Emil Eigen");
         String fremd = vorgang(haushalt("Frieda Fremd"), Vorgangszustand.IN_BEARBEITUNG, null);
 
-        suchen(dokument(h), h, "rechnung", 4200, "Emil Eigen", null, fremd)
-                .body("zuordnung", is("unklar")).body("zuordnungsHinweis", containsString(fremd));
+        suchen(dokument(h), h, "RECHNUNG", 4200, "Emil Eigen", null, fremd)
+                .body("zuordnung", is("UNKLAR")).body("zuordnungsHinweis", containsString(fremd));
     }
 
     private ValidatableResponse suchen(String dok, String haushalt, String art, long betragCent, String person,
@@ -88,7 +88,7 @@ class AkteSucheTest {
         return given().contentType(ContentType.JSON).body("""
                         {"pflegehaushaltId":%s,"bezugVorgangId":%s,"bestehenderVorgangId":%s,"dokumentart":"%s",
                          "lesbar":true,"absender":"%s","datum":"2026-11-28","betragCent":%d,"zeitraum":"11/2026",
-                         "bezugsperson":"%s","leistungsart":"entlastungsleistung","nachweisBeigefuegt":false}
+                         "bezugsperson":"%s","leistungsart":"ENTLASTUNGSLEISTUNG","nachweisBeigefuegt":false}
                         """.formatted(json(haushalt), json(bezugVorgangId), json(bestehenderVorgangId), art,
                         absender, betragCent, person))
                 .when().post("/api/v1/team1/akte/dokumente/" + dok + "/zuordnung-suchen")
@@ -98,7 +98,7 @@ class AkteSucheTest {
     private static String dokument(String haushalt) {
         String id = "DK-" + zufall();
         given().contentType(ContentType.JSON).body("""
-                        {"dokumentId":"%s","herkunft":"Upload","pflegehaushaltId":%s,"dateiname":"test.pdf"}
+                        {"dokumentId":"%s","herkunft":"UPLOAD","pflegehaushaltId":%s,"dateiname":"test.pdf"}
                         """.formatted(id, json(haushalt)))
                 .when().post("/api/v1/team1/akte/dokumente").then().statusCode(200);
         return id;

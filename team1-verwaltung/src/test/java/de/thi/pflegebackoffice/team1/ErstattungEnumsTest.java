@@ -28,27 +28,27 @@ class ErstattungEnumsTest {
 
     @Test
     void leistungsart() {
-        for (String w : List.of("entlastungsleistung", "verhinderungspflege", "pflegehilfsmittel", "sonstige")) {
+        for (String w : List.of("ENTLASTUNGSLEISTUNG", "VERHINDERUNGSPFLEGE", "PFLEGEHILFSMITTEL", "SONSTIGE")) {
             assertEquals(w, Leistungsart.vonWert(w).wert());
         }
     }
 
     @Test
     void ergebnisart() {
-        for (String w : List.of("erstattung", "teilerstattung", "ablehnung", "sonstiges")) {
+        for (String w : List.of("ERSTATTUNG", "TEILERSTATTUNG", "ABLEHNUNG", "SONSTIGES")) {
             assertEquals(w, Ergebnisart.vonWert(w).wert());
         }
     }
 
     @Test
     void uebermittlungsweg() {
-        assertEquals(Uebermittlungsweg.SIMULIERT_JMS, Uebermittlungsweg.vonWert("simuliert_jms"));
-        assertEquals(Uebermittlungsweg.MANUELL, Uebermittlungsweg.vonWert("manuell"));
+        assertEquals(Uebermittlungsweg.SIMULIERT_JMS, Uebermittlungsweg.vonWert("SIMULIERT_JMS"));
+        assertEquals(Uebermittlungsweg.MANUELL, Uebermittlungsweg.vonWert("MANUELL"));
     }
 
     @Test
     void freigabeergebnis() {
-        for (String w : List.of("freigegeben", "aenderung", "abgelehnt", "nicht_berechtigt", "keine_entscheidung")) {
+        for (String w : List.of("FREIGEGEBEN", "AENDERUNG", "ABGELEHNT", "NICHT_BERECHTIGT", "KEINE_ENTSCHEIDUNG")) {
             assertEquals(w, Freigabeergebnis.vonWert(w).wert());
         }
     }
@@ -67,7 +67,7 @@ class ErstattungEnumsTest {
 
     @Test
     void unbekannterWertWirdAbgewiesen() {
-        assertThrows(IllegalArgumentException.class, () -> Leistungsart.vonWert("Verhinderungspflege"));
+        assertThrows(IllegalArgumentException.class, () -> Leistungsart.vonWert("verhinderungspflege"));
     }
 }
 // KI-GENERIERT ENDE (Claude, Anthropic)

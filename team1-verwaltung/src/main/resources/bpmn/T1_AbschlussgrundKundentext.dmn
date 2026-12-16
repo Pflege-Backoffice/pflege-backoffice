@@ -60,12 +60,12 @@
         <outputEntry id="R15_O1"><text>"Die Unterlagen zur Rueckfrage der Gegenstelle sind nicht eingegangen."</text></outputEntry>
       </rule>
       <rule id="R16">
-        <description>Review A5: nachgereichte Unterlagen waren wiederholt nicht der angeforderte Nachweis</description>
+        <description>Nachgereichte Unterlagen waren wiederholt nicht der angeforderte Nachweis</description>
         <inputEntry id="R16_I1"><text>"NACHWEIS_NICHT_PASSEND"</text></inputEntry>
         <outputEntry id="R16_O1"><text>"Die nachgereichten Unterlagen enthielten nicht den benoetigten Nachweis."</text></outputEntry>
       </rule>
       <rule id="R_DOKUMENTART_UNKLAR">
-        <description>Review A7: weder Rechnung noch Nachweis erkannt</description>
+        <description>Weder Rechnung noch Nachweis erkannt</description>
         <inputEntry id="R_DOKUMENTART_UNKLAR_I1"><text>"DOKUMENTART_UNKLAR"</text></inputEntry>
         <outputEntry id="R_DOKUMENTART_UNKLAR_O1"><text>"Es war nicht erkennbar, ob es sich um eine Rechnung oder einen Nachweis handelt."</text></outputEntry>
       </rule>
@@ -95,7 +95,7 @@
         <outputEntry id="R_NACHWEIS_ABGELEGT_O1"><text>"Ihr Nachweis wurde in Ihrer Akte abgelegt und zugeordnet. Er wird erst zusammen mit der zugehoerigen Rechnung eingereicht; eine Erstattung erhalten Sie ueber diese Rechnung."</text></outputEntry>
       </rule>
       <rule id="R_NACHWEIS_GESCHLOSSEN">
-        <description>Nachweis kommt erst nach Abschluss des Vorgangs (Antwort des Dozenten auf das Review): abgelegt, Sachbearbeitung prueft</description>
+        <description>Nachweis kommt erst nach Abschluss des Vorgangs: abgelegt, Sachbearbeitung prueft</description>
         <inputEntry id="R_NACHWEIS_GESCHLOSSEN_I1"><text>"NACHWEIS_ZU_GESCHLOSSENEM_VORGANG"</text></inputEntry>
         <outputEntry id="R_NACHWEIS_GESCHLOSSEN_O1"><text>"Ihr Nachweis wurde in Ihrer Akte abgelegt. Der zugehoerige Vorgang war bereits abgeschlossen; unsere Sachbearbeitung prueft, ob Ihre Rechnung jetzt doch eingereicht werden kann."</text></outputEntry>
       </rule>

@@ -13,23 +13,12 @@ import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 /** Entscheidung der Kundin/des Kunden ueber eine Einreichung. Werte liefert Team 2. */
 // EIGENER CODE START (@Johannes-01)
 public enum Freigabeergebnis implements BpmnWert {
-    FREIGEGEBEN("freigegeben"),
-    AENDERUNG("aenderung"),
-    ABGELEHNT("abgelehnt"),
-    NICHT_BERECHTIGT("nicht_berechtigt"),
-    KEINE_ENTSCHEIDUNG("keine_entscheidung");
+    FREIGEGEBEN,
+    AENDERUNG,
+    ABGELEHNT,
+    NICHT_BERECHTIGT,
+    KEINE_ENTSCHEIDUNG;
     // EIGENER CODE ENDE (@Johannes-01)
-
-    private final String wert;
-
-    Freigabeergebnis(String wert) {
-        this.wert = wert;
-    }
-
-    @Override
-    public String wert() {
-        return wert;
-    }
 
     public static Freigabeergebnis vonWert(String wert) {
         return BpmnWert.vonWert(Freigabeergebnis.class, wert);

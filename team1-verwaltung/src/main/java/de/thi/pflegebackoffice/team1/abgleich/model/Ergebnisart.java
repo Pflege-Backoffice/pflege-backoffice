@@ -13,22 +13,11 @@ import de.thi.pflegebackoffice.shared.fachmodell.BpmnWert;
 /** Art des (erwarteten oder tatsaechlichen) Ergebnisses einer Einreichung. */
 // EIGENER CODE START (@Johannes-01)
 public enum Ergebnisart implements BpmnWert {
-    ERSTATTUNG("erstattung"),
-    TEILERSTATTUNG("teilerstattung"),
-    ABLEHNUNG("ablehnung"),
-    SONSTIGES("sonstiges");
+    ERSTATTUNG,
+    TEILERSTATTUNG,
+    ABLEHNUNG,
+    SONSTIGES;
     // EIGENER CODE ENDE (@Johannes-01)
-
-    private final String wert;
-
-    Ergebnisart(String wert) {
-        this.wert = wert;
-    }
-
-    @Override
-    public String wert() {
-        return wert;
-    }
 
     public static Ergebnisart vonWert(String wert) {
         return BpmnWert.vonWert(Ergebnisart.class, wert);
