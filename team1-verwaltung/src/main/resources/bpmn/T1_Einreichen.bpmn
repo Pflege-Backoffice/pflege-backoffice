@@ -10,11 +10,11 @@
     <bpmn:messageFlow id="MF_T3_Nachfassen" name="Nachfassen" sourceRef="P_Team3" targetRef="P_Kasse" />
     <bpmn:messageFlow id="MF_T3_Antwort" name="Antwort" sourceRef="P_Kasse" targetRef="P_Team3" />
     <bpmn:messageFlow id="MF_Einreichung" name="Einreichung uebermitteln (REST)" sourceRef="Uebermitteln" targetRef="P_Team3" />
-    <bpmn:messageFlow id="MF_Antwort" name="Antwort (Queue team1.eingang)" sourceRef="P_Team3" targetRef="MsgAntwort" />
+    <bpmn:messageFlow id="MF_Antwort" name="Antwort (REST-Rueckruf an Team 1)" sourceRef="P_Team3" targetRef="MsgAntwort" />
   </bpmn:collaboration>
   <bpmn:message id="Msg_AntwortEingegangen" name="AntwortEingegangen" />
   <bpmn:process id="T1_Einreichen" name="Team 1 - Teilprozess: Einreichen" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Phase Einreichen (Teamauftrag 1, Schritte 9-11): uebermittelt die freigegebene Einreichung synchron per REST ueber Team 3 (E-010), protokolliert sie und wartet auf die Antwort der Gegenstelle, die Team 3 spaeter in die Queue team1.eingang meldet (ANTWORT_EINGEGANGEN, Korrelation ueber korrelationsId); bleibt sie bis zur Antwortwartezeit aus, gilt KEINE_ANTWORT. Bleibt sie aus, ist sie nicht auswertbar oder ist das Rueckfrage-Limit erreicht, klaert die Pruefstelle. Bei einer Rueckfrage werden die Unterlagen beim Kunden beschafft und von der Sachbearbeitung geprueft. Rueckgabe phasenStatus: ERGEBNIS (weiter mit Ergebnis abgleichen), NACHREICHEN (Einreichung erneut freigeben und uebermitteln) oder ENDE (endzustand und abschlussgrund gesetzt).</bpmn:documentation>
+    <bpmn:documentation>Phase Einreichen (Teamauftrag 1, Schritte 9-11): uebermittelt die freigegebene Einreichung synchron per REST ueber Team 3 (E-010), protokolliert sie und wartet auf die Antwort der Gegenstelle, die Team 3 spaeter per REST-Rueckruf an Team 1 meldet (POST /api/v1/team1/antworten) (ANTWORT_EINGEGANGEN, Korrelation ueber korrelationsId); bleibt sie bis zur Antwortwartezeit aus, gilt KEINE_ANTWORT. Bleibt sie aus, ist sie nicht auswertbar oder ist das Rueckfrage-Limit erreicht, klaert die Pruefstelle. Bei einer Rueckfrage werden die Unterlagen beim Kunden beschafft und von der Sachbearbeitung geprueft. Rueckgabe phasenStatus: ERGEBNIS (weiter mit Ergebnis abgleichen), NACHREICHEN (Einreichung erneut freigeben und uebermitteln) oder ENDE (endzustand und abschlussgrund gesetzt).</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_T1_Einreichen">
       <bpmn:lane id="L_Pruefstelle" name="Pruefstelle">
         <bpmn:flowNodeRef>GwKlaerIn</bpmn:flowNodeRef>
@@ -80,7 +80,7 @@
     <bpmn:endEvent id="EndErgebnis" name="Ergebnis liegt vor" />
     <bpmn:endEvent id="EndNachreichen" name="Unterlagen erhalten: Nachreichung vorbereiten" />
     <bpmn:eventBasedGateway id="GwWarten" name="Auf Antwort warten">
-      <bpmn:documentation>Teamauftrag 1, Schritt 10: Frist und Nachfassen bei der Gegenstelle uebernimmt Team 3 (Teamauftrag 3, 2.2; Integrationspaket 7.1). Team 1 wartet auf ANTWORT_EINGEGANGEN (antwortTyp, text, nachfassAnzahl) aus der Queue team1.eingang; Camel korreliert ueber korrelationsId. Der Timer ist das Auffangnetz, falls Team 3 nie antwortet.</bpmn:documentation>
+      <bpmn:documentation>Teamauftrag 1, Schritt 10: Frist und Nachfassen bei der Gegenstelle uebernimmt Team 3 (Teamauftrag 3, 2.2; Integrationspaket 7.1). Team 1 wartet auf ANTWORT_EINGEGANGEN (antwortTyp, text, nachfassAnzahl) per REST-Rueckruf (POST /api/v1/team1/antworten); Camel korreliert ueber korrelationsId. Der Timer ist das Auffangnetz, falls Team 3 nie antwortet.</bpmn:documentation>
     </bpmn:eventBasedGateway>
     <bpmn:intermediateCatchEvent id="MsgAntwort" name="Antwort eingegangen">
       <bpmn:messageEventDefinition id="MsgAntwort_med" messageRef="Msg_AntwortEingegangen" />
@@ -212,7 +212,7 @@
     <bpmn:sequenceFlow id="F_rueckinfo_nein" name="Nicht beschaffbar (dokumentiert)" sourceRef="GwRueckInfo" targetRef="GwNichtMerge" />
     <bpmn:sequenceFlow id="LinkRueckfrage_ZumLink" sourceRef="LinkRueckfrage" targetRef="LinkRueckfrage_PhaseEnde" />
     <bpmn:sendTask id="Uebermitteln" name="Einreichung an Team 3 uebermitteln" camunda:asyncBefore="true">
-      <bpmn:documentation>Beauftragt Team 3 synchron per REST (E-010), die Einreichung an die Gegenstelle zu uebermitteln (Teamauftrag 1, Schritt 9 und Abschnitt 7; Integrationspaket 7.1: Gegenstelle, Nachricht, Antwortfrist, Nachfassregel), auch fuer eine Nachreichung. Team 3 uebermittelt simuliert (Teamauftrag 1, 3.2). Team 3 bestaetigt nur den Auftrag; die Antwort der Gegenstelle kommt spaeter ueber die Queue (siehe Auf Antwort warten).</bpmn:documentation>
+      <bpmn:documentation>Beauftragt Team 3 synchron per REST (E-010), die Einreichung an die Gegenstelle zu uebermitteln (Teamauftrag 1, Schritt 9 und Abschnitt 7; Integrationspaket 7.1: Gegenstelle, Nachricht, Antwortfrist, Nachfassregel), auch fuer eine Nachreichung. Team 3 uebermittelt simuliert (Teamauftrag 1, 3.2). Team 3 bestaetigt nur den Auftrag; die Antwort der Gegenstelle kommt spaeter als REST-Rueckruf an Team 1 (POST /api/v1/team1/antworten) (siehe Auf Antwort warten).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">

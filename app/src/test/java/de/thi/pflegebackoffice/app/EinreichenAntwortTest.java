@@ -17,8 +17,8 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
-import org.apache.camel.ConsumerTemplate;
-import org.apache.camel.ProducerTemplate;
+import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import org.cibseven.bpm.engine.ManagementService;
 import org.cibseven.bpm.engine.RuntimeService;
 import org.cibseven.bpm.engine.TaskService;
@@ -33,14 +33,16 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
+import static io.restassured.RestAssured.given;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Spaete Antwort von Team 3 auf die Einreichung (OP-014): T1_Einreichen wartet nach dem REST-Auftrag am
- * ereignisbasierten Gateway auf ANTWORT_EINGEGANGEN aus der Queue team1.eingang oder auf den Timer. Der Mock von
+ * ereignisbasierten Gateway auf ANTWORT_EINGEGANGEN (REST-Rueckruf an /api/v1/team1/antworten) oder auf den Timer. Der Mock von
  * Team 3 antwortet in diesem Profil nie, damit der Test die Antwort selbst schickt bzw. den Timer ausloest.
  */
 @QuarkusTest
@@ -55,8 +57,7 @@ class EinreichenAntwortTest {
         }
     }
 
-    private static final String EINGANG = "activemq:queue:team1.eingang";
-    private static final String EINGANG_FEHLER = "activemq:queue:team1.eingang.fehler";
+    private static final String ANTWORTEN = "/api/v1/team1/antworten";
     private static final Duration MAX = Duration.ofSeconds(30);
 
     @Inject
@@ -69,21 +70,15 @@ class EinreichenAntwortTest {
     ManagementService managementService;
 
     @Inject
-    ProducerTemplate producer;
-
-    @Inject
-    ConsumerTemplate consumer;
-
-    @Inject
     TeamAufrufe teams;
 
     @Test
-    void antwortAusDerQueue_setztDieWartendeEinreichungFort() {
+    void antwortPerRestRueckruf_setztDieWartendeEinreichungFort() {
         Wartend w = bisZurAntwortWarten();
 
-        String antwort = antwortEreignis(w.korrelationsId(), w.haushalt(), "BESTAETIGUNG");
-        producer.sendBody(EINGANG, antwort);
-        producer.sendBody(EINGANG, antwort);   // doppelt zugestellt: wird uebersprungen, kein Fehler
+        String antwort = antwortEreignis(w.korrelationsId(), w.haushalt(), "ANTWORT_EINGEGANGEN", "team3-abwesenheit");
+        zustellen(antwort).statusCode(200).body("korrelationsId", equalTo(w.korrelationsId()));
+        zustellen(antwort).statusCode(200);   // doppelt zugestellt: gleiche ereignisId wird uebersprungen
 
         Task festhalten = aufgabe(w.vorgangId(), "Festhalten", "backoffice");
         assertNotNull(festhalten, "Ergebnis festhalten nach der Antwort");
@@ -107,15 +102,18 @@ class EinreichenAntwortTest {
     }
 
     @Test
-    void antwortMitUnbekannterOderFehlenderKorrelationsId_landetInDerFehlerQueue() {
-        String unbekannt = "KO-" + UUID.randomUUID();
-        producer.sendBody(EINGANG, antwortEreignis(unbekannt, "PH-0001", "BESTAETIGUNG"));
-        assertTrue(fehlerQueueEnthaelt(unbekannt), "unbekannte korrelationsId in team1.eingang.fehler");
-
-        String ohne = antwortEreignis(null, "PH-0001", "BESTAETIGUNG");
-        String ereignisId = ohne.substring(ohne.indexOf("ER-"), ohne.indexOf('"', ohne.indexOf("ER-")));
-        producer.sendBody(EINGANG, ohne);
-        assertTrue(fehlerQueueEnthaelt(ereignisId), "fehlende korrelationsId in team1.eingang.fehler");
+    void ungueltigeAntworten_werdenAbgelehnt() {
+        // kein Prozess wartet auf diese korrelationsId
+        zustellen(antwortEreignis("KO-" + UUID.randomUUID(), "PH-0001", "ANTWORT_EINGEGANGEN", "team3-abwesenheit"))
+                .statusCode(409);
+        // ohne korrelationsId
+        zustellen(antwortEreignis(null, "PH-0001", "ANTWORT_EINGEGANGEN", "team3-abwesenheit")).statusCode(400);
+        // Antwort von Team 3 mit Absender Team 2
+        zustellen(antwortEreignis("KO-" + UUID.randomUUID(), "PH-0001", "ANTWORT_EINGEGANGEN", "team2-material"))
+                .statusCode(400).body("type", containsString("falsche-quelle"));
+        // kein Antworttyp
+        zustellen(antwortEreignis("KO-" + UUID.randomUUID(), "PH-0001", "DOKUMENT_EINGEGANGEN", "team3-abwesenheit"))
+                .statusCode(400).body("type", containsString("falscher-ereignistyp"));
     }
 
     // ---------- Hilfen ----------
@@ -144,24 +142,17 @@ class EinreichenAntwortTest {
         return new Wartend(h, vorgangId, korrelationsId, wartet.getProcessInstanceId());
     }
 
-    private static String antwortEreignis(String korrelationsId, String haushalt, String antwortTyp) {
+    private static String antwortEreignis(String korrelationsId, String haushalt, String typ, String quelle) {
         return """
-                {"ereignisId":"ER-%s","ereignistyp":"ANTWORT_EINGEGANGEN","zeitpunkt":"%s","quelle":"team3-abwesenheit",
+                {"ereignisId":"ER-%s","ereignistyp":"%s","zeitpunkt":"%s","quelle":"%s",
                  "pflegehaushaltId":"%s","vorgangId":"VG-T3-9001",%s"schemaVersion":"1.0",
-                 "nutzdaten":{"antwortTyp":"%s","text":"Test","nachfassAnzahl":1}}
-                """.formatted(UUID.randomUUID(), Instant.now(), haushalt,
-                korrelationsId == null ? "" : "\"korrelationsId\":\"" + korrelationsId + "\",", antwortTyp);
+                 "nutzdaten":{"antwortTyp":"BESTAETIGUNG","text":"Test","nachfassAnzahl":1}}
+                """.formatted(UUID.randomUUID(), typ, Instant.now(), quelle, haushalt,
+                korrelationsId == null ? "" : "\"korrelationsId\":\"" + korrelationsId + "\",");
     }
 
-    private boolean fehlerQueueEnthaelt(String text) {
-        long ende = System.currentTimeMillis() + MAX.toMillis();
-        while (System.currentTimeMillis() < ende) {
-            String body = consumer.receiveBody(EINGANG_FEHLER, 1000, String.class);
-            if (body != null && body.contains(text)) {
-                return true;
-            }
-        }
-        return false;
+    private static ValidatableResponse zustellen(String antwort) {
+        return given().contentType(ContentType.JSON).body(antwort).when().post(ANTWORTEN).then();
     }
 
     private Task aufgabe(String vorgangId, String aufgabe, String gruppe) {

@@ -26,9 +26,10 @@ der Swagger UI (<http://localhost:8080/q/swagger-ui>).
 
 `/dokumente` und `/unterlagen-nicht-vorhanden` prüfen das Ereignis, legen es in die Queue `team1.eingang`
 und antworten `202 Accepted`. `/dokumentuebergaben` korreliert synchron und antwortet `200` oder `409`.
-Antworten von Team 2/3 (Kasse, Kundenentscheidung) braucht niemand zu simulieren: Die Mocks legen sie nach
-5 s selbst in `team1.eingang` (E-011). Ob Camel es verarbeiten konnte, sieht die Antwort nicht: Nicht verarbeitbare Ereignisse
-(z. B. kein wartender Prozess) liegen in `team1.eingang.fehler`.
+Antworten von Team 2/3 (Kundenentscheidung, Kasse) braucht niemand zu simulieren: Die Mocks rufen nach
+5 s selbst `POST /api/v1/team1/antworten` auf (E-011; `200`, `400` oder `409`, wenn kein Prozess wartet).
+Ob Camel ein Ereignis aus der Queue verarbeiten konnte, sieht die `202`-Antwort nicht: Nicht verarbeitbare
+Ereignisse (z. B. kein wartender Prozess) liegen in `team1.eingang.fehler`.
 
 `ereignisId` (`ER-<UUID>`) und `zeitpunkt` erzeugt das Skript der Collection bei jeder Anfrage neu. Die
 Anfragen, die ein neues Dokument hochladen, erzeugen eine neue `dokumentId` (`DK-xxxxxx`) als
@@ -76,9 +77,9 @@ eingereicht, die Kasse bestätigt, der Vorgang endet `ERFOLGREICH_ABGESCHLOSSEN`
 |---|---|---|---|
 | 1 | Bruno | **1 Happy Path → Rechnung hochladen** | 202; `T1_Dokumenteingang` startet (Business Key = `dokumentId`) |
 | 2 | Tasklist | *Dokumentdaten erfassen* (Werte unten) | Zuordnung `EINDEUTIG`, `T1_RechnungErstattung` startet, Vorgang `VG-T1-…` eröffnet |
-| 3 | Tasklist | *Bearbeitungsziel und Gegenstelle festlegen* (Werte unten) | kein Nachweis nötig, Freigabe direkt `FREIGEGEBEN`, Kommunikationsauftrag an Team 3, Vorgang `WARTET_AUF_GEGENSTELLE` |
+| 3 | Tasklist | *Bearbeitungsziel und Gegenstelle festlegen* (Werte unten) | kein Nachweis nötig; Kundenentscheidung bei Team 2 (Mock gibt nach 5 s frei), dann Kommunikationsauftrag an Team 3, Vorgang `WARTET_AUF_GEGENSTELLE` |
 | 4 | phpMyAdmin | `vorgangId` nachschlagen (SQL unten), in Umgebung **lokal** eintragen | |
-| 5 | Bruno | **1 Happy Path → Antwort der Kasse abwarten** | Team 3 hat den Auftrag; 5 s später geht *Antwort der Kasse abwarten* von selbst weiter |
+| 5 | Bruno | **1 Happy Path → Antwort der Kasse abwarten** | Team 3 hat den Auftrag (ca. 5 s nach Schritt 3, nach der Freigabe); 5 s später geht *Antwort der Kasse abwarten* von selbst weiter |
 | 6 | Tasklist | *Ergebnis festhalten* (Werte unten) | DMN `T1_ErgebnisAbgleich` = `ENTSPRICHT`, Vorgang wird geschlossen |
 | 7 | phpMyAdmin / ActiveMQ | Ergebnis prüfen | Vorgang `ERFOLGREICH_ABGESCHLOSSEN` |
 

@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_Kundenentscheidung" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
+<bpmn:definitions xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_Kundenentscheidung" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
   <bpmn:collaboration id="Collab_T1_Kundenentscheidung">
-    <bpmn:participant id="P_Team2" name="Team 2: Kundenkommunikation" />
+    <bpmn:participant id="P_Kunde" name="Kunde" />
+    <bpmn:participant id="P_Team2" name="Team 2: Kundenkommunikation (heute simuliert durch Team2Mock)" />
     <bpmn:participant id="P_Kundenentscheidung" name="Kundenentscheidung einholen" processRef="T1_Kundenentscheidung" />
     <bpmn:messageFlow id="MF_Anforderung" name="Kundenentscheidung angefordert (REST)" sourceRef="Anfordern" targetRef="P_Team2" />
-    <bpmn:messageFlow id="MF_Entscheidung" name="Freigabe erteilt oder verweigert (Queue team1.eingang)" sourceRef="P_Team2" targetRef="MsgFreigabe" />
+    <bpmn:messageFlow id="MF_Kunde_Anfrage" name="Freigabe-Anfrage" sourceRef="P_Team2" targetRef="P_Kunde" />
+    <bpmn:messageFlow id="MF_Kunde_Entscheidung" name="Entscheidung" sourceRef="P_Kunde" targetRef="P_Team2" />
+    <bpmn:messageFlow id="MF_Entscheidung" name="Freigabe erteilt oder verweigert (REST-Rueckruf an Team 1)" sourceRef="P_Team2" targetRef="MsgFreigabe" />
   </bpmn:collaboration>
   <bpmn:message id="Msg_FreigabeEingegangen" name="FreigabeEingegangen" />
   <bpmn:process id="T1_Kundenentscheidung" name="Team 1 - Teilprozess: Kundenentscheidung einholen (ueber Team 2)" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Teamauftrag 1, Schritt 8 mit Team 2 (Abschnitt 7): Team 1 fordert die Entscheidung synchron per REST bei Team 2 an (E-010), Team 2 holt sie beim Kunden ein, prueft die Berechtigung und meldet spaeter FREIGABE_ERTEILT_ODER_VERWEIGERT in die Queue team1.eingang; Camel korreliert sie ueber korrelationsId mit diesem Prozess (OP-014). Ohne Antwort innerhalb freigabeFrist (Standard 7 Tage) gilt KEINE_ENTSCHEIDUNG. Ergebnis: freigabe, kommentar.</bpmn:documentation>
+    <bpmn:documentation>Teamauftrag 1, Schritt 8 mit Team 2 (Abschnitt 7): Team 1 fordert die Entscheidung synchron per REST bei Team 2 an (E-010), Team 2 holt sie beim Kunden ein, prueft die Berechtigung und meldet spaeter FREIGABE_ERTEILT_ODER_VERWEIGERT per REST-Rueckruf an Team 1 (POST /api/v1/team1/antworten); Camel korreliert sie ueber korrelationsId mit diesem Prozess (E-011). Ohne Antwort innerhalb freigabeFrist (Standard 7 Tage) gilt KEINE_ENTSCHEIDUNG. Ergebnis: freigabe, kommentar.</bpmn:documentation>
     <bpmn:startEvent id="Start" name="Entscheidung erforderlich" />
     <bpmn:sendTask id="Anfordern" name="Kundenentscheidung anfordern" camunda:asyncBefore="true">
-      <bpmn:documentation>Fordert bei Team 2 per REST die Freigabe an (Integrationspaket 7.1, E-010); Team 2 bestaetigt nur den Auftrag, die Entscheidung kommt spaeter ueber die Queue. Team 2 zeigt dem Kunden Inhalt, Empfaenger, Anlagen und erwartete Folge (Teamauftrag 1, Schritt 7) und prueft, ob die freigebende Person berechtigt ist (Teamauftrag 6.1).</bpmn:documentation>
+      <bpmn:documentation>Fordert bei Team 2 per REST die Freigabe an (Integrationspaket 7.1, E-010); Team 2 bestaetigt nur den Auftrag, die Entscheidung kommt spaeter als REST-Rueckruf an Team 1 (POST /api/v1/team1/antworten). Team 2 zeigt dem Kunden Inhalt, Empfaenger, Anlagen und erwartete Folge (Teamauftrag 1, Schritt 7) und prueft, ob die freigebende Person berechtigt ist (Teamauftrag 6.1).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:inputOutput>
           <camunda:inputParameter name="nachricht">
@@ -113,107 +116,124 @@
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_T1_Kundenentscheidung">
     <bpmndi:BPMNPlane id="BPMNPlane_T1_Kundenentscheidung" bpmnElement="Collab_T1_Kundenentscheidung">
-      <bpmndi:BPMNShape id="P_Team2_di" bpmnElement="P_Team2" isHorizontal="true">
+      <bpmndi:BPMNShape id="P_Kunde_di" bpmnElement="P_Kunde" isHorizontal="true">
         <dc:Bounds x="160" y="40" width="900" height="60" />
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Team2_di" bpmnElement="P_Team2" isHorizontal="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="160" y="140" width="900" height="60" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="P_Kundenentscheidung_di" bpmnElement="P_Kundenentscheidung" isHorizontal="true">
-        <dc:Bounds x="160" y="160" width="900" height="300" />
+        <dc:Bounds x="160" y="260" width="900" height="300" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
-        <dc:Bounds x="212" y="262" width="36" height="36" />
+        <dc:Bounds x="212" y="362" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="188" y="305" width="84" height="27" />
+          <dc:Bounds x="188" y="405" width="84" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Anfordern_di" bpmnElement="Anfordern">
-        <dc:Bounds x="300" y="240" width="100" height="80" />
+      <bpmndi:BPMNShape id="Anfordern_di" bpmnElement="Anfordern" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="300" y="340" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GwWarten_di" bpmnElement="GwWarten">
-        <dc:Bounds x="455" y="255" width="50" height="50" />
+        <dc:Bounds x="455" y="355" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="436" y="225" width="88" height="27" />
+          <dc:Bounds x="436" y="325" width="88" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="MsgFreigabe_di" bpmnElement="MsgFreigabe">
-        <dc:Bounds x="562" y="262" width="36" height="36" />
+        <dc:Bounds x="562" y="362" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="540" y="305" width="80" height="27" />
+          <dc:Bounds x="540" y="405" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="TimerFrist_di" bpmnElement="TimerFrist">
-        <dc:Bounds x="562" y="372" width="36" height="36" />
+        <dc:Bounds x="562" y="472" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="540" y="415" width="80" height="27" />
+          <dc:Bounds x="540" y="515" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="KeineEntscheidung_di" bpmnElement="KeineEntscheidung">
-        <dc:Bounds x="662" y="372" width="36" height="36" />
+        <dc:Bounds x="662" y="472" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="640" y="415" width="80" height="27" />
+          <dc:Bounds x="640" y="515" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GwMerge_di" bpmnElement="GwMerge" isMarkerVisible="true">
-        <dc:Bounds x="745" y="255" width="50" height="50" />
+        <dc:Bounds x="745" y="355" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Festhalten_di" bpmnElement="Festhalten">
-        <dc:Bounds x="840" y="240" width="100" height="80" />
+        <dc:Bounds x="840" y="340" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_di" bpmnElement="End">
-        <dc:Bounds x="992" y="262" width="36" height="36" />
+        <dc:Bounds x="992" y="362" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="970" y="305" width="80" height="27" />
+          <dc:Bounds x="970" y="405" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="F_Start_Anfordern_di" bpmnElement="F_Start_Anfordern">
-        <di:waypoint x="248" y="280" />
-        <di:waypoint x="300" y="280" />
+        <di:waypoint x="248" y="380" />
+        <di:waypoint x="300" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_Anfordern_GwWarten_di" bpmnElement="F_Anfordern_GwWarten">
-        <di:waypoint x="400" y="280" />
-        <di:waypoint x="455" y="280" />
+        <di:waypoint x="400" y="380" />
+        <di:waypoint x="455" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_GwWarten_Msg_di" bpmnElement="F_GwWarten_Msg">
-        <di:waypoint x="505" y="280" />
-        <di:waypoint x="562" y="280" />
+        <di:waypoint x="505" y="380" />
+        <di:waypoint x="562" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_GwWarten_Timer_di" bpmnElement="F_GwWarten_Timer">
-        <di:waypoint x="480" y="305" />
-        <di:waypoint x="480" y="390" />
-        <di:waypoint x="562" y="390" />
+        <di:waypoint x="480" y="405" />
+        <di:waypoint x="480" y="490" />
+        <di:waypoint x="562" y="490" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_Msg_GwMerge_di" bpmnElement="F_Msg_GwMerge">
-        <di:waypoint x="598" y="280" />
-        <di:waypoint x="745" y="280" />
+        <di:waypoint x="598" y="380" />
+        <di:waypoint x="745" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_Timer_Keine_di" bpmnElement="F_Timer_Keine">
-        <di:waypoint x="598" y="390" />
-        <di:waypoint x="662" y="390" />
+        <di:waypoint x="598" y="490" />
+        <di:waypoint x="662" y="490" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_Keine_GwMerge_di" bpmnElement="F_Keine_GwMerge">
-        <di:waypoint x="698" y="390" />
-        <di:waypoint x="770" y="390" />
-        <di:waypoint x="770" y="305" />
+        <di:waypoint x="698" y="490" />
+        <di:waypoint x="770" y="490" />
+        <di:waypoint x="770" y="405" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_GwMerge_Festhalten_di" bpmnElement="F_GwMerge_Festhalten">
-        <di:waypoint x="795" y="280" />
-        <di:waypoint x="840" y="280" />
+        <di:waypoint x="795" y="380" />
+        <di:waypoint x="840" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_Festhalten_End_di" bpmnElement="F_Festhalten_End">
-        <di:waypoint x="940" y="280" />
-        <di:waypoint x="992" y="280" />
+        <di:waypoint x="940" y="380" />
+        <di:waypoint x="992" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MF_Anforderung_di" bpmnElement="MF_Anforderung">
-        <di:waypoint x="350" y="240" />
-        <di:waypoint x="350" y="100" />
+        <di:waypoint x="350" y="340" />
+        <di:waypoint x="350" y="200" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="358" y="160" width="80" height="27" />
+          <dc:Bounds x="358" y="260" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MF_Entscheidung_di" bpmnElement="MF_Entscheidung">
-        <di:waypoint x="580" y="100" />
-        <di:waypoint x="580" y="262" />
+        <di:waypoint x="580" y="200" />
+        <di:waypoint x="580" y="362" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="588" y="160" width="80" height="27" />
+          <dc:Bounds x="588" y="260" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Kunde_Anfrage_di" bpmnElement="MF_Kunde_Anfrage">
+        <di:waypoint x="760" y="140" />
+        <di:waypoint x="760" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="665" y="113" width="91" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Kunde_Entscheidung_di" bpmnElement="MF_Kunde_Entscheidung">
+        <di:waypoint x="820" y="100" />
+        <di:waypoint x="820" y="140" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="825" y="113" width="75" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>

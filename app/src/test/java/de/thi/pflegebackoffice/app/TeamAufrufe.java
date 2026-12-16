@@ -42,6 +42,12 @@ public class TeamAufrufe {
                 .filter(a -> a.pfad().equals(pfad)).map(Team3Mock.Aufruf::rumpf).toList(), feldWert);
     }
 
+    /** Aufrufe an Team 3 fuer einen Vorgang, ohne zu warten (zum Pruefen, dass nichts gesendet wurde). */
+    public List<Map<String, Object>> team3Aufrufe(String pfad, String vorgangId) {
+        return team3.aufrufe().stream().filter(a -> a.pfad().equals(pfad)).map(Team3Mock.Aufruf::rumpf)
+                .filter(r -> vorgangId.equals(String.valueOf(r.get("vorgangId")))).toList();
+    }
+
     private static Map<String, Object> warte(String was, Supplier<List<Map<String, Object>>> aufrufe, String... feldWert) {
         return await(was + " " + String.join(",", feldWert)).atMost(MAX_WARTEZEIT).pollInterval(Duration.ofMillis(200))
                 .until(() -> aufrufe.get().stream().filter(r -> passt(r, feldWert)).findFirst().orElse(null), Objects::nonNull);

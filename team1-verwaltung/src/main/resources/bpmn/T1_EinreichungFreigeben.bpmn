@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_EinreichungFreigeben" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_EinreichungFreigeben" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.52.0">
   <bpmn:collaboration id="Collab_T1_EinreichungFreigeben">
-    <bpmn:participant id="P_Person" name="Kunde" />
     <bpmn:participant id="P_Team2" name="Team 2: Kundenentscheidung" />
     <bpmn:participant id="P_EinreichungFreigeben" name="Einreichung freigeben lassen" processRef="T1_EinreichungFreigeben" />
-    <bpmn:messageFlow id="MF_T2_Anfrage" name="Freigabe-Anfrage" sourceRef="P_Team2" targetRef="P_Person" />
-    <bpmn:messageFlow id="MF_T2_Antwort" name="Entscheidung" sourceRef="P_Person" targetRef="P_Team2" />
-    <bpmn:messageFlow id="Flow_0n2utyn" sourceRef="Entscheidung" targetRef="P_Team2" />
-    <bpmn:messageFlow id="Flow_1siealn" sourceRef="P_Team2" targetRef="Entscheidung" />
+    <bpmn:messageFlow id="Flow_0n2utyn" name="Kundenentscheidung angefordert (REST)" sourceRef="Entscheidung" targetRef="P_Team2" />
+    <bpmn:messageFlow id="Flow_1siealn" name="Freigabe erteilt oder verweigert (REST-Rueckruf)" sourceRef="P_Team2" targetRef="Entscheidung" />
   </bpmn:collaboration>
   <bpmn:process id="T1_EinreichungFreigeben" name="Team 1 - Teilprozess: Einreichung freigeben lassen" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Phase Einreichung freigeben (Teamauftrag 1, Schritte 7-8): Einreichung vorbereiten, Kundenentscheidung ueber Team 2 einholen, Aenderungswunsch umsetzen und erneut vorlegen. Wird auch fuer eine Nachreichung nach einer Rueckfrage aufgerufen. Rueckgabe phasenStatus: WEITER (FREIGEGEBEN) oder ENDE (ABGELEHNT, KEINE_ENTSCHEIDUNG, NICHT_BERECHTIGT, Aenderungslimit; endzustand und abschlussgrund gesetzt).</bpmn:documentation>
+    <bpmn:documentation>Phase Einreichung freigeben (Teamauftrag 1, Schritte 7-8): Einreichung vorbereiten, Kundenentscheidung ueber Team 2 einholen (T1_Kundenentscheidung, wartet auf die Antwort), Aenderungswunsch umsetzen und erneut vorlegen. Wird auch fuer eine Nachreichung nach einer Rueckfrage aufgerufen. Rueckgabe phasenStatus: WEITER (FREIGEGEBEN) oder ENDE (ABGELEHNT, KEINE_ENTSCHEIDUNG, NICHT_BERECHTIGT, Aenderungslimit; endzustand und abschlussgrund gesetzt).</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_T1_EinreichungFreigeben">
       <bpmn:lane id="L_System" name="System">
         <bpmn:flowNodeRef>Entscheidung</bpmn:flowNodeRef>
@@ -29,40 +26,14 @@
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:exclusiveGateway id="GwVorbereiten" />
-    <bpmn:serviceTask id="Entscheidung" name="Freigabe festhalten (Happy Path: Kunde gibt frei)" camunda:asyncBefore="true">
-      <bpmn:documentation>Vorlaeufig: Statt der Aufrufaktivitaet T1_Kundenentscheidung gilt die Einreichung als freigegeben, bis Team 2 die Kundenentscheidung liefert. Die Freigabe wird trotzdem an der Einreichung gespeichert (Teamauftrag 1, Schritt 8).</bpmn:documentation>
+    <bpmn:callActivity id="Entscheidung" name="Kundenentscheidung ueber Team 2 einholen" camunda:asyncBefore="true" calledElement="T1_Kundenentscheidung">
+      <bpmn:documentation>Teamauftrag 1, Schritt 8 und Abschnitt 7 (zu Team 2: Kundenfreigabe anfordern): T1_Kundenentscheidung fordert die Entscheidung per REST bei Team 2 an, wartet auf FREIGABE_ERTEILT_ODER_VERWEIGERT (REST-Rueckruf an Team 1, Korrelation ueber korrelationsId, E-011) oder die Freigabefrist und haelt die Freigabe an der Einreichung fest. Ergebnis: freigabe (FREIGEGEBEN, AENDERUNG, ABGELEHNT, NICHT_BERECHTIGT, KEINE_ENTSCHEIDUNG) und kommentar. Bis Team 2 liefert, antwortet Team2Mock.</bpmn:documentation>
       <bpmn:extensionElements>
-        <camunda:inputOutput>
-          <camunda:inputParameter name="anfrage">
-            <camunda:map>
-              <camunda:entry key="freigabe">FREIGEGEBEN</camunda:entry>
-            </camunda:map>
-          </camunda:inputParameter>
-          <camunda:outputParameter name="freigabe">FREIGEGEBEN</camunda:outputParameter>
-          <camunda:outputParameter name="kommentar" />
-        </camunda:inputOutput>
-        <camunda:connector>
-          <camunda:inputOutput>
-            <camunda:inputParameter name="url">${team1Api.basisUrl}/vorgaenge/${vorgangId}/einreichung/freigabe</camunda:inputParameter>
-            <camunda:inputParameter name="method">PUT</camunda:inputParameter>
-            <camunda:inputParameter name="request-config">
-              <camunda:map>
-                <camunda:entry key="throw-http-error">TRUE</camunda:entry>
-              </camunda:map>
-            </camunda:inputParameter>
-            <camunda:inputParameter name="headers">
-              <camunda:map>
-                <camunda:entry key="Content-Type">application/json</camunda:entry>
-                <camunda:entry key="Accept">application/json</camunda:entry>
-              </camunda:map>
-            </camunda:inputParameter>
-            <camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter>
-          </camunda:inputOutput>
-          <camunda:connectorId>http-connector</camunda:connectorId>
-        </camunda:connector>
-        <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
+        <camunda:in variables="all" />
+        <camunda:out source="freigabe" target="freigabe" />
+        <camunda:out source="kommentar" target="kommentar" />
       </bpmn:extensionElements>
-    </bpmn:serviceTask>
+    </bpmn:callActivity>
     <bpmn:exclusiveGateway id="GwFreigabe" name="Entscheidung des Kunden?" default="F_frei_nicht" />
     <bpmn:userTask id="AenderungUmsetzen" name="Aenderungs­wunsch umsetzen" camunda:candidateGroups="backoffice">
       <bpmn:documentation>Rolle: Pflege-Backoffice. Anlass: Der Kunde wuenscht eine Aenderung an der Einreichung. Eingaben: Aenderungswunsch (kommentar), bisherige Einreichung. Ergebnis: korrigierte Angaben und eine kurze Beschreibung der Aenderung; danach wird die Einreichung neu zusammengestellt und erneut vorgelegt. Limit: maxAenderungen. Frist: keine eigene, Auffangnetz Vorgangsfrist.</bpmn:documentation>
@@ -163,9 +134,6 @@
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_T1_EinreichungFreigeben">
     <bpmndi:BPMNPlane id="BPMNPlane_T1_EinreichungFreigeben" bpmnElement="Collab_T1_EinreichungFreigeben">
-      <bpmndi:BPMNShape id="S_P_Person" bpmnElement="P_Person" isHorizontal="true">
-        <dc:Bounds x="160" y="40" width="1260" height="60" />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_P_Team2" bpmnElement="P_Team2" isHorizontal="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
         <dc:Bounds x="160" y="170" width="1260" height="60" />
       </bpmndi:BPMNShape>
@@ -295,27 +263,19 @@
         <di:waypoint x="258" y="460" />
         <di:waypoint x="305" y="460" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="E_MF_T2_Anfrage" bpmnElement="MF_T2_Anfrage">
-        <di:waypoint x="845" y="170" />
-        <di:waypoint x="845" y="100" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="750" y="144" width="91" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="E_MF_T2_Antwort" bpmnElement="MF_T2_Antwort">
-        <di:waypoint x="895" y="100" />
-        <di:waypoint x="895" y="170" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="900" y="111" width="75" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0n2utyn_di" bpmnElement="Flow_0n2utyn">
         <di:waypoint x="850" y="420" />
         <di:waypoint x="850" y="230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="753" y="315" width="86" height="40" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_1siealn_di" bpmnElement="Flow_1siealn">
         <di:waypoint x="890" y="230" />
         <di:waypoint x="890" y="420" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="908" y="310" width="84" height="40" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

@@ -36,7 +36,7 @@ bei Bedarf in eine eigene Quarkus-Anwendung herausgelöst werden.
 
 | Nr. | Pflichtpunkt | Umsetzung |
 |---|---|---|
-| 1 | BPMN-Sendeaufgabe → JMS | Sendeaufgaben in den Team-1-Modellen → ActiveMQ-REST → Queue `team1_<Nachricht>` (E-008) |
+| 1 | BPMN-Sendeaufgabe → JMS | Team-1-interne Sendeaufgaben → ActiveMQ-REST → Queue `team1_<Nachricht>` (E-008); Aufrufe an Team 2/3 per REST (E-010, E-011) |
 | 2 | Camel: Queue lesen, inhaltsbasiert an ≥ 2 Ziele, JSON ↔ XML | `AusgangRouten` (Empfänger aus `T1_Nachrichtenrouting`), `ZustellungRouten` (Ereignis → XML) |
 | 3 | Backend simulieren (Datei oder REST) → JMS | Route `team1-posteingang-datei` (XML-Datei → JSON → `team1.eingang`) in `EingangRouten` |
 | 4 | Korrelation an Nachrichten-Zwischenereignis per Business Key | `EingangStart` (Business Key = dokumentId), `EingangKorrelation` |
@@ -60,11 +60,12 @@ Eine MySQL-Datenbank `pflege_backoffice` (Entscheidung E-004):
   per `http-connector` auf; `delegateExpression="${bean}"` funktioniert weiterhin.
 - **Dokumenteingang Team 1:** Oberflächen → REST (`202`) → Queue `team1.eingang` → Camel → Prozess;
   andere Systeme schicken direkt in die Queue, Team 2/3 rufen synchron `POST /api/v1/team1/dokumentuebergaben` auf
-  (über Camel `direct:` an die Korrelation). Ablauf: [team1-dokumenteingang-ablauf.md](team1-dokumenteingang-ablauf.md).
+  (über Camel `direct:` an die Korrelation), späte Antworten auf Aufträge an `POST /api/v1/team1/antworten`
+  (E-011). Ablauf: [team1-dokumenteingang-ablauf.md](team1-dokumenteingang-ablauf.md).
 - **Ausgehende Nachrichten Team 1:** intern Sendeaufgabe → ActiveMQ-REST → Queue `team1_<Nachricht>` → Camel
   (Routing-Tabelle `T1_Nachrichtenrouting`) → `team1_<Nachricht>_<Empfänger>` (E-008). An Team 2/3
   synchron per `http-connector` an `${partnerApi.team2}`/`${partnerApi.team3}`; je Team eine
-  eigene Serviceaufgabe (E-010).
+  eigene Serviceaufgabe (E-010), eine Sendeaufgabe nur, wenn danach auf die Antwort gewartet wird (E-011).
 - **MySQL-Isolationsstufe:** die Engine verlangt `READ_COMMITTED` (in `application.properties` gesetzt).
 - **Prozessmodelle deployen:** je Team eine Klasse wie `Team1ProzessDeployment`
   (beobachtet `CamundaEngineStartupEvent`).

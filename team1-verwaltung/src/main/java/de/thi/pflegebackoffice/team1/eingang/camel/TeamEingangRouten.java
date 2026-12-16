@@ -13,7 +13,7 @@ import jakarta.inject.Inject;
 import org.apache.camel.builder.RouteBuilder;
 
 /**
- * Eingang von Team 2 und 3 per REST ({@code POST /api/v1/team1/dokumentuebergaben}): synchron (direct) an die
+ * Eingang von Team 2 und 3 per REST ({@code POST /api/v1/team1/dokumentuebergaben}, {@code /antworten}): synchron (direct) an die
  * Korrelation. Bewusst ohne Fehler-Queue: Ein Fehler geht an den Aufrufer zurueck, der REST-Endpunkt
  * uebersetzt ihn in eine Fehlerantwort.
  */

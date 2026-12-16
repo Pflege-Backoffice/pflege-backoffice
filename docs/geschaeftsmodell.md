@@ -352,7 +352,7 @@ Jede Nachricht zwischen Teams hat denselben Rahmen (IP 6.5). Nur `nutzdaten` unt
 > `DokumentUebergabe` an `POST /api/v1/team1/dokumentuebergaben`). Der Rahmen bleibt innerhalb von
 > Team 1 (Queue `team1.eingang`, Akte, Klärungsstelle, Ereignisprotokoll): Aus einer Übergabe legt Team 1
 > den Rahmen selbst an, `absenderVorgangId` wird dabei zur `vorgangId`. Späte Antworten von Team 2/3 kommen
-> dagegen mit Rahmen in die Queue `team1.eingang`; die `korrelationsId` aus dem Auftrag verbindet sie mit dem
+> dagegen mit Rahmen per REST (`POST /api/v1/team1/antworten`); die `korrelationsId` aus dem Auftrag verbindet sie mit dem
 > wartenden Prozess (E-011). Ob das zu IP 6.5 passt: OP-014.
 
 | Feld | Pflicht | Bedeutung |
@@ -460,7 +460,7 @@ Der frühere `Umschlag` ist mit dem Hello-Prozess entfernt (E-009, OP-007).
 | 9.5 | Wer verschickt Benachrichtigungen an den Kunden (fehlende Unterlagen, Rückfrage, Erinnerung, Abschluss)? Team 1 liefert den Text und erfährt nur, ob der Kunde informiert wurde. Die Unterlagen nennen mal Team 2, mal Team 3. | klären (betrifft dieses Modell nicht direkt) | OP-010 |
 | 9.6 | Zwei zusätzliche Ereignistypen, die die Prozesse von Team 1 brauchen: `DOKUMENTENZUORDNUNG_GEMELDET` (Team 1 an alle: was aus einem Dokument ohne neuen Vorgang wurde), `UNTERLAGEN_NICHT_VORHANDEN` (Kundenportal an Team 1). Die Rücknahme einer Einreichung ist kein eigenes Ereignis mehr, sondern ein Kommunikationsauftrag an Team 3 (`auftrag=ruecknahme`, E-010) | Ja, bitte Format und Empfänger bestätigen | OP-011 |
 | 9.7 | Bedeutung von `vorgangId` und `bezugVorgangId`: `vorgangId` = Vorgang des Senders, `bezugVorgangId` = Vorgang der Gegenseite; `vorgangId` darf nur bei Ereignissen zu noch nicht zugeordneten Dokumenten fehlen. Routing von `VORGANG_GESCHLOSSEN` am Präfix von `bezugVorgangId` statt über ein neues Feld `herkunft`. | Ja | OP-012 |
-| 9.8 | Rahmen zwischen den Teams: REST-Aufrufe ohne Ereignisrahmen (E-010) statt des Rahmens aus IP 6.5; späte Antworten (`ANTWORT_EINGEGANGEN`, `FREIGABE_ERTEILT_ODER_VERWEIGERT`) mit Rahmen und `korrelationsId` in die Queue `team1.eingang` (E-011) | bitte bestätigen | OP-014 |
+| 9.8 | Rahmen zwischen den Teams: REST-Aufrufe ohne Ereignisrahmen (E-010) statt des Rahmens aus IP 6.5; späte Antworten (`ANTWORT_EINGEGANGEN`, `FREIGABE_ERTEILT_ODER_VERWEIGERT`) mit Rahmen und `korrelationsId` per `POST /api/v1/team1/antworten` (E-011) | bitte bestätigen | OP-014 |
 
 ## 10. Bewusst (noch) nicht enthalten
 
@@ -478,7 +478,7 @@ Der frühere `Umschlag` ist mit dem Hello-Prozess entfernt (E-009, OP-007).
   (`freigabe`, `versandStatus`) und in der `Rueckmeldung` (`antwortTyp`,
   `nachfassAnzahl`). Die Prozess-Keys (`T1_Kundenentscheidung`, `T1_KundenInformieren` (im Dokumenteingang bereits
   ersetzt durch die Nachricht `KundeInformieren` an Team 2),
-  Einreichung und Rücknahme gehen als Kommunikationsauftrag per Sendeaufgabe an Team 3) und ihre Ein- und Ausgaben stimmt Team 1 direkt
+  Einreichung und Rücknahme gehen als Kommunikationsauftrag per Serviceaufgabe an Team 3) und ihre Ein- und Ausgaben stimmt Team 1 direkt
   mit Team 2 bzw. Team 3 ab. Einzige Stelle mit echter Nachricht: Im Versandbaustein geht die
   Einreichung per JMS an die Pflegekasse; wer diese Queue und das Camel-Routing baut, ist noch offen.
 

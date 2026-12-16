@@ -28,14 +28,16 @@ import static de.thi.pflegebackoffice.team1.Texte.text;
 
 /**
  * Ordnet eine Nachricht dem passenden Prozess zu: aus der Queue team1.eingang (Kundenportal, Posteingang)
- * oder synchron aus {@code POST /api/v1/team1/dokumentuebergaben} (Team 2/3). Genau ein Prozess muss passen, sonst
+ * oder synchron aus {@code POST /api/v1/team1/dokumentuebergaben} und {@code /antworten} (Team 2/3). Genau ein
+ * Prozess muss passen, sonst
  * geht die Nachricht in die Fehler-Queue bzw. der Aufruf scheitert.
  * - DOKUMENT_EINGEGANGEN (Kunde, Posteingang) und RECHNUNG_ODER_NACHWEIS_UEBERGEBEN (Team 2/3) starten
  *   T1_Dokumenteingang; wartet der Eingang derselben Dokumentnummer auf eine neue Kopie, setzt das
  *   Dokument stattdessen diese Anforderung fort.
  * - UNTERLAGEN_NICHT_VORHANDEN geht an die wartende Anforderung (ueber dokumentId oder bezugVorgangId).
  * - ANTWORT_EINGEGANGEN (Team 3) und FREIGABE_ERTEILT_ODER_VERWEIGERT (Team 2) sind die spaeten Antworten auf
- *   einen REST-Auftrag von Team 1; sie gehen an den Prozess, der mit derselben korrelationsId wartet.
+ *   einen REST-Auftrag von Team 1 (REST-Rueckruf, E-011); sie gehen an den Prozess, der mit derselben
+ *   korrelationsId wartet.
  * Jedes Ereignis kommt ins Ereignisprotokoll; ein schon bekanntes wird uebersprungen.
  */
 @ApplicationScoped

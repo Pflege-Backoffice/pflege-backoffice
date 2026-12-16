@@ -18,9 +18,9 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_InformationAnfordern` | Unterlagen beim Kunden anfordern, warten (Nachricht/Frist), erinnern |
 | `T1_RechnungErstattung` | Vorgang zur Rechnung: eröffnen, Phasen bearbeiten, schließen |
 | `T1_NachweisePruefen` | Ziel und Gegenstelle festlegen, Nachweisbedarf (DMN), Nachweis in der Akte prüfen, fehlenden anfordern |
-| `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung, Änderungswunsch umsetzen |
-| `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern (REST), auf `FREIGABE_ERTEILT_ODER_VERWEIGERT` aus `team1.eingang` oder die Freigabefrist warten, Freigabe festhalten. **Derzeit nicht aufgerufen (Happy Path):** `T1_EinreichungFreigeben` hält direkt `FREIGEGEBEN` fest |
-| `T1_Einreichen` | Einreichung über Team 3 übermitteln (REST), protokollieren, auf `ANTWORT_EINGEGANGEN` aus `team1.eingang` oder die Antwortwartezeit warten, Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
+| `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung (ruft `T1_Kundenentscheidung` auf), Änderungswunsch umsetzen |
+| `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern (REST), auf `FREIGABE_ERTEILT_ODER_VERWEIGERT` (REST-Rückruf) oder die Freigabefrist warten, Freigabe festhalten. Pool „Team 2“: heute simuliert durch `Team2Mock` |
+| `T1_Einreichen` | Einreichung über Team 3 übermitteln (REST), protokollieren, auf `ANTWORT_EINGEGANGEN` (REST-Rückruf) oder die Antwortwartezeit warten, Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
 | `T1_ErgebnisAbgleichen` | Ergebnis festhalten, abgleichen (DMN), Abweichung erklären |
 | `T1_Nachweisbedarf.dmn` | Leistungsart → Nachweis nötig, Bezeichnung, Zweck (Projektannahmen) |
 | `T1_ErgebnisAbgleich.dmn` | Erwartetes und tatsächliches Ergebnis → Abgleichstatus |
@@ -93,14 +93,16 @@ Mit Team 2 und 3 spricht Team 1 nicht über Queues: Die Modelle rufen deren REST
 `http-connector` auf, Basisadressen `${partnerApi.team2}` und `${partnerApi.team3}`
 (`pflege.team2.api-basis-url`, `pflege.team3.api-basis-url`). Ein Fehlerstatus lässt den Job scheitern
 (`throw-http-error`), die Engine wiederholt ihn und legt danach einen Vorfall an. Rümpfe sind die flachen
-Fachnachrichten aus den Modellen (kein Ereignisrahmen).
+Fachnachrichten aus den Modellen (kein Ereignisrahmen). Ohne fachliche Antwort ist der Aufruf eine
+Serviceaufgabe (Folie 07, Fall 1); eine Sendeaufgabe nur, wenn das Modell danach an einem ereignisbasierten
+Gateway auf die späte Antwort wartet (Fall 3, E-011).
 
 | Element (Modell) | Aufruf | Antwort im Modell |
 |---|---|---|
-| Kunden informieren / erinnern (Eingang 2×, Anfordern 2×, Schließen) | `POST ${partnerApi.team2}/benachrichtigungen` | – |
-| Kundenentscheidung anfordern (Kundenentscheidung, Sendeaufgabe) | `POST ${partnerApi.team2}/kundenentscheidungen` | nur Bestätigung; später `FREIGABE_ERTEILT_ODER_VERWEIGERT` über `team1.eingang` (`freigabe`, `kommentar`), sonst nach `freigabeFrist` `KEINE_ENTSCHEIDUNG` |
-| Einreichung an Team 3 übermitteln (Einreichen, Sendeaufgabe); Frist und Nachfassen übernimmt Team 3 | `POST ${partnerApi.team3}/kommunikationsauftraege` (`auftrag` = `einreichung`) | nur Bestätigung; später `ANTWORT_EINGEGANGEN` über `team1.eingang` (`antwortTyp` (fehlt → `UNBEKANNT`), `text` → `rueckfrageText`, `nachfassAnzahl`), sonst nach `antwortWartezeit` `KEINE_ANTWORT` |
-| Rücknahme an Team 3 (Erstattung) | `POST ${partnerApi.team3}/kommunikationsauftraege` (`auftrag` = `ruecknahme`) | – |
+| Kunden informieren / erinnern (Eingang 2×, Anfordern 2×, Schließen; Serviceaufgaben) | `POST ${partnerApi.team2}/benachrichtigungen` | – |
+| Kundenentscheidung anfordern (Kundenentscheidung, Sendeaufgabe) | `POST ${partnerApi.team2}/kundenentscheidungen` | nur Bestätigung; später `FREIGABE_ERTEILT_ODER_VERWEIGERT` per `POST /api/v1/team1/antworten` (`freigabe`, `kommentar`), sonst nach `freigabeFrist` `KEINE_ENTSCHEIDUNG` |
+| Einreichung an Team 3 übermitteln (Einreichen, Sendeaufgabe); Frist und Nachfassen übernimmt Team 3 | `POST ${partnerApi.team3}/kommunikationsauftraege` (`auftrag` = `einreichung`) | nur Bestätigung; später `ANTWORT_EINGEGANGEN` per `POST /api/v1/team1/antworten` (`antwortTyp` (fehlt → `UNBEKANNT`), `text` → `rueckfrageText`, `nachfassAnzahl`), sonst nach `antwortWartezeit` `KEINE_ANTWORT` |
+| Rücknahme an Team 3 (Erstattung, Serviceaufgabe) | `POST ${partnerApi.team3}/kommunikationsauftraege` (`auftrag` = `ruecknahme`) | – |
 | Dokumentenzuordnung an Team 2 / Team 3 melden (Eingang, 2× je zwei Serviceaufgaben) | `POST ${partnerApi.team2}/meldungen` bzw. `${partnerApi.team3}/meldungen`, `ereignistyp` = `DOKUMENTENZUORDNUNG_GEMELDET` | – |
 | Abschlussinformation an Team 2 / Team 3 senden (Schließen, zwei Serviceaufgaben) | `POST ${partnerApi.team2}/meldungen` bzw. `${partnerApi.team3}/meldungen`, `ereignistyp` = `VORGANG_GESCHLOSSEN` | – |
 
@@ -113,7 +115,7 @@ Jede Meldung an Team 2 und 3 ist eine eigene Serviceaufgabe je Team (erst Team 2
 Kundenentscheidung `pflege.team2.mock.freigabe` (Standard `FREIGEGEBEN`), Antwort der Gegenstelle
 `pflege.team3.mock.antwort-typ` (Standard `BESTAETIGUNG`; z. B. `RUECKFRAGE`, um die Rückfrage zu zeigen).
 Beide bestätigen den Auftrag sofort und legen die Antwort nach `pflege.team2.mock.freigabe-verzoegerung-s` bzw.
-`pflege.team3.mock.antwort-verzoegerung-s` Sekunden (Standard 5) in `team1.eingang`; negativ = nie (Timer-Weg).
+`pflege.team3.mock.antwort-verzoegerung-s` Sekunden (Standard 5) per REST-Rückruf an `${pflege.team1.api-basis-url}/antworten`; negativ = nie (Timer-Weg).
 Was ankam: `GET /api/v1/team2/mock/aufrufe`, `GET /api/v1/team3/mock/aufrufe`.
 
 ## Fristen und Grenzen
@@ -139,7 +141,8 @@ Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Ac
   (über `dokumentId` oder `bezugVorgangId`)
 - `ANTWORT_EINGEGANGEN` (Team 3) → `AntwortEingegangen` an `T1_Einreichen`,
   `FREIGABE_ERTEILT_ODER_VERWEIGERT` (Team 2) → `FreigabeEingegangen` an `T1_Kundenentscheidung`; beide über die
-  `korrelationsId` des Auftrags (E-011). Unbekannte oder fehlende `korrelationsId` → `team1.eingang.fehler`.
+  `korrelationsId` des Auftrags (E-011). Diese beiden kommen nicht über die Queue, sondern als REST-Rückruf
+  (siehe unten).
 
 **Team 2 und 3 rufen Team 1 synchron auf:** `POST /api/v1/team1/dokumentuebergaben` mit einer
 `DokumentUebergabe` (ohne Ereignisrahmen; `herkunft` `TEAM2`/`TEAM3` nennt den Absender). Team 1 legt daraus
@@ -148,11 +151,17 @@ selbst ein Ereignis `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` an (Ereignisprotokoll) u
 `T1_Dokumenteingang` wie `DOKUMENT_EINGEGANGEN`. Antwort `200`, `400` (ungültig) oder `409` (Eingang für das
 Dokument läuft schon oder ist abgeschlossen); keine Fehler-Queue.
 
-**Happy Path (vorläufig, OP-013):**
-- *Kundenentscheidung:* wird nicht bei Team 2 eingeholt. `T1_EinreichungFreigeben` hält direkt
-  `FREIGEGEBEN` fest (`T1_Kundenentscheidung` bleibt deployt, wird aber nicht aufgerufen).
+**Späte Antworten von Team 2 und 3 (E-011):** `POST /api/v1/team1/antworten` mit dem Ereignis (Rahmen aus
+IP 6.5) und der `korrelationsId` aus dem Auftrag: Team 2 `FREIGABE_ERTEILT_ODER_VERWEIGERT`
+(`quelle` = `team2-material`), Team 3 `ANTWORT_EINGEGANGEN` (`team3-abwesenheit`). Synchron über
+`direct:team1.ereignis` an die Korrelation. Antwort `200` (auch für eine schon zugestellte `ereignisId`),
+`400` (falscher Typ oder Absender, fehlende `korrelationsId`) oder `409` (kein Prozess wartet).
+
+**Einreichung mit Team 2 und 3 (OP-013):**
+- *Kundenentscheidung:* `T1_EinreichungFreigeben` ruft `T1_Kundenentscheidung` auf; es fordert die
+  Entscheidung bei Team 2 an und wartet auf den Rückruf (Mock: `FREIGEGEBEN` nach 5 s) oder die Freigabefrist.
 - *Einreichung:* `T1_Einreichen` beauftragt Team 3, protokolliert `VERSANDT` und wartet auf die Antwort der
-  Gegenstelle aus `team1.eingang` (Mock: `BESTAETIGUNG` nach 5 s), dann wertet es sie aus.
+  Gegenstelle als REST-Rückruf (Mock: `BESTAETIGUNG` nach 5 s), dann wertet es sie aus.
 - *Keine Antwort:* Frist und Nachfassen bei der Gegenstelle übernimmt Team 3 (`antwortFrist` und
   `maxNachfassen` gehen im Kommunikationsauftrag mit) und antwortet dann `KEINE_ANTWORT`.
 

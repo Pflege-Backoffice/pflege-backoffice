@@ -28,7 +28,8 @@ docs {
 
   Nichts zu senden: Der Mock von Team 3 bestätigt den Kommunikationsauftrag sofort und legt die Antwort der
   Kasse (`ANTWORT_EINGEGANGEN`, `antwortTyp` = `BESTAETIGUNG`) nach 5 s mit der `korrelationsId` des Auftrags
-  in die Queue `team1.eingang` (E-011). *Antwort der Kasse abwarten* geht dann von selbst weiter.
+  per REST-Rückruf an `POST /api/v1/team1/antworten` (E-011). Vorher hat der Mock von Team 2 die
+  Kundenentscheidung genauso freigegeben. *Antwort der Kasse abwarten* geht dann von selbst weiter.
 
   Diese Anfrage zeigt, was beim Mock ankam. Andere Antwort: Backend mit
   `-Dpflege.team3.mock.antwort-typ=ABLEHNUNG` (oder `RUECKFRAGE`) starten; keine Antwort:

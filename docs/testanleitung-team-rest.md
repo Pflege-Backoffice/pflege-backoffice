@@ -11,7 +11,8 @@ Schritt für Schritt von Hand prüfen, ob der synchrone Weg zwischen den Teams f
 - **Team 2/3 → Team 1:** `POST /api/v1/team1/dokumentuebergaben` (Rechnung oder Nachweis übergeben)
 - **Team 1 → Team 2/3:** die BPMN-Modelle rufen die Mocks auf (`/api/v1/team2/…`, `/api/v1/team3/…`);
   was dort ankam, zeigt `GET /api/v1/team2/mock/aufrufe` bzw. `GET /api/v1/team3/mock/aufrufe`.
-- **Team 2/3 → Team 1, späte Antwort:** über die Queue `team1.eingang`, korreliert über `korrelationsId` (E-011).
+- **Team 2/3 → Team 1, späte Antwort:** REST-Rückruf `POST /api/v1/team1/antworten`, korreliert über
+  `korrelationsId` (E-011). Automatisch geprüft in `EinreichenAntwortTest` und `KundenentscheidungTest`.
 
 Dieselben Fälle prüfen die automatischen Tests in `app/src/test/java/de/thi/pflegebackoffice/app/Team1DokumenteingangTest.java`
 (Abschnitt „POST /api/v1/team1/dokumentuebergaben“):
@@ -309,10 +310,11 @@ Erwartet: neuer Vorgang `VG-T1-0002`, „Eroeffnung an Team 3 senden“ abgeschl
 Variante: Die Kopie kommt, **bevor** das Dokument als unlesbar erfasst wurde (Schritt 3 vor Schritt 2):
 `409`, weil der Eingang noch keine Kopie angefordert hat.
 
-## Fall 6: Einreichung an Team 3, Antwort kommt später über die Queue (E-011)
+## Fall 6: Kundenentscheidung und Einreichung, Antworten kommen später per REST-Rückruf (E-011)
 
-Prüft: Der REST-Auftrag an Team 3 wird nur bestätigt; `T1_Einreichen` wartet am ereignisbasierten Gateway, bis
-der Mock nach 5 s `ANTWORT_EINGEGANGEN` mit der `korrelationsId` in `team1.eingang` legt.
+Prüft: Die REST-Aufträge an Team 2 (Kundenentscheidung) und Team 3 (Einreichung) werden nur bestätigt.
+`T1_Kundenentscheidung` und danach `T1_Einreichen` warten je an einem ereignisbasierten Gateway, bis der Mock
+nach 5 s `POST /api/v1/team1/antworten` mit der `korrelationsId` aufruft.
 
 **Schritt 1: Vorgang aus Fall 2** (`VG-T1-…`). Aufgabe „Ziel und Gegenstelle festlegen“ abschließen:
 
@@ -328,10 +330,19 @@ curl -i -X POST "$ENGINE/task/$TASK/complete" -H 'Content-Type: application/json
 }}'
 ```
 
-`PFLEGEHILFSMITTEL` braucht keinen Nachweis, die Freigabe gilt im Happy Path als erteilt (OP-013): Danach läuft
-`T1_Einreichen` ohne weitere Aufgabe an.
+`PFLEGEHILFSMITTEL` braucht keinen Nachweis. Danach läuft `T1_Kundenentscheidung` ohne weitere Aufgabe an.
 
-**Schritt 2: Auftrag an Team 3 und Warten**
+**Schritt 2: Kundenentscheidung bei Team 2**
+
+```bash
+curl -s "$API/team2/mock/aufrufe" | jq --arg v "$VG" '[.[] | select(.pfad == "/kundenentscheidungen" and .rumpf.vorgangId == $v) | .rumpf.korrelationsId]'
+```
+
+Erwartet: eine `KO-…`; das Cockpit zeigt `T1_Kundenentscheidung` am Gateway „Warten auf Kundenentscheidung“.
+Nach ca. 5 s steht `FREIGABE_ERTEILT_ODER_VERWEIGERT` (`quelle` = `team2-material`) im Ereignisprotokoll,
+die Einreichung hat `freigabe` = `FREIGEGEBEN`, und `T1_Einreichen` läuft an.
+
+**Schritt 3: Auftrag an Team 3 und Warten**
 
 ```bash
 curl -s "$API/team3/mock/aufrufe" | jq --arg v "$VG" '[.[] | select(.rumpf.vorgangId == $v and .rumpf.auftrag == "einreichung") | .rumpf.korrelationsId]'
@@ -340,7 +351,7 @@ curl -s "$API/team3/mock/aufrufe" | jq --arg v "$VG" '[.[] | select(.rumpf.vorga
 Erwartet: eine `KO-…`. Direkt danach zeigt das Cockpit `T1_Einreichen` am Gateway „Auf Antwort warten“
 (Nachricht `AntwortEingegangen` und Timer „Antwortwartezeit abgelaufen“).
 
-**Schritt 3: Antwort nach ca. 5 s**
+**Schritt 4: Antwort nach ca. 5 s**
 
 ```sql
 SELECT ereignistyp, quelle, korrelationsId FROM akte_ereignis WHERE ereignistyp = 'ANTWORT_EINGEGANGEN';
@@ -353,16 +364,26 @@ weitergelaufen; offen ist „Ergebnis festhalten“ (`Festhalten`, Gruppe `backo
 Modell bleibt am Gateway; den Timer im Cockpit (Job) ausführen oder `pflege.team1.vorgaben.antwort-wartezeit`
 kurz setzen (z. B. `PT1M`). Erwartet: `antwortTyp` = `KEINE_ANTWORT`, Aufgabe „Klärung durch Prüfstelle“.
 
-**Fehlerfall:** Eine Antwort mit unbekannter `korrelationsId` direkt in `team1.eingang` legen (ActiveMQ-Konsole,
-<http://localhost:8161/admin>, Queue `team1.eingang` → „Send To“):
+**Variante „Kunde lehnt ab“:** mit `-Dpflege.team2.mock.freigabe=ABGELEHNT` starten. Erwartet: keine
+Einreichung an Team 3, Vorgang `ABGEBROCHEN` mit `abschlussgrund` = `FREIGABE_VERWEIGERT`. Ohne Entscheidung
+(`-Dpflege.team2.mock.freigabe-verzoegerung-s=-1`, Timer ausführen): `FREIGABE_FRIST_ABGELAUFEN`.
 
-```json
-{"ereignisId":"ER-test-1","ereignistyp":"ANTWORT_EINGEGANGEN","zeitpunkt":"2026-12-16T12:00:00Z",
+**Fehlerfälle des Rückrufs:**
+
+```bash
+ANTWORT='{"ereignisId":"ER-test-1","ereignistyp":"ANTWORT_EINGEGANGEN","zeitpunkt":"2026-12-16T12:00:00Z",
  "quelle":"team3-abwesenheit","pflegehaushaltId":"PH-0001","vorgangId":"VG-T3-9001","korrelationsId":"KO-unbekannt",
- "schemaVersion":"1.0","nutzdaten":{"antwortTyp":"BESTAETIGUNG","text":"Test","nachfassAnzahl":0}}
+ "schemaVersion":"1.0","nutzdaten":{"antwortTyp":"BESTAETIGUNG","text":"Test","nachfassAnzahl":0}}'
+curl -i -X POST "$API/team1/antworten" -H 'Content-Type: application/json' -d "$ANTWORT"
 ```
 
-Erwartet: Die Nachricht liegt danach in `team1.eingang.fehler` (Header `fehler`: keine passende Nachricht).
+| Änderung am Rumpf | Erwartet |
+|---|---|
+| wie oben (`KO-unbekannt`) | `409`, kein Prozess wartet |
+| ohne `korrelationsId` | `400` `ungueltige-antwort` |
+| `quelle` = `team2-material` | `400` `falsche-quelle` |
+| `ereignistyp` = `DOKUMENT_EINGEGANGEN` | `400` `falscher-ereignistyp` |
+| gleiche `ereignisId` wie eine zugestellte Antwort | `200`, wird übersprungen |
 
 ## Fall 5: Ungültige Übergaben
 
@@ -401,7 +422,7 @@ Die Mocks antworten sofort und standardmäßig positiv. Für andere Wege beim St
 ```
 
 `pflege.team3.mock.antwort-typ` wirkt auf die Einreichung (`T1_Einreichen`), `pflege.team2.mock.freigabe`
-erst, wenn `T1_Kundenentscheidung` wieder aufgerufen wird (OP-013).
+auf die Kundenentscheidung (`T1_Kundenentscheidung`; `FREIGEGEBEN`, `AENDERUNG`, `ABGELEHNT`, `NICHT_BERECHTIGT`).
 
 ## Ergebnis des Testlaufs (2026-12-16, frische Datenbank)
 
@@ -412,10 +433,10 @@ erst, wenn `T1_Kundenentscheidung` wieder aufgerufen wird (OP-013).
 | 3 Wiederholte Übergabe | ✅ `409` nach dem Ende, `200`/`409` während des Eingangs |
 | 4 Unlesbar, dann Kopie | ✅ über `engine-rest` (seit `asyncAfter`), `VG-T1-0002` |
 | 5 Ungültige Übergaben | ✅ alle zehn `400`, kein Eingang |
-| 6 Einreichung, Antwort über die Queue | ✅ Gateway 5 s gewartet, `BESTAETIGUNG` über `korrelationsId`, weiter zu „Ergebnis festhalten“ |
+| 6 Einreichung, Antwort (damals noch über die Queue) | ✅ Gateway 5 s gewartet, `BESTAETIGUNG` über `korrelationsId`, weiter zu „Ergebnis festhalten“; mit REST-Rückruf und Kundenentscheidung noch nicht von Hand wiederholt |
 
-Nicht von Hand geprüft (nur automatisch, `EinreichenAntwortTest`): Timer-Variante und unbekannte
-`korrelationsId`.
+Nicht von Hand geprüft (nur automatisch, `EinreichenAntwortTest`, `KundenentscheidungTest`): Timer-Varianten,
+Ablehnung und die Fehlerfälle des Rückrufs.
 
 ## Aufräumen
 

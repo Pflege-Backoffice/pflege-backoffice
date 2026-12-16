@@ -35,9 +35,9 @@ public final class Team1Konstanten {
     /** Zwischenereignis T1_InformationAnfordern: Kunde meldet, die Unterlagen gibt es nicht. */
     public static final String NACHRICHT_UNTERLAGEN_NICHT_VORHANDEN = "UnterlagenNichtVorhanden";
 
-    /** JMS: Nachrichten an Team 1 (Kundenportal/Backend, Posteingang, spaete Antworten von Team 2/3), Ereignis als JSON. */
+    /** JMS: Nachrichten an Team 1 (Kundenportal/Backend, Posteingang), Ereignis als JSON. Team 2/3 nutzen REST. */
     public static final String QUEUE_EINGANG = "activemq:queue:team1.eingang";
-    /** Camel: Dokumentuebergaben von Team 2/3 aus dem REST-Eingang (als Ereignis), synchron an die Korrelation. */
+    /** Camel: REST-Eingang von Team 2/3 (Dokumentuebergaben, spaete Antworten), als Ereignis synchron an die Korrelation. */
     public static final String DIREKT_TEAM_EREIGNIS = "direct:team1.ereignis";
     /** JMS: Nachrichten, die keinem Prozess zugeordnet werden konnten oder ungueltig sind. */
     public static final String QUEUE_EINGANG_FEHLER = "activemq:queue:team1.eingang.fehler";

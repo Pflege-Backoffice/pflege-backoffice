@@ -25,7 +25,6 @@ import jakarta.ws.rs.core.MediaType;
 import java.util.Map;
 import org.apache.camel.CamelExecutionException;
 import org.apache.camel.ProducerTemplate;
-import org.cibseven.bpm.engine.MismatchingMessageCorrelationException;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
@@ -66,22 +65,9 @@ public class DokumentUebergabeController {
         try {
             producer.requestBody(Team1Konstanten.DIREKT_TEAM_EREIGNIS, ereignis);
         } catch (CamelExecutionException ex) {
-            throw uebersetzen(ex.getCause() != null ? ex.getCause() : ex);
+            throw TeamEingangFehler.uebersetzen(ex, "ungueltige-uebergabe", "Ungueltige Uebergabe");
         }
         return new UebergabeAngenommenAntwort(uebergabe.dokumentId());
-    }
-
-    private static RuntimeException uebersetzen(Throwable fehler) {
-        if (fehler instanceof FachlicherFehler f) {
-            return f;
-        }
-        if (fehler instanceof MismatchingMessageCorrelationException) {
-            return FachlicherFehler.konflikt(fehler.getMessage());
-        }
-        if (fehler instanceof IllegalArgumentException) {
-            return new FachlicherFehler(400, "ungueltige-uebergabe", "Ungueltige Uebergabe", fehler.getMessage());
-        }
-        return fehler instanceof RuntimeException r ? r : new IllegalStateException(fehler);
     }
 }
 // KI-GENERIERT ENDE (Claude Code, Anthropic)

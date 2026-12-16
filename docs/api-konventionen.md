@@ -96,9 +96,12 @@ Antwort (`Content-Type: application/problem+json`):
 - Aufträge und Meldungen gehen **synchron per REST** an das andere Team. Ein BPMN-Modell ruft die
   Schnittstelle per `http-connector` auf; die HTTP-Antwort bestätigt den Auftrag und steht sofort im Modell
   (`${S(response).prop('…')}`). Fristen, Erinnerungen und Nachfassen erledigt das aufgerufene Team selbst.
-- **Späte Antworten** (Antwort der Gegenstelle, Kundenentscheidung) legt das aufgerufene Team später als
-  Ereignis mit Rahmen in die Queue des Auftraggebers (bei Team 1: `team1.eingang`), mit der `korrelationsId`
-  aus dem Auftrag (E-011). Der Auftraggeber korreliert über die `korrelationsId`.
+- **Späte Antworten** (Antwort der Gegenstelle, Kundenentscheidung) schickt das aufgerufene Team später als
+  Ereignis mit Rahmen per REST an den Auftraggeber (bei Team 1: `POST /api/v1/team1/antworten`), mit der
+  `korrelationsId` aus dem Auftrag (E-011). Der Auftraggeber korreliert synchron über die `korrelationsId`
+  und antwortet `200`, `400` oder `409` (kein wartender Prozess).
+- Ein Aufruf ohne fachliche Antwort ist im Modell eine Serviceaufgabe; eine Sendeaufgabe nur, wenn danach
+  auf die späte Antwort gewartet wird (Folie 07, Fall 1 und 3).
 - Basisadresse je Team in der Konfiguration (`pflege.team2.api-basis-url`, `pflege.team3.api-basis-url`),
   in den Modellen über die Bean `partnerApi`.
 - Ein Team, das Team 1 eine Rechnung oder einen Nachweis übergibt, ruft `POST /api/v1/team1/dokumentuebergaben`

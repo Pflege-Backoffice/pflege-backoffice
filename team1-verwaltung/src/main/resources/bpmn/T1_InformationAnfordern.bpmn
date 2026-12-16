@@ -40,12 +40,12 @@
         <camunda:executionListener expression="${execution.setVariable(&#39;infoErinnerungen&#39;, 0)}" event="start" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
-    <bpmn:sendTask id="KundeInformieren" name="Kunden ueber die Anforderung informieren" camunda:asyncBefore="true">
+    <bpmn:serviceTask id="KundeInformieren" name="Kunden ueber die Anforderung informieren" camunda:asyncBefore="true">
       <bpmn:documentation>Der Kunde erhaelt die Anforderung mit Bezeichnung, Zweck und Frist, bevor gewartet wird. Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8) und formuliert den Wortlaut.</bpmn:documentation>
       <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="nachricht"><camunda:map><camunda:entry key="anlass">ANFORDERUNG</camunda:entry><camunda:entry key="dokumentId">${execution.getVariable('dokumentId')}</camunda:entry><camunda:entry key="vorgangId">${execution.getVariable('vorgangId')}</camunda:entry><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="fehlendeInfo">${execution.getVariable('fehlendeInfo')}</camunda:entry><camunda:entry key="zweck">${execution.getVariable('anforderungZweck')}</camunda:entry><camunda:entry key="frist">${execution.getVariable('anforderungFrist')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${partnerApi.team2}/benachrichtigungen</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
       </bpmn:extensionElements>
-    </bpmn:sendTask>
+    </bpmn:serviceTask>
     <bpmn:receiveTask id="Warten" name="Auf Unterlagen warten" messageRef="Msg_UnterlagenEingegangen">
       <bpmn:documentation>Wartet auf UnterlagenEingegangen (Korrelation ueber vorgangId, im Dokumenteingang ueber dokumentId). Die Erinnerung laeuft als nicht unterbrechendes Randereignis parallel, die Aufgabe wartet also ohne Unterbrechung; die Engine puffert keine Nachrichten. Endgueltige Frist und Meldung "nicht vorhanden" beenden das Warten.</bpmn:documentation>
     </bpmn:receiveTask>
@@ -66,13 +66,13 @@
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
     <bpmn:exclusiveGateway id="GwErinn" name="Erinnerung noch erlaubt?" default="F_info_nein" />
-    <bpmn:sendTask id="Erinnern" name="Kunden an die Anforderung erinnern" camunda:asyncBefore="true">
+    <bpmn:serviceTask id="Erinnern" name="Kunden an die Anforderung erinnern" camunda:asyncBefore="true">
       <bpmn:documentation>Erinnerung parallel zum Warten. Team 2 benachrichtigt die Kundin oder den Kunden (Teamauftrag 8) und formuliert den Wortlaut aus fehlender Information, Zweck und Frist.</bpmn:documentation>
       <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="nachricht"><camunda:map><camunda:entry key="anlass">ERINNERUNG</camunda:entry><camunda:entry key="dokumentId">${execution.getVariable('dokumentId')}</camunda:entry><camunda:entry key="vorgangId">${execution.getVariable('vorgangId')}</camunda:entry><camunda:entry key="pflegehaushaltId">${execution.getVariable('pflegehaushaltId')}</camunda:entry><camunda:entry key="fehlendeInfo">${execution.getVariable('fehlendeInfo')}</camunda:entry><camunda:entry key="zweck">${execution.getVariable('anforderungZweck')}</camunda:entry><camunda:entry key="frist">${execution.getVariable('anforderungFrist')}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${partnerApi.team2}/benachrichtigungen</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json;charset=UTF-8</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(nachricht).toString()}</camunda:inputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
         <camunda:executionListener expression="${execution.setVariable(&#39;infoErinnerungen&#39;, infoErinnerungen + 1)}" event="start" />
       </bpmn:extensionElements>
-    </bpmn:sendTask>
+    </bpmn:serviceTask>
     <bpmn:endEvent id="EndErinnert" name="Erinnerung versandt" />
     <bpmn:endEvent id="EndKeineErinnerung" name="Keine weitere Erinnerung" />
     <bpmn:boundaryEvent id="TimerFrist" name="Frist endgueltig abgelaufen" attachedToRef="Warten">

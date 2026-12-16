@@ -267,7 +267,7 @@
           <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${execution.getVariable('nachrichtVersandt') == true}</bpmn:conditionExpression>
         </bpmn:sequenceFlow>
         <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_nichtVersandt" name="nein" sourceRef="ES_KundeBrichtAb_GwVersandt" targetRef="ES_KundeBrichtAb_GwMerge" />
-        <bpmn:sendTask id="ES_KundeBrichtAb_Ruecknahme" name="Ruecknahme an Team 3 uebermitteln" camunda:asyncBefore="true">
+        <bpmn:serviceTask id="ES_KundeBrichtAb_Ruecknahme" name="Ruecknahme an Team 3 uebermitteln" camunda:asyncBefore="true">
           <bpmn:documentation>Die Einreichung liegt der Gegenstelle bereits vor: Team 3 wird synchron per REST mit der Ruecknahme beauftragt (auftrag = ruecknahme, Bezug ueber vorgangId). Mit dem Auftrag ist die Ruecknahme fuer Team 1 erledigt.</bpmn:documentation>
           <bpmn:extensionElements>
             <camunda:inputOutput>
@@ -307,7 +307,7 @@
             </camunda:connector>
             <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
           </bpmn:extensionElements>
-        </bpmn:sendTask>
+        </bpmn:serviceTask>
         <bpmn:sequenceFlow id="ES_KundeBrichtAb_F_Ruecknahme" sourceRef="ES_KundeBrichtAb_Ruecknahme" targetRef="ES_KundeBrichtAb_RueckOk" />
         <bpmn:serviceTask id="ES_KundeBrichtAb_RueckOk" name="Ruecknahme dokumentieren" camunda:asyncBefore="true" camunda:expression="${execution.setVariable(&#39;uebergabeHinweis&#39;, &#39;Einreichung wurde bereits versandt - Ruecknahme an die Gegenstelle uebermittelt&#39;)}">
           <bpmn:documentation>Haelt fest, dass die Gegenstelle ueber die Ruecknahme informiert wurde (uebergabeHinweis). Endzustand bleibt ABGEBROCHEN.</bpmn:documentation>
@@ -402,10 +402,10 @@
       <bpmndi:BPMNShape id="S_Eroeffnen" bpmnElement="Eroeffnen">
         <dc:Bounds x="340" y="660" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S_EroeffnetTeam2" bpmnElement="EroeffnetTeam2">
+      <bpmndi:BPMNShape id="S_EroeffnetTeam2" bpmnElement="EroeffnetTeam2" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
         <dc:Bounds x="470" y="660" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S_EroeffnetTeam3" bpmnElement="EroeffnetTeam3">
+      <bpmndi:BPMNShape id="S_EroeffnetTeam3" bpmnElement="EroeffnetTeam3" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
         <dc:Bounds x="605" y="660" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="E_F_Eroeffnen_Team2" bpmnElement="F_Eroeffnen_Team2">

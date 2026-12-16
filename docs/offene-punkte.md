@@ -108,9 +108,9 @@ Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
   informiert wurde.
 - Zu entscheiden: Wer verschickt die Nachricht? Die Unterlagen widersprechen sich – mal Team 2
   (Kundenkontakt, Freigaben), mal Team 3 (Kontakt nach außen).
-- Stand Team 1: Die Sendeaufgaben „Kunden informieren/erinnern“ rufen synchron
+- Stand Team 1: Die Serviceaufgaben „Kunden informieren/erinnern“ rufen synchron
   `POST ${partnerApi.team2}/benachrichtigungen` auf (E-010, heute Mock); die Antwort sagt, ob der
-  Kunde informiert wurde. Ändert sich der Empfänger, ändert sich nur die URL in diesen Sendeaufgaben.
+  Kunde informiert wurde. Ändert sich der Empfänger, ändert sich nur die URL in diesen Serviceaufgaben.
 - **Betroffene Teams:** Team 2, Team 3
 
 ## OP-011: Zusätzliche Ereignistypen für die Prozesse von Team 1
@@ -155,17 +155,19 @@ Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
 
 - Stand Team 1 (2026-12-12, vorläufig für den Happy Path, noch nicht mit Johannes, Hendran und
   Team 2/3 abgestimmt):
-  - **Kundenfreigabe:** gilt immer als erteilt. `T1_EinreichungFreigeben` hält `FREIGEGEBEN` per REST
-    fest; die Anforderung an Team 2 (`T1_Kundenentscheidung`, Ereignis 4/5) wird nicht aufgerufen.
-    Ablehnung und Änderungswunsch sind im Modell, werden aber nicht erreicht.
+  - **Kundenfreigabe: erledigt (2026-12-16, E-011).** `T1_EinreichungFreigeben` ruft `T1_Kundenentscheidung`
+    auf: Anforderung per REST an Team 2 (Ereignis 4), Warten auf `FREIGABE_ERTEILT_ODER_VERWEIGERT` (Ereignis 5)
+    als REST-Rückruf oder auf die Freigabefrist. Freigabe, Ablehnung, Änderungswunsch, fehlende Berechtigung
+    und `KEINE_ENTSCHEIDUNG` sind erreichbar. Bis Team 2 liefert, entscheidet `Team2Mock`
+    (`pflege.team2.mock.freigabe`, Standard `FREIGEGEBEN`).
   - **Grundsatz Kommunikation (geändert durch E-010):** Team 1 ruft Team 2 und 3 synchron per REST auf.
     Team 3 bestätigt die Einreichung (Kommunikationsauftrag, `auftrag` = `einreichung`) nur; die Antwort der
-    Gegenstelle kommt später über `team1.eingang` (E-011). Die Rücknahme (`auftrag` = `ruecknahme`) ist mit
+    Gegenstelle kommt später als REST-Rückruf (E-011). Die Rücknahme (`auftrag` = `ruecknahme`) ist mit
     dem Aufruf erledigt.
   - **`NACHRICHT_VERSANDT` (IP 6.4, Nr. 6) und `FRIST_ABGELAUFEN` (Nr. 8)** nimmt Team 1 nicht mehr an.
     Team 1 protokolliert den Versand selbst.
-  - **Antwort:** `ANTWORT_EINGEGANGEN` (`antwortTyp`, `text`, `nachfassAnzahl`) über `team1.eingang`,
-    korreliert über `korrelationsId` (E-011). Frist und Nachfassen bei der Gegenstelle
+  - **Antwort:** `ANTWORT_EINGEGANGEN` (`antwortTyp`, `text`, `nachfassAnzahl`) per
+    `POST /api/v1/team1/antworten`, korreliert über `korrelationsId` (E-011). Frist und Nachfassen bei der Gegenstelle
     sind Sache von Team 3 (Kommunikationsauftrag mit `antwortFrist` und `maxNachfassen`). Ein erneutes
     Nachfassen nach der Klärung durch die Prüfstelle gibt es nicht mehr.
   - Entfernte Teilprozesse: `T1_GegenstelleKontaktieren`, `T1_AufAntwortWarten`;
@@ -182,16 +184,16 @@ Die Hinweise gelten sinngemäß weiter für eigene Prozesse:
   - **Offen:** Abschlussansicht mit erwartetem und tatsächlichem Ergebnis (Teamauftrag 1, Abschnitt 8)
     fehlt; `Ergebnisabgleich` wird nur geschrieben, es gibt keinen GET-Endpunkt.
 - Zu entscheiden: Bleibt es bei diesem Grundsatz, und braucht Team 3 die Ereignisse 6 und 8 noch an
-  Team 1? Wann wird die Kundenfreigabe über Team 2 wieder eingebaut?
+  Team 1? (Kundenfreigabe über Team 2: erledigt.)
 - Danach Eintrag im `entscheidungsprotokoll.md`.
 - **Betroffene Teams:** Team 2, Team 3
 
 ## OP-014: Späte Antworten und Ereignisrahmen zwischen den Teams
 
-- **Späte Antworten: entschieden (E-011).** Der REST-Aufruf bestätigt nur den Auftrag; Team 2/3 legen die
-  Antwort später mit der `korrelationsId` in `team1.eingang`, Camel korreliert sie mit dem Modell, das an einem
-  ereignisbasierten Gateway (Nachricht oder Timer) wartet. Noch mit Team 2/3 abzustimmen: dass sie in
-  `team1.eingang` schreiben, und die Nutzdaten (`antwortTyp`, `text`, `nachfassAnzahl` bzw. `freigabe`,
+- **Späte Antworten: entschieden (E-011).** Der REST-Aufruf bestätigt nur den Auftrag; Team 2/3 schicken die
+  Antwort später mit der `korrelationsId` an `POST /api/v1/team1/antworten`, Camel korreliert sie mit dem Modell, das an einem
+  ereignisbasierten Gateway (Nachricht oder Timer) wartet. Noch mit Team 2/3 abzustimmen: der Pfad
+  `/api/v1/team1/antworten` mit Ereignisrahmen, und die Nutzdaten (`antwortTyp`, `text`, `nachfassAnzahl` bzw. `freigabe`,
   `kommentar`).
 - **Ereignisrahmen:** Laut `geschaeftsmodell.md`, Abschnitt 7, hat jede Nachricht zwischen den Teams den
   Rahmen aus IP 6.5. Seit E-010 tragen die REST-Aufrufe zwischen den Teams keinen Rahmen mehr

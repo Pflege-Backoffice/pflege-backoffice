@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-/** T1_RechnungErstattung von der Rechnung bis zum Abschluss; Team 3 bestaetigt per REST, antwortet spaeter ueber team1.eingang (Mock). */
+/** T1_RechnungErstattung von der Rechnung bis zum Abschluss; Team 2 und 3 bestaetigen per REST, antworten spaeter per REST-Rueckruf (Mocks). */
 @QuarkusTest
 class RechnungErstattungTest {
 
@@ -66,10 +66,17 @@ class RechnungErstattungTest {
         aufgabeErledigen(vorgangId, "Ziel", "backoffice", Map.of("leistungsart", "PFLEGEHILFSMITTEL", "betragCent", 12000L,
                 "erwartetesErgebnis", "ERSTATTUNG", "gegenstelle", "Pflegekasse Muster", "uebermittlungsweg", "SIMULIERT_JMS"));
 
-        // Schritte 7-8: Happy Path, der Kunde gibt immer frei
+        // Schritte 7-8: Kundenentscheidung bei Team 2 (REST); die Freigabe kommt spaeter als REST-Rueckruf
+        // FREIGABE_ERTEILT_ODER_VERWEIGERT, Camel korreliert sie ueber die korrelationsId (Mock: FREIGEGEBEN)
+        Map<String, Object> anforderung = teams.team2("/kundenentscheidungen", "vorgangId", vorgangId);
+        String freigabeKorrelation = (String) anforderung.get("korrelationsId");
+        assertTrue(freigabeKorrelation != null && freigabeKorrelation.startsWith("KO-"), anforderung.toString());
+        await("Freigabe von Team 2 protokolliert").atMost(Duration.ofSeconds(30)).pollInterval(Duration.ofMillis(300))
+                .until(() -> QuarkusTransaction.requiringNew().call(() -> Ereignisprotokoll.count("ereignistyp = ?1 and "
+                        + "korrelationsId = ?2", Ereignistyp.FREIGABE_ERTEILT_ODER_VERWEIGERT, freigabeKorrelation)) == 1);
 
         // Schritte 9-10: Kommunikationsauftrag an Team 3 (REST); die Antwort der Gegenstelle kommt spaeter als
-        // ANTWORT_EINGEGANGEN ueber team1.eingang, Camel korreliert sie ueber die korrelationsId (Mock: BESTAETIGUNG)
+        // ANTWORT_EINGEGANGEN als REST-Rueckruf, Camel korreliert sie ueber die korrelationsId (Mock: BESTAETIGUNG)
         Map<String, Object> auftrag = teams.team3("/kommunikationsauftraege", "vorgangId", vorgangId, "auftrag", "einreichung");
         assertEquals("Pflegekasse Muster", auftrag.get("gegenstelle"), auftrag.toString());
         String korrelationsId = (String) auftrag.get("korrelationsId");
