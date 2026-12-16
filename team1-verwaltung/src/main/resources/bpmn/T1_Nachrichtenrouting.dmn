@@ -7,7 +7,7 @@
 -->
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="Definitions_T1_Nachrichtenrouting" name="Team 1 - Nachrichtenrouting" namespace="http://pflege-backoffice.example/team1">
   <decision id="T1_Nachrichtenrouting" camunda:historyTimeToLive="180" name="Empfaenger einer Team-1-Nachricht">
-    <description>Legt fest, an welche Team-1-Empfaenger eine Nachricht aus einer Sendeaufgabe geht (Team 2 und 3 rufen die Modelle per REST auf, siehe T1_Teamempfaenger). Je Nachricht und Empfaenger gibt es eine Zeile; ein neuer Empfaenger braucht nur eine neue Zeile, keine Aenderung am Modell.</description>
+    <description>Legt fest, an welche Team-1-Empfaenger eine Nachricht aus einer Sendeaufgabe geht (Team 2 und 3 rufen die Modelle per REST auf, je Team eine Serviceaufgabe). Je Nachricht und Empfaenger gibt es eine Zeile; ein neuer Empfaenger braucht nur eine neue Zeile, keine Aenderung am Modell.</description>
     <decisionTable id="DT_Nachrichtenrouting" hitPolicy="COLLECT">
       <input id="In_Nachricht" label="Nachricht">
         <inputExpression id="InExpr_Nachricht" typeRef="string"><text>nachricht</text></inputExpression>
