@@ -48,7 +48,6 @@ docs {
 
   - MySQL (phpMyAdmin): `SELECT v.vorgang_id, v.zustand FROM akte_vorgang v JOIN akte_dokument d ON d.vorgang_id = v.id WHERE d.dokument_id = '<dokumentId>';`
   - Cockpit: Instanz von `T1_RechnungErstattung`, Variable `vorgangId`
-  - ActiveMQ-Konsole: Nachricht in `team1_VorgangEroeffnetGemeldet_team2`
 
   Erst senden, wenn der Vorgang `WARTET_AUF_GEGENSTELLE` ist. Wartet kein Prozess, landet das Ereignis in
   `team1.eingang.fehler` (die Antwort ist trotzdem 202).

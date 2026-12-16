@@ -135,7 +135,7 @@ public class KiErkennung {
         } catch (HttpConnectTimeoutException e) {
             throw new Gestoert("Ollama nicht erreichbar: " + e, e);
         } catch (HttpTimeoutException e) {
-            // bis zu timeout-s: Wiederholen liefe ueber den Timeout des Prozesses (PT5M)
+            // bis zu timeout-s: Wiederholen liefe ueber den Timeout des Prozesses (PT15M)
             throw new Abgebrochen("Ollama zu langsam: " + e, e);
         } catch (IOException e) {
             throw new Gestoert("Ollama nicht erreichbar: " + e, e);

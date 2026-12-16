@@ -61,8 +61,8 @@ sequenceDiagram
 
     rect rgba(128,128,128,0.08)
     Note over EN,SB: Teilprozess T1_DokumentdatenErkennen
-    EN-)CM: Erkennung beauftragen: team1.erkennungsauftrag (http-connector an ActiveMQ)
-    Note over EN: wartet am Gateway: Erkennungsergebnis erhalten<br/>oder Zeitüberschreitung (team1Vorgaben.erkennungTimeout, PT5M)
+    EN-)CM: Indexierung des Dokuments beauftragen: team1.erkennungsauftrag (http-connector an ActiveMQ)
+    Note over EN: wartet am Gateway: Indexdaten erhalten<br/>oder Zeitüberschreitung (team1Vorgaben.erkennungTimeout, PT15M)
     CM->>ER: Auftrag (dokumentId)
     ER-->>CM: Vorschlag bzw. NICHT_VERFUEGBAR / NICHT_MASCHINENLESBAR
     CM-)CM: team1.erkennungsergebnis

@@ -36,16 +36,6 @@
         <inputEntry id="R_Rechnung_Team1_I"><text>"NeueRechnungZugeordnet"</text></inputEntry>
         <outputEntry id="R_Rechnung_Team1_O"><text>"team1_NeueRechnungZugeordnet_team1"</text></outputEntry>
       </rule>
-      <rule id="R_Eroeffnet_Team2">
-        <description>Team 2 erfaehrt, zu welchem Team-1-Vorgang sein Dokument gehoert</description>
-        <inputEntry id="R_Eroeffnet_Team2_I"><text>"VorgangEroeffnetGemeldet"</text></inputEntry>
-        <outputEntry id="R_Eroeffnet_Team2_O"><text>"team1_VorgangEroeffnetGemeldet_team2"</text></outputEntry>
-      </rule>
-      <rule id="R_Eroeffnet_Team3">
-        <description>Team 3 erfaehrt, zu welchem Team-1-Vorgang sein Dokument gehoert</description>
-        <inputEntry id="R_Eroeffnet_Team3_I"><text>"VorgangEroeffnetGemeldet"</text></inputEntry>
-        <outputEntry id="R_Eroeffnet_Team3_O"><text>"team1_VorgangEroeffnetGemeldet_team3"</text></outputEntry>
-      </rule>
       <rule id="R_Geschlossen_Team2">
         <description>Abschlussinformation an Team 2</description>
         <inputEntry id="R_Geschlossen_Team2_I"><text>"VorgangGeschlossen"</text></inputEntry>

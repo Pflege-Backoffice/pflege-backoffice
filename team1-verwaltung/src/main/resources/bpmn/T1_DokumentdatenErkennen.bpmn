@@ -2,13 +2,13 @@
 <bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_T1_DokumentdatenErkennen" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.52.0">
   <bpmn:message id="Msg_ErkennungAbgeschlossen" name="ErkennungAbgeschlossen" />
   <bpmn:collaboration id="Collab_T1_DokumentdatenErkennen">
-    <bpmn:participant id="P_Erkennen" name="Daten erkennen" processRef="T1_DokumentdatenErkennen" />
-    <bpmn:participant id="P_KI" name="KI-Dienst" />
-    <bpmn:messageFlow id="MF_Auftrag" name="Erkennungsauftrag" sourceRef="Beauftragen" targetRef="P_KI" />
-    <bpmn:messageFlow id="MF_Ergebnis" name="Erkennungsergebnis" sourceRef="P_KI" targetRef="MsgErgebnis" />
+    <bpmn:participant id="P_Erkennen" name="Dokumentdaten ermitteln" processRef="T1_DokumentdatenErkennen" />
+    <bpmn:participant id="P_KI" name="Dokumentindexierung" />
+    <bpmn:messageFlow id="MF_Auftrag" name="Indexierungs­auftrag (dokumentId)" sourceRef="Beauftragen" targetRef="P_KI" />
+    <bpmn:messageFlow id="MF_Ergebnis" name="Indexdaten oder Status" sourceRef="P_KI" targetRef="MsgErgebnis" />
   </bpmn:collaboration>
-  <bpmn:process id="T1_DokumentdatenErkennen" name="Team 1 - Teilprozess: Dokumentdaten erkennen und pruefen" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:documentation>Dokumentdaten erkennen und darstellen (Teamauftrag Schritt 2) mit Rueckfallweg (Teamauftrag 10): Die lokale KI-Erkennung liefert einen Vorschlag; ist sie nicht verfuegbar, antwortet sie nicht rechtzeitig oder ist das Dokument nicht maschinenlesbar, geht es ohne Vorschlag weiter. Jeder Weg endet in derselben menschlichen Pruefung (Handbuch 5.7). Fristen: team1Vorgaben.erkennungTimeout und erfassungFrist (danach einmalige Eskalation an die Pruefstelle). Rueckgabe: erfasste Dokumentdaten, erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR, NICHT_VERFUEGBAR, ZEITUEBERSCHREITUNG), erkennungHinweis, erkennungVersuche, erfassungEskaliert.</bpmn:documentation>
+  <bpmn:process id="T1_DokumentdatenErkennen" name="Team 1 - Teilprozess: Dokumentdaten ermitteln" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:documentation>Dokumentdaten erkennen und darstellen (Teamauftrag Schritt 2) mit Rueckfallweg (Teamauftrag 10): Die lokale KI-Erkennung liefert einen Vorschlag; ist sie nicht verfuegbar, antwortet sie nicht rechtzeitig oder ist das Dokument nicht maschinenlesbar, geht es ohne Vorschlag weiter. Jeder Weg endet in derselben menschlichen Pruefung (Handbuch 5.7). Frist: team1Vorgaben.erkennungTimeout (Standard 15 Minuten). Rueckgabe: erfasste Dokumentdaten, erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR, NICHT_VERFUEGBAR, ZEITUEBERSCHREITUNG), erkennungHinweis, erkennungVersuche.</bpmn:documentation>
     <bpmn:laneSet id="LaneSet_Erkennen">
       <bpmn:lane id="L_Engine" name="System">
         <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
@@ -16,13 +16,10 @@
         <bpmn:flowNodeRef>WartenErgebnis</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>MsgErgebnis</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>ErkTimeout</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Eskalieren</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>EndEskaliert</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="L_Backoffice" name="Sachbearbeitung">
         <bpmn:flowNodeRef>GwManuell</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Erfassen</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>FristErfassen</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
@@ -31,20 +28,20 @@
         <camunda:executionListener expression="${execution.setVariable(&#39;erkennungVersuche&#39;, 0)}" event="start" />
       </bpmn:extensionElements>
     </bpmn:startEvent>
-    <bpmn:sendTask id="Beauftragen" name="Erkennung beauftragen" camunda:asyncBefore="true">
-      <bpmn:documentation>Beauftragt die KI-Erkennung mit dem Dokument (dokumentId). Ist der Dienst ausgefallen oder abgeschaltet, kommt sofort NICHT_VERFUEGBAR zurueck. erkennungBeauftragt = false, wenn der Auftrag nicht abgegeben werden konnte; dann greift die Zeitueberschreitung.</bpmn:documentation>
+    <bpmn:sendTask id="Beauftragen" name="Indexierung des Dokuments beauftragen" camunda:asyncBefore="true">
+      <bpmn:documentation>Auftrag an die Dokumentindexierung (KI): aus dem Dokument (dokumentId) Absender, Datum, Betrag, Zeitraum, Dokumentart, Bezugsperson, Leistungsart und beigefuegten Nachweis auslesen. Ist der Dienst ausgefallen oder abgeschaltet, kommt sofort NICHT_VERFUEGBAR zurueck. erkennungBeauftragt = false, wenn der Auftrag nicht abgegeben werden konnte; dann greift die Zeitueberschreitung.</bpmn:documentation>
       <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="dokumentId">${dokumentId}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Broker.url}/team1.erkennungsauftrag?type=queue</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Authorization">${team1Broker.autorisierung}</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="erkennungBeauftragt">${statusCode == 200}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
         <camunda:executionListener expression="${execution.setVariable(&#39;erkennungVersuche&#39;, erkennungVersuche + 1)}" event="start" />
         <camunda:failedJobRetryTimeCycle>R3/PT30S</camunda:failedJobRetryTimeCycle>
       </bpmn:extensionElements>
     </bpmn:sendTask>
     <bpmn:eventBasedGateway id="WartenErgebnis" name="Auf Erkennungs­ergebnis warten" />
-    <bpmn:intermediateCatchEvent id="MsgErgebnis" name="Erkennungs­ergebnis erhalten">
+    <bpmn:intermediateCatchEvent id="MsgErgebnis" name="Indexdaten erhalten">
       <bpmn:documentation>Ergebnis der KI-Erkennung (Nachricht ErkennungAbgeschlossen, Korrelation ueber dokumentId). Nutzdaten: erkennungStatus (VORSCHLAG, NICHT_MASCHINENLESBAR oder NICHT_VERFUEGBAR), bei VORSCHLAG die erkannten Felder (absender, datum, betragCent, zeitraum, dokumentart, bezugsperson, leistungsart, nachweisBeigefuegt) und erkennungHinweis mit der Unsicherheit. Unbekannte Statuswerte gelten als NICHT_VERFUEGBAR.</bpmn:documentation>
       <bpmn:messageEventDefinition id="MsgErgebnis_med" messageRef="Msg_ErkennungAbgeschlossen" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:intermediateCatchEvent id="ErkTimeout" name="Zeitueber­schreitung">
-      <bpmn:documentation>Notbremse, falls die Erkennung haengt. team1Vorgaben.erkennungTimeout liegt etwas ueber der normalen Rechenzeit.</bpmn:documentation>
+    <bpmn:intermediateCatchEvent id="ErkTimeout" name="15 Minuten ohne Antwort">
+      <bpmn:documentation>Notbremse, falls die Erkennung haengt. team1Vorgaben.erkennungTimeout (Standard PT15M) liegt etwas ueber der normalen Rechenzeit. Wer zuerst kommt (Antwort oder Timer), gewinnt; das andere Ereignis verfaellt.</bpmn:documentation>
       <bpmn:extensionElements><camunda:inputOutput><camunda:outputParameter name="erkennungStatus">ZEITUEBERSCHREITUNG</camunda:outputParameter><camunda:outputParameter name="erkennungHinweis">Automatische Erkennung hat nicht rechtzeitig geantwortet - bitte alle Daten manuell aus dem Dokument erfassen.</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements>
       <bpmn:timerEventDefinition id="ErkTimeout_ted">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.erkennungTimeout}</bpmn:timeDuration>
@@ -52,7 +49,7 @@
     </bpmn:intermediateCatchEvent>
     <bpmn:exclusiveGateway id="GwManuell" name="" />
     <bpmn:userTask id="Erfassen" name="Dokumentdaten erfassen" camunda:candidateGroups="backoffice">
-      <bpmn:documentation>Rolle: Pflege-Backoffice (Prueferin). Anlass: Dokument eingegangen, mit KI-Vorschlag oder ohne (erkennungHinweis nennt den Grund). Eingaben: Dokument und Hinweis der Erkennung mit Unsicherheit (schreibgeschuetzt). Ergebnis: bestaetigte oder korrigierte Dokumentdaten; lesbar = nein, wenn das Dokument auch fuer einen Menschen nicht verwertbar ist (dann fordert der Dokumenteingang eine neue Kopie an). Keine erfundenen Werte uebernehmen. Ob Nachweise fehlen, entscheidet spaeter T1_Nachweisbedarf. Frist: team1Vorgaben.erfassungFrist (Projektannahme), danach einmalige Eskalation an die Pruefstelle, die Aufgabe bleibt offen.</bpmn:documentation>
+      <bpmn:documentation>Rolle: Pflege-Backoffice (Prueferin). Anlass: Dokument eingegangen, mit KI-Vorschlag oder ohne (erkennungHinweis nennt den Grund). Eingaben: Dokument und Hinweis der Erkennung mit Unsicherheit (schreibgeschuetzt). Ergebnis: bestaetigte oder korrigierte Dokumentdaten; lesbar = nein, wenn das Dokument auch fuer einen Menschen nicht verwertbar ist (dann fordert der Dokumenteingang eine neue Kopie an). Keine erfundenen Werte uebernehmen. Ob Nachweise fehlen, entscheidet spaeter T1_Nachweisbedarf. Keine eigene Frist: bleibt die Aufgabe liegen, greift die Eingangsfrist von T1_Dokumenteingang (Handbuch 5.4).</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="erkennungHinweis" label="Hinweis der automatischen Erkennung" type="string">
@@ -87,17 +84,6 @@
       </bpmn:extensionElements>
     </bpmn:userTask>
     <bpmn:endEvent id="End" name="Dokumentdaten geprueft" />
-    <bpmn:boundaryEvent id="FristErfassen" name="Erfassungsfrist abgelaufen" cancelActivity="false" attachedToRef="Erfassen">
-      <bpmn:timerEventDefinition id="FristErfassen_ted">
-        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">${team1Vorgaben.erfassungFrist}</bpmn:timeDuration>
-      </bpmn:timerEventDefinition>
-    </bpmn:boundaryEvent>
-    <bpmn:endEvent id="EndEskaliert" name="Pruefstelle eingebunden" />
-    <bpmn:serviceTask id="Eskalieren" name="An Pruefstelle eskalieren">
-      <bpmn:documentation>Einmalige Eskalation (Teamauftrag 5; Handbuch 5.5): "Dokumentdaten pruefen und erfassen" bleibt offen, zusaetzlich sieht die Pruefstelle die Aufgabe, die Prioritaet steigt und die Vorgangsuebersicht zeigt "ueberfaellig". Kein Abbruch und keine zyklische Erinnerung: Der Kunde soll nicht unter internem Verzug leiden.</bpmn:documentation>
-      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="anfrage"><camunda:map><camunda:entry key="prozessinstanzId">${execution.processInstanceId}</camunda:entry><camunda:entry key="aufgabe">Erfassen</camunda:entry><camunda:entry key="gruppe">pruefstelle</camunda:entry><camunda:entry key="prioritaet">${80}</camunda:entry></camunda:map></camunda:inputParameter></camunda:inputOutput><camunda:connector><camunda:inputOutput><camunda:inputParameter name="url">${team1Api.basisUrl}/aufgaben/eskalation</camunda:inputParameter><camunda:inputParameter name="method">POST</camunda:inputParameter><camunda:inputParameter name="request-config"><camunda:map><camunda:entry key="throw-http-error">TRUE</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="headers"><camunda:map><camunda:entry key="Content-Type">application/json</camunda:entry><camunda:entry key="Accept">application/json</camunda:entry></camunda:map></camunda:inputParameter><camunda:inputParameter name="payload">${JSON(anfrage).toString()}</camunda:inputParameter><camunda:outputParameter name="eskaliert">${S(response).prop('erledigt').boolValue()}</camunda:outputParameter><camunda:outputParameter name="erfassungEskaliert">${S(response).prop(&#39;erledigt&#39;).boolValue()}</camunda:outputParameter></camunda:inputOutput><camunda:connectorId>http-connector</camunda:connectorId></camunda:connector>
-      </bpmn:extensionElements>
-    </bpmn:serviceTask>
     <bpmn:sequenceFlow id="F_start" sourceRef="Start" targetRef="Beauftragen" />
     <bpmn:sequenceFlow id="F_beauftragt" sourceRef="Beauftragen" targetRef="WartenErgebnis" />
     <bpmn:sequenceFlow id="F_warten_ergebnis" sourceRef="WartenErgebnis" targetRef="MsgErgebnis" />
@@ -108,8 +94,6 @@
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_manuell" sourceRef="GwManuell" targetRef="Erfassen" />
     <bpmn:sequenceFlow id="F_ende" sourceRef="Erfassen" targetRef="End" />
-    <bpmn:sequenceFlow id="F_frist" sourceRef="FristErfassen" targetRef="Eskalieren" />
-    <bpmn:sequenceFlow id="F_eskaliert" sourceRef="Eskalieren" targetRef="EndEskaliert" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_T1_DokumentdatenErkennen">
     <bpmndi:BPMNPlane id="Plane_T1_DokumentdatenErkennen" bpmnElement="Collab_T1_DokumentdatenErkennen">
@@ -162,21 +146,6 @@
           <dc:Bounds x="850" y="552" width="82" height="29" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S_EndEskaliert" bpmnElement="EndEskaliert">
-        <dc:Bounds x="872" y="272" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="856" y="312" width="69" height="29" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S_Eskalieren" bpmnElement="Eskalieren">
-        <dc:Bounds x="720" y="250" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="S_FristErfassen" bpmnElement="FristErfassen">
-        <dc:Bounds x="752" y="472" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="790" y="432" width="91" height="29" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="E_F_start" bpmnElement="F_start">
         <di:waypoint x="228" y="270" />
         <di:waypoint x="270" y="270" />
@@ -211,14 +180,6 @@
         <di:waypoint x="820" y="530" />
         <di:waypoint x="872" y="530" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="E_F_frist" bpmnElement="F_frist">
-        <di:waypoint x="770" y="472" />
-        <di:waypoint x="770" y="330" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="E_F_eskaliert" bpmnElement="F_eskaliert">
-        <di:waypoint x="820" y="290" />
-        <di:waypoint x="872" y="290" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="S_P_KI" bpmnElement="P_KI" isHorizontal="true">
         <dc:Bounds x="120" y="40" width="880" height="60" />
         <bpmndi:BPMNLabel />
@@ -227,7 +188,7 @@
         <di:waypoint x="320" y="230" />
         <di:waypoint x="320" y="100" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="315" y="173" width="110" height="14" />
+          <dc:Bounds x="325" y="166" width="110" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Ergebnis" bpmnElement="MF_Ergebnis">

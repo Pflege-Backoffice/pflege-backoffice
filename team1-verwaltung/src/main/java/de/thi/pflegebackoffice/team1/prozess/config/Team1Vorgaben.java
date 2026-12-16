@@ -43,12 +43,8 @@ public class Team1Vorgaben {
     @ConfigProperty(name = "pflege.team1.vorgaben.zuordnung-frist", defaultValue = "P3D")
     String zuordnungFrist;
 
-    /** T1_DokumentdatenErkennen: Frist fuer "Dokumentdaten pruefen und erfassen". */
-    @ConfigProperty(name = "pflege.team1.vorgaben.erfassung-frist", defaultValue = "P2D")
-    String erfassungFrist;
-
     /** T1_DokumentdatenErkennen: so lange wartet das Modell auf das Erkennungsergebnis. */
-    @ConfigProperty(name = "pflege.team1.vorgaben.erkennung-timeout", defaultValue = "PT5M")
+    @ConfigProperty(name = "pflege.team1.vorgaben.erkennung-timeout", defaultValue = "PT15M")
     String erkennungTimeout;
 
     /** T1_RechnungErstattung: Auffangnetz, danach geht der Vorgang an die Klaerungsstelle. */
@@ -102,10 +98,6 @@ public class Team1Vorgaben {
 
     public String getZuordnungFrist() {
         return zuordnungFrist;
-    }
-
-    public String getErfassungFrist() {
-        return erfassungFrist;
     }
 
     public String getErkennungTimeout() {

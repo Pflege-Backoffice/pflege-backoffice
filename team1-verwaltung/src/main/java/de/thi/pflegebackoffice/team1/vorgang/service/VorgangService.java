@@ -6,6 +6,7 @@
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.vorgang.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import de.thi.pflegebackoffice.shared.fachmodell.Abschlussinformation;
 import de.thi.pflegebackoffice.shared.fachmodell.Kennungen;
 import de.thi.pflegebackoffice.shared.fachmodell.Prozessbereich;
@@ -13,6 +14,7 @@ import de.thi.pflegebackoffice.shared.fachmodell.Vorgangszustand;
 import de.thi.pflegebackoffice.shared.fehler.FachlicherFehler;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignistyp;
+import de.thi.pflegebackoffice.shared.nachricht.NachrichtenFormate;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import de.thi.pflegebackoffice.team1.akte.model.Dokument;
 import de.thi.pflegebackoffice.team1.akte.model.Ergebnis;
@@ -27,6 +29,7 @@ import de.thi.pflegebackoffice.team1.vorgang.dto.SchliessenAnfrage;
 import de.thi.pflegebackoffice.team1.vorgang.dto.VorgangEroeffnetGemeldet;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.inject.Named;
 import jakarta.transaction.Transactional;
 import java.time.Duration;
 import java.time.Instant;
@@ -39,6 +42,7 @@ import static de.thi.pflegebackoffice.team1.Texte.text;
  * Aufgerufen aus T1_RechnungErstattung und T1_VorgangSchliessen ueber {@code VorgangController}.
  */
 @ApplicationScoped
+@Named("team1Vorgang")
 public class VorgangService {
 
     @Inject
@@ -124,8 +128,12 @@ public class VorgangService {
         return new KlaerungsfallAntwort(Team1Konstanten.KLAERUNGSSTELLE);
     }
 
-    /** Sendeaufgabe "Vorgang eroeffnet an alle Teams melden" -> gemeinsames Ereignis VORGANG_EROEFFNET. */
-    public Ereignis<VorgangEroeffnetGemeldet> eroeffnetAlsEreignis(Map<String, Object> nachricht) {
+    /** Rumpf fuer die Service-Tasks "Eroeffnung an Team 2/3 senden": gemeinsames Ereignis VORGANG_EROEFFNET als JSON. */
+    public String eroeffnetAlsJson(Map<String, Object> nachricht) throws JsonProcessingException {
+        return NachrichtenFormate.JSON_MAPPER.writeValueAsString(eroeffnetAlsEreignis(nachricht));
+    }
+
+    private Ereignis<VorgangEroeffnetGemeldet> eroeffnetAlsEreignis(Map<String, Object> nachricht) {
         String vorgangId = text(nachricht, "vorgangId");
         String dokumentId = text(nachricht, "dokumentId");
         return Ereignis.neu(Ereignistyp.VORGANG_EROEFFNET, Team1Konstanten.QUELLE,

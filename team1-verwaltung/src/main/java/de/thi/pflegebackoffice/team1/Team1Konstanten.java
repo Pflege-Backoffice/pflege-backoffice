@@ -45,7 +45,6 @@ public final class Team1Konstanten {
     public static final String AUSGANG_DOKUMENTENZUORDNUNG = "DokumentenzuordnungGemeldet";
     public static final String AUSGANG_KUNDE_INFORMIEREN = "KundeInformieren";
     public static final String AUSGANG_NEUE_RECHNUNG = NACHRICHT_NEUE_RECHNUNG;
-    public static final String AUSGANG_VORGANG_EROEFFNET = "VorgangEroeffnetGemeldet";
     public static final String AUSGANG_VORGANG_GESCHLOSSEN = "VorgangGeschlossen";
     public static final String AUSGANG_KUNDENENTSCHEIDUNG = "KundenentscheidungAnfordern";
     public static final String AUSGANG_KOMMUNIKATIONSAUFTRAG = "Kommunikationsauftrag";
