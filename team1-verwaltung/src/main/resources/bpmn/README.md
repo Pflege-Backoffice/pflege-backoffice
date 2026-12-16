@@ -55,6 +55,7 @@ die Engine wiederholt ihn (`failedJobRetryTimeCycle`) und legt danach einen Vorf
 | Hinweis im Vorgang setzen | `PUT …/akte/vorgaenge/{vorgangId}/hinweis` |
 | Eingang an Klärungsstelle (Eingangsfrist) | `PUT …/akte/dokumente/{dokumentId}/uebergabe` |
 | An Prüfstelle eskalieren (Zuordnen) | `POST …/aufgaben/eskalation` |
+| Eröffnung an Team 2 / Team 3 senden (Erstattung), synchron; Team 2/3 gelten als interne Dienste (Vorgabe Prof., Folie 07 Fall 1) | `POST ${partnerApi.team2}/vorgaenge/eroeffnet` bzw. `${partnerApi.team3}/…` (bis die Teams liefern: Platzhalter in `team2-material` / `team3-abwesenheit`) |
 | Vorgang eröffnen (Erstattung) | `POST …/vorgaenge` |
 | Vorgang in der Akte schließen (Schließen) | `PUT …/vorgaenge/{vorgangId}/schliessen` |
 | Klärungsfall an Klärungsstelle übergeben (Schließen) | `PUT …/vorgaenge/{vorgangId}/klaerungsfall` |
@@ -75,7 +76,6 @@ von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
 |---|---|
 | Dokumentenzuordnung melden (Eingang, 2×) | `team1_DokumentenzuordnungGemeldet` |
 | Kunden informieren / erinnern (Eingang 2×, Anfordern 2×, Schließen) | `team1_KundeInformieren` |
-| Vorgang eröffnet an alle Teams melden (Erstattung) | `team1_VorgangEroeffnetGemeldet` |
 | Abschlussinformation an alle Teams (Schließen) | `team1_VorgangGeschlossen` |
 | Kundenentscheidung anfordern (Kundenentscheidung) → Team 2 | `team1_KundenentscheidungAnfordern` |
 | Kommunikationsauftrag: Einreichung (Einreichen), Rücknahme (Erstattung) → Team 3, Frist und Nachfassen übernimmt Team 3; sobald die Nachricht raus ist, ist sie für Team 1 erledigt | `team1_Kommunikationsauftrag` |

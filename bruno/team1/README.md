@@ -116,8 +116,7 @@ WHERE d.dokument_id = '<dokumentId aus Bruno>';
 ```
 
 Alternativ: Cockpit (<http://localhost:8090/camunda/app/cockpit/>), Instanz von `T1_RechnungErstattung`,
-Variable `vorgangId`; oder ActiveMQ-Konsole (<http://localhost:8161/admin>), Nachricht in
-`team1_VorgangEroeffnetGemeldet_team2`. Die Simulation erst senden, wenn `zustand = WARTET_AUF_GEGENSTELLE`.
+Variable `vorgangId`. Die Simulation erst senden, wenn `zustand = WARTET_AUF_GEGENSTELLE`.
 
 **Schritt 6: Ergebnis festhalten**
 

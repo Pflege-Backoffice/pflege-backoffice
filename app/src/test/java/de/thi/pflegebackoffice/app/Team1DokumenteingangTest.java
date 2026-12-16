@@ -127,9 +127,11 @@ class Team1DokumenteingangTest {
         assertTrue(vorgangId.startsWith("VG-T1-"), vorgangId);
         assertEquals(Vorgangszustand.NEU, vorgang(vorgangId).zustand);
 
-        // ... und an alle Teams gemeldet (Sendeaufgabe -> Queue -> Camel -> Ereignis VORGANG_EROEFFNET)
-        String meldung = nachrichtFuer("team1_VorgangEroeffnetGemeldet_team2", dokumentId);
-        assertTrue(meldung.contains("\"ereignistyp\":\"VORGANG_EROEFFNET\"") && meldung.contains(vorgangId), meldung);
+        // ... und Team 2 und Team 3 synchron per REST gemeldet (Platzhalter-Endpunkte antworten 200)
+        String instanz = runtimeService.createProcessInstanceQuery().processDefinitionKey("T1_RechnungErstattung")
+                .variableValueEquals("dokumentId", dokumentId).singleResult().getId();
+        warte("Eroeffnung an Team 3 gesendet", () -> historyService.createHistoricActivityInstanceQuery()
+                .processInstanceId(instanz).activityId("EroeffnetTeam3").finished().count() > 0 ? true : null);
 
         // Der Vorgang laeuft weiter (Phasen noch simuliert) - fuer andere Tests entfernen
         runtimeService.createProcessInstanceQuery().processDefinitionKey("T1_RechnungErstattung")
