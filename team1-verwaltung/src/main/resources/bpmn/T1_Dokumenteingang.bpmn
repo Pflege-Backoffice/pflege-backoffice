@@ -4,7 +4,7 @@
   <bpmn:message id="Msg_DokumentUebergeben" name="RechnungOderNachweisUebergeben" />
   <bpmn:message id="Msg_RechnungZugeordnet" name="NeueRechnungZugeordnet" />
   <bpmn:collaboration id="Collab_T1_Dokumenteingang">
-    <bpmn:participant id="P_Team2" name="Team 2: Materialversorgung" />
+    <bpmn:participant id="P_Team2" name="Team 2: Materialversorgung und Kundenkommunikation" />
     <bpmn:participant id="P_Team3" name="Team 3: Gegenstellen-Kommunikation" />
     <bpmn:participant id="P_Vorgang" name="Rechnung erstatten (Vorgang)" />
     <bpmn:participant id="P_Eingang" name="Dokumenteingang" processRef="T1_Dokumenteingang" />
@@ -14,11 +14,12 @@
     <bpmn:messageFlow id="MF_Uebergabe_T3" name="Rechnung / Nachweis" sourceRef="P_Team3" targetRef="StartMsg" />
     <bpmn:messageFlow id="MF_NeueRechnung" name="Neue Rechnung zugeordnet" sourceRef="EndRechnung" targetRef="P_Vorgang" />
     <bpmn:messageFlow id="MF_Bestehend" name="Unterlagen eingegangen" sourceRef="Fortsetzen" targetRef="P_Vorgang" />
-    <bpmn:messageFlow id="MF_Mitteilung" name="Mitteilung an Kunden (ueber Team 2)" sourceRef="Info" targetRef="P_Kunde" />
-    <bpmn:messageFlow id="MF_Frist_Mitteilung" name="Mitteilung an Kunden (ueber Team 2)" sourceRef="ES_Eingangsfrist_Info" targetRef="P_Kunde" />
+    <bpmn:messageFlow id="MF_Mitteilung" name="Mitteilung an Kunden: Ergebnis" sourceRef="Info" targetRef="P_Team2" />
+    <bpmn:messageFlow id="MF_Frist_Mitteilung" name="Mitteilung an Kunden: Fristueberschreitung" sourceRef="ES_Eingangsfrist_Info" targetRef="P_Team2" />
+    <bpmn:messageFlow id="MF_Team2_Kunde" name="Mitteilung" sourceRef="P_Team2" targetRef="P_Kunde" />
     <bpmn:messageFlow id="MF_Frist_Zuordnung" name="Dokumentenzuordnung" sourceRef="ES_Eingangsfrist_MeldenTeamsTeam2" targetRef="P_Team2" />
     <bpmn:messageFlow id="MF_Frist_Zuordnung_T3" name="Dokumentenzuordnung" sourceRef="ES_Eingangsfrist_MeldenTeamsTeam3" targetRef="P_Team3" />
-    <bpmn:messageFlow id="MF_ErneutAnforderung" name="Anforderung neue Kopie (ueber Team 2)" sourceRef="Erneut" targetRef="P_Kunde" />
+    <bpmn:messageFlow id="MF_ErneutAnforderung" name="Mitteilung an Kunden: Anforderung neue Kopie" sourceRef="Erneut" targetRef="P_Team2" />
     <bpmn:messageFlow id="MF_ErneutEingang" name="neue Kopie oder: nicht vorhanden" sourceRef="P_Kunde" targetRef="Erneut" />
     <bpmn:messageFlow id="MF_Zuordnung" name="Dokumentenzuordnung" sourceRef="MeldenTeamsTeam2" targetRef="P_Team2" />
     <bpmn:messageFlow id="MF_Zuordnung_T3" name="Dokumentenzuordnung" sourceRef="MeldenTeamsTeam3" targetRef="P_Team3" />
@@ -970,10 +971,10 @@
   <bpmndi:BPMNDiagram id="Diagram_T1_Dokumenteingang">
     <bpmndi:BPMNPlane id="Plane_T1_Dokumenteingang" bpmnElement="Collab_T1_Dokumenteingang">
       <bpmndi:BPMNShape id="S_P_Team2" bpmnElement="P_Team2" isHorizontal="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
-        <dc:Bounds x="160" y="40" width="3640" height="60" />
+        <dc:Bounds x="160" y="130" width="3640" height="60" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_P_Team3" bpmnElement="P_Team3" isHorizontal="true" bioc:stroke="#831311" bioc:fill="#ffcdd2" color:background-color="#ffcdd2" color:border-color="#831311">
-        <dc:Bounds x="160" y="130" width="3640" height="60" />
+        <dc:Bounds x="160" y="40" width="3640" height="60" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="S_P_Vorgang" bpmnElement="P_Vorgang" isHorizontal="true">
         <dc:Bounds x="1100" y="260" width="1200" height="60" />
@@ -1545,7 +1546,7 @@
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Uebergabe" bpmnElement="MF_Uebergabe">
-        <di:waypoint x="318" y="100" />
+        <di:waypoint x="318" y="190" />
         <di:waypoint x="318" y="452" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="335" y="220" width="63" height="29" />
@@ -1566,33 +1567,34 @@
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Mitteilung" bpmnElement="MF_Mitteilung">
-        <di:waypoint x="2460" y="950" />
-        <di:waypoint x="2460" y="1310" />
+        <di:waypoint x="2445" y="870" />
+        <di:waypoint x="2445" y="190" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2465" y="975" width="82" height="44" />
+          <dc:Bounds x="2453" y="780" width="90" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Frist_Mitteilung" bpmnElement="MF_Frist_Mitteilung">
-        <di:waypoint x="3320" y="545" />
-        <di:waypoint x="3320" y="1310" />
+        <di:waypoint x="3320" y="465" />
+        <di:waypoint x="3320" y="190" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="3325" y="610" width="82" height="44" />
+          <dc:Bounds x="3330" y="200" width="90" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Frist_Zuordnung" bpmnElement="MF_Frist_Zuordnung">
         <di:waypoint x="3575" y="465" />
-        <di:waypoint x="3575" y="100" />
+        <di:waypoint x="3575" y="190" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Frist_Zuordnung_T3" bpmnElement="MF_Frist_Zuordnung_T3">
         <di:waypoint x="3650" y="580" />
         <di:waypoint x="3658" y="580" />
-        <di:waypoint x="3658" y="190" />
+        <di:waypoint x="3658" y="100" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_ErneutAnforderung" bpmnElement="MF_ErneutAnforderung">
-        <di:waypoint x="890" y="850" />
-        <di:waypoint x="890" y="1310" />
+        <di:waypoint x="960" y="800" />
+        <di:waypoint x="975" y="800" />
+        <di:waypoint x="975" y="190" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="806" y="870" width="88" height="40" />
+          <dc:Bounds x="983" y="200" width="95" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_ErneutEingang" bpmnElement="MF_ErneutEingang">
@@ -1604,12 +1606,12 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Zuordnung" bpmnElement="MF_Zuordnung">
         <di:waypoint x="2715" y="870" />
-        <di:waypoint x="2715" y="100" />
+        <di:waypoint x="2715" y="190" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Zuordnung_T3" bpmnElement="MF_Zuordnung_T3">
         <di:waypoint x="2790" y="1000" />
         <di:waypoint x="2798" y="1000" />
-        <di:waypoint x="2798" y="190" />
+        <di:waypoint x="2798" y="100" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="S_MeldenTeams_T2" bpmnElement="MeldenTeamsTeam2" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
         <dc:Bounds x="2690" y="870" width="100" height="80" />
@@ -1640,8 +1642,17 @@
         <di:waypoint x="3550" y="505" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="E_MF_Uebergabe_T3" bpmnElement="MF_Uebergabe_T3">
-        <di:waypoint x="342" y="190" />
+        <di:waypoint x="342" y="100" />
         <di:waypoint x="342" y="455" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Team2_Kunde" bpmnElement="MF_Team2_Kunde">
+        <di:waypoint x="3800" y="160" />
+        <di:waypoint x="3840" y="160" />
+        <di:waypoint x="3840" y="1340" />
+        <di:waypoint x="3800" y="1340" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3848" y="740" width="55" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

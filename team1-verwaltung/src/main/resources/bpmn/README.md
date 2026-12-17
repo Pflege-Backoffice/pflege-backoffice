@@ -109,6 +109,19 @@ Gateway auf die späte Antwort wartet (Fall 3, E-011).
 Jede Meldung an Team 2 und 3 ist eine eigene Serviceaufgabe je Team (erst Team 2, dann Team 3), wie
 „Eröffnung an Team 2 / Team 3 senden“: Im Diagramm steht, wer was bekommt.
 
+**Kundenkommunikation im Diagramm:** Team 1 schickt dem Kunden nichts direkt, alles geht über Team 2. Die
+Modelle zeichnen das in allen Diagrammen gleich, mit zwei Mustern:
+
+- *Kunden informieren* (Serviceaufgabe, keine Antwort): Aufgabe → Pool „Team 2“ („Mitteilung an Kunden: …“),
+  dann Pool „Team 2“ → Pool „Kunde“ („Mitteilung“).
+- *Kundenentscheidung einholen* (Sendeaufgabe, wartet auf den Rückruf): Aufgabe → „Team 2“
+  („Kundenentscheidung angefordert“), „Team 2“ ↔ „Kunde“ („Freigabe-Anfrage“, „Entscheidung“), „Team 2“ →
+  Zwischenereignis („Freigabe erteilt oder verweigert“), siehe `T1_Kundenentscheidung`.
+
+Aufrufaktivitäten zeichnen dieselben Pfeile wie der aufgerufene Teilprozess. Was vom Kunden kommt (Upload,
+Unterlagen, „nicht vorhanden“, Abbruch), geht dagegen direkt an Team 1 (Dokumenteingang bzw.
+`/api/v1/team1/…`) und wird vom Pool „Kunde“ aus gezeichnet.
+
 **Mocks:** Solange Team 2 und 3 ihre Schnittstellen nicht liefern, antworten
 `team2-material/…/team2/mock/Team2Mock` und `team3-abwesenheit/…/team3/mock/Team3Mock` unter denselben Pfaden
 (`/api/v1/team2/…`, `/api/v1/team3/…`, Swagger UI). Sie merken sich jeden Aufruf (für Tests). Antworten:

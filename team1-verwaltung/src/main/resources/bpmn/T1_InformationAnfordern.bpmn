@@ -5,9 +5,10 @@
   <bpmn:collaboration id="Collab_T1_InformationAnfordern">
     <bpmn:participant id="P_Anfordern" name="Info anfordern" processRef="T1_InformationAnfordern" />
     <bpmn:participant id="P_Kunde" name="Kunde" />
-    <bpmn:participant id="P_Team2" name="Team 2: Benachrichtigung (REST, heute Mock)" />
+    <bpmn:participant id="P_Team2" name="Team 2: Kundenkommunikation" />
     <bpmn:messageFlow id="MF_Anforderung" name="Mitteilung an Kunden: Anforderung" sourceRef="KundeInformieren" targetRef="P_Team2" />
     <bpmn:messageFlow id="MF_Erinnerung" name="Mitteilung an Kunden: Erinnerung" sourceRef="Erinnern" targetRef="P_Team2" />
+    <bpmn:messageFlow id="MF_Team2_Kunde" name="Mitteilung" sourceRef="P_Team2" targetRef="P_Kunde" />
     <bpmn:messageFlow id="MF_NichtVorhanden" name="Nicht vorhanden (mit Grund)" sourceRef="P_Kunde" targetRef="MsgNicht" />
     <bpmn:messageFlow id="MF_Unterlagen" name="Unterlagen (ueber Dokumenteingang und Zuordnung)" sourceRef="P_Kunde" targetRef="Warten" />
   </bpmn:collaboration>
@@ -298,6 +299,15 @@
         <di:waypoint x="660" y="460" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="725" y="610" width="91" height="58" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_MF_Team2_Kunde" bpmnElement="MF_Team2_Kunde">
+        <di:waypoint x="120" y="80" />
+        <di:waypoint x="80" y="80" />
+        <di:waypoint x="80" y="740" />
+        <di:waypoint x="120" y="740" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="22" y="403" width="55" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
