@@ -7,7 +7,6 @@
 package de.thi.pflegebackoffice.team1.vorgang.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import de.thi.pflegebackoffice.shared.fachmodell.Abschlussinformation;
 import de.thi.pflegebackoffice.shared.fachmodell.Kennungen;
 import de.thi.pflegebackoffice.shared.fachmodell.Prozessbereich;
 import de.thi.pflegebackoffice.shared.fachmodell.Vorgangszustand;
@@ -139,15 +138,6 @@ public class VorgangService {
         return Ereignis.neu(Ereignistyp.VORGANG_EROEFFNET, Team1Konstanten.QUELLE,
                 text(nachricht, "pflegehaushaltId"), vorgangId, dokumentId,
                 new VorgangEroeffnetGemeldet(vorgangId, dokumentId, text(nachricht, "bezugVorgangId"), text(nachricht, "herkunft")));
-    }
-
-    /** Sendeaufgabe "Abschlussinformation an alle Teams senden" -> gemeinsames Ereignis VORGANG_GESCHLOSSEN. */
-    public Ereignis<Abschlussinformation> geschlossenAlsEreignis(Map<String, Object> nachricht) {
-        String vorgangId = text(nachricht, "vorgangId");
-        return Ereignis.neu(Ereignistyp.VORGANG_GESCHLOSSEN, Team1Konstanten.QUELLE,
-                text(nachricht, "pflegehaushaltId"), vorgangId, vorgangId,
-                new Abschlussinformation(Vorgangszustand.vonWert(text(nachricht, "endzustand")), text(nachricht, "abschlussgrund"),
-                        text(nachricht, "ergebnisText"), text(nachricht, "bezugVorgangId"), Instant.now()));
     }
 
     // Vorschlag fuer "Bearbeitungsziel und Gegenstelle festlegen"

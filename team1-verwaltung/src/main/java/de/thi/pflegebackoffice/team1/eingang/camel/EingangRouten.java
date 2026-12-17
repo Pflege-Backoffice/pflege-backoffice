@@ -19,7 +19,7 @@ import org.apache.camel.builder.RouteBuilder;
 import org.cibseven.bpm.engine.MismatchingMessageCorrelationException;
 
 /**
- * Eingang von Team 1 per JMS: Nachrichten des Kundenportals/Backends und der Teams 2 und 3 werden gelesen
+ * Eingang von Team 1 per JMS: Nachrichten des Kundenportals/Backends werden gelesen
  * und an den Prozess weitergeleitet, der darauf wartet (Startereignis oder Nachrichten-Zwischenereignis).
  * Dazu der Posteingang als XML-Datei, der in dieselbe Queue gelegt wird.
  */

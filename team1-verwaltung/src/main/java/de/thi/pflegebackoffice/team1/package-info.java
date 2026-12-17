@@ -12,8 +12,8 @@
  * - nur Team 1 (Tabellen t1_*), je fachlichem Gegenstand ein Paket: vorgang (eroeffnen, schliessen,
  *   uebergeben), nachweis (Nachweisbedarf), anforderung (Unterlagen beim Kunden anfordern), einreichung
  *   (Einreichung, Rueckmeldung), abgleich (Ergebnisabgleich).
- * - eingang, erkennung, camel: Integration ueber Queues und Camel; prozess: Deployment, Vorgaben,
- *   Aufgaben, Simulation.
+ * - eingang, erkennung, camel: Integration ueber Queues und Camel, REST-Eingang von Team 2/3;
+ *   prozess: Deployment, Vorgaben, Aufgaben, Adressen von Team 2/3 (partnerApi).
  * Datenmodell und Begruendung: docs/geschaeftsmodell.md. REST-Pfade beginnen mit /api/v1/team1/...
  */
 package de.thi.pflegebackoffice.team1;

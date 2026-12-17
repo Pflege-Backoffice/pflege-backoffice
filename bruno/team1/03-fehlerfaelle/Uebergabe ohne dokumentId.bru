@@ -1,0 +1,37 @@
+meta {
+  name: Uebergabe ohne dokumentId
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/team1/dokumentuebergaben
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "pflegehaushaltId": "{{pflegehaushaltId}}",
+    "herkunft": "TEAM3",
+    "dokumentart": "NACHWEIS"
+  }
+}
+
+tests {
+  test("400 validierung", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().type).to.contain("validierung");
+  });
+}
+
+docs {
+  # Uebergabe ohne dokumentId
+
+  `dokumentId`, `pflegehaushaltId`, `herkunft` und `dokumentart` sind Pflicht. Erwartet: 400, kein Eingang.
+}

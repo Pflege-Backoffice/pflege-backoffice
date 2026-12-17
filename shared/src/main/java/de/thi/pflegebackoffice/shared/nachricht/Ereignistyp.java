@@ -9,7 +9,10 @@ package de.thi.pflegebackoffice.shared.nachricht;
 
 // KI-GENERIERT START (Claude, Anthropic)
 /**
- * Welche Ereignisse sich die Teams gegenseitig schicken koennen.
+ * Gemeinsame Ereignistypen: was zwischen den Teams passiert ist. Zwischen den Teams nennt der Typ den
+ * Inhalt einer Meldung oder den Grund eines synchronen REST-Aufrufs (E-010); Paare wie
+ * KUNDENENTSCHEIDUNG_ANGEFORDERT/FREIGABE_ERTEILT_ODER_VERWEIGERT sind dort Anfrage und Antwort
+ * desselben Aufrufs. Innerhalb von Team 1 laufen Ereignisse weiter ueber JMS.
  */
 // KI-GENERIERT ENDE (Claude, Anthropic)
 public enum Ereignistyp {
@@ -45,11 +48,7 @@ public enum Ereignistyp {
     // KI-GENERIERT START (Claude, Anthropic)
     /** Kundin/Kunde meldet, dass angeforderte Unterlagen nicht vorhanden sind. */
     // KI-GENERIERT ENDE (Claude, Anthropic)
-    UNTERLAGEN_NICHT_VORHANDEN,
-    // KI-GENERIERT START (Claude, Anthropic)
-    /** Ruecknahme einer versandten Einreichung an die Gegenstelle. */
-    // KI-GENERIERT ENDE (Claude, Anthropic)
-    EINREICHUNG_ZURUECKGENOMMEN;
+    UNTERLAGEN_NICHT_VORHANDEN;
     // EIGENER CODE ENDE (@Johannes-01)
 
     // KI-GENERIERT START (Claude, Anthropic)

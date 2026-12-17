@@ -15,7 +15,6 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
-import org.apache.camel.ConsumerTemplate;
 import org.cibseven.bpm.engine.HistoryService;
 import org.cibseven.bpm.engine.RuntimeService;
 import org.junit.jupiter.api.Test;
@@ -29,7 +28,6 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Vorgang eroeffnen und schliessen: die REST-Endpunkte und T1_VorgangSchliessen. */
 @QuarkusTest
@@ -42,7 +40,7 @@ class VorgangTest {
     HistoryService historyService;
 
     @Inject
-    ConsumerTemplate consumer;
+    TeamAufrufe teams;
 
     @Test
     void eroeffnenIstWiederholbar() {
@@ -82,10 +80,10 @@ class VorgangTest {
         assertNotNull(v.geschlossenAm);
 
         // Kunde (Team 2) und alle Teams informiert
-        String kunde = nachrichtFuer("team1_KundeInformieren_team2", vorgangId);
-        assertTrue(kunde.contains("\"anlass\":\"VORGANG_GESCHLOSSEN\""), kunde);
-        String abschluss = nachrichtFuer("team1_VorgangGeschlossen_team3", vorgangId);
-        assertTrue(abschluss.contains("\"ereignistyp\":\"VORGANG_GESCHLOSSEN\"") && abschluss.contains("\"endzustand\":\"UEBERGEBEN\""), abschluss);
+        teams.team2("/benachrichtigungen", "vorgangId", vorgangId, "anlass", "VORGANG_GESCHLOSSEN");
+        Map<String, Object> abschluss = teams.team3("/meldungen", "vorgangId", vorgangId, "ereignistyp", "VORGANG_GESCHLOSSEN");
+        assertEquals("UEBERGEBEN", abschluss.get("endzustand"), abschluss.toString());
+        teams.team2("/meldungen", "vorgangId", vorgangId, "ereignistyp", "VORGANG_GESCHLOSSEN");
     }
 
     private static ValidatableResponse eroeffnen(String rechnung) {
@@ -115,13 +113,6 @@ class VorgangTest {
             h.persist();
         });
         return id;
-    }
-
-    private String nachrichtFuer(String queue, String vorgangId) {
-        String body = consumer.receiveBody("activemq:queue:" + queue + "?selector=vorgangId='" + vorgangId + "'",
-                Duration.ofSeconds(30).toMillis(), String.class);
-        assertNotNull(body, "keine Nachricht fuer " + vorgangId + " in " + queue);
-        return body;
     }
 
     private static String zufall() {

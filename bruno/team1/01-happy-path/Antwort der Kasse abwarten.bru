@@ -1,0 +1,37 @@
+meta {
+  name: Antwort der Kasse abwarten
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/team3/mock/aufrufe
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("Team 3 hat den Kommunikationsauftrag erhalten", function () {
+    const auftraege = res.getBody().filter(a => a.pfad === "/kommunikationsauftraege"
+      && a.rumpf.vorgangId === bru.getEnvVar("vorgangId") && a.rumpf.auftrag === "einreichung");
+    expect(auftraege.length).to.be.greaterThan(0);
+    expect(auftraege[0].rumpf.korrelationsId).to.match(/^KO-/);
+  });
+}
+
+docs {
+  # Antwort der Kasse abwarten
+
+  Nichts zu senden: Der Mock von Team 3 bestätigt den Kommunikationsauftrag sofort und legt die Antwort der
+  Kasse (`ANTWORT_EINGEGANGEN`, `antwortTyp` = `BESTAETIGUNG`) nach 5 s mit der `korrelationsId` des Auftrags
+  per REST-Rückruf an `POST /api/v1/team1/antworten` (E-011). Vorher hat der Mock von Team 2 die
+  Kundenentscheidung genauso freigegeben. *Antwort der Kasse abwarten* geht dann von selbst weiter.
+
+  Diese Anfrage zeigt, was beim Mock ankam. Andere Antwort: Backend mit
+  `-Dpflege.team3.mock.antwort-typ=ABLEHNUNG` (oder `RUECKFRAGE`) starten; keine Antwort:
+  `-Dpflege.team3.mock.antwort-verzoegerung-s=-1`.
+}

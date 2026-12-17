@@ -7,7 +7,7 @@
 -->
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="Definitions_T1_Nachrichtenrouting" name="Team 1 - Nachrichtenrouting" namespace="http://pflege-backoffice.example/team1">
   <decision id="T1_Nachrichtenrouting" camunda:historyTimeToLive="180" name="Empfaenger einer Team-1-Nachricht">
-    <description>Legt fest, an welche Empfaenger eine Nachricht aus einer Sendeaufgabe geht. Je Nachricht und Empfaenger gibt es eine Zeile; ein neuer Empfaenger braucht nur eine neue Zeile, keine Aenderung am Modell.</description>
+    <description>Legt fest, an welche Team-1-Empfaenger eine Nachricht aus einer Sendeaufgabe geht (Team 2 und 3 rufen die Modelle per REST auf, je Team eine Serviceaufgabe). Je Nachricht und Empfaenger gibt es eine Zeile; ein neuer Empfaenger braucht nur eine neue Zeile, keine Aenderung am Modell.</description>
     <decisionTable id="DT_Nachrichtenrouting" hitPolicy="COLLECT">
       <input id="In_Nachricht" label="Nachricht">
         <inputExpression id="InExpr_Nachricht" typeRef="string"><text>nachricht</text></inputExpression>
@@ -18,43 +18,10 @@
         <inputEntry id="R_Zuordnung_Akte_I"><text>"DokumentenzuordnungGemeldet"</text></inputEntry>
         <outputEntry id="R_Zuordnung_Akte_O"><text>"team1_DokumentenzuordnungGemeldet_akte"</text></outputEntry>
       </rule>
-      <rule id="R_Zuordnung_Team2">
-        <inputEntry id="R_Zuordnung_Team2_I"><text>"DokumentenzuordnungGemeldet"</text></inputEntry>
-        <outputEntry id="R_Zuordnung_Team2_O"><text>"team1_DokumentenzuordnungGemeldet_team2"</text></outputEntry>
-      </rule>
-      <rule id="R_Zuordnung_Team3">
-        <inputEntry id="R_Zuordnung_Team3_I"><text>"DokumentenzuordnungGemeldet"</text></inputEntry>
-        <outputEntry id="R_Zuordnung_Team3_O"><text>"team1_DokumentenzuordnungGemeldet_team3"</text></outputEntry>
-      </rule>
-      <rule id="R_Kunde_Team2">
-        <description>Team 2 benachrichtigt die Kundin oder den Kunden</description>
-        <inputEntry id="R_Kunde_Team2_I"><text>"KundeInformieren"</text></inputEntry>
-        <outputEntry id="R_Kunde_Team2_O"><text>"team1_KundeInformieren_team2"</text></outputEntry>
-      </rule>
       <rule id="R_Rechnung_Team1">
         <description>Vorgang Rechnung erstatten starten</description>
         <inputEntry id="R_Rechnung_Team1_I"><text>"NeueRechnungZugeordnet"</text></inputEntry>
         <outputEntry id="R_Rechnung_Team1_O"><text>"team1_NeueRechnungZugeordnet_team1"</text></outputEntry>
-      </rule>
-      <rule id="R_Geschlossen_Team2">
-        <description>Abschlussinformation an Team 2</description>
-        <inputEntry id="R_Geschlossen_Team2_I"><text>"VorgangGeschlossen"</text></inputEntry>
-        <outputEntry id="R_Geschlossen_Team2_O"><text>"team1_VorgangGeschlossen_team2"</text></outputEntry>
-      </rule>
-      <rule id="R_Geschlossen_Team3">
-        <description>Abschlussinformation an Team 3</description>
-        <inputEntry id="R_Geschlossen_Team3_I"><text>"VorgangGeschlossen"</text></inputEntry>
-        <outputEntry id="R_Geschlossen_Team3_O"><text>"team1_VorgangGeschlossen_team3"</text></outputEntry>
-      </rule>
-      <rule id="R_Kundenentscheidung_Team2">
-        <description>Team 2 holt die Freigabe des Kunden ein und prueft die Berechtigung (Integrationspaket 7.1)</description>
-        <inputEntry id="R_Kundenentscheidung_Team2_I"><text>"KundenentscheidungAnfordern"</text></inputEntry>
-        <outputEntry id="R_Kundenentscheidung_Team2_O"><text>"team1_KundenentscheidungAnfordern_team2"</text></outputEntry>
-      </rule>
-      <rule id="R_Kommunikation_Team3">
-        <description>Team 3 kommuniziert mit der Gegenstelle: Nachricht, Antwortfrist, Nachfassregel (Integrationspaket 7.1)</description>
-        <inputEntry id="R_Kommunikation_Team3_I"><text>"Kommunikationsauftrag"</text></inputEntry>
-        <outputEntry id="R_Kommunikation_Team3_O"><text>"team1_Kommunikationsauftrag_team3"</text></outputEntry>
       </rule>
     </decisionTable>
   </decision>

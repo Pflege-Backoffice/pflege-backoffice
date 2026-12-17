@@ -26,15 +26,17 @@ Esper (Ereignisstromverarbeitung, eingebettet), Quarkus REST (JSON, OpenAPI).
 
 Die Teams teilen sich eine Laufzeit. Grenzen zwischen den Teams sind trotzdem klar:
 eigenes Modul, eigenes Java-Paket, eigene REST-Pfade `/api/v1/teamX/...`, eigene Queues
-`teamX.*`, eigene Tabellen mit Präfix. Kommunikation zwischen Teams läuft über JMS-Nachrichten
-oder REST mit dem gemeinsamen Ereignis (siehe `api-konventionen.md`). So kann ein Team später
+`teamX.*`, eigene Tabellen mit Präfix. Kommunikation zwischen Teams läuft synchron per REST: Die
+BPMN-Modelle rufen die Schnittstellen der anderen Teams per `http-connector` auf (E-010, siehe
+`api-konventionen.md`); JMS nutzt jedes Team nur intern. Bis Team 2 und 3 liefern, antworten Mocks
+in `team2-material` und `team3-abwesenheit`. So kann ein Team später
 bei Bedarf in eine eigene Quarkus-Anwendung herausgelöst werden.
 
 ## Zuordnung zu den Pflichtpunkten
 
 | Nr. | Pflichtpunkt | Umsetzung |
 |---|---|---|
-| 1 | BPMN-Sendeaufgabe → JMS | Sendeaufgaben in den Team-1-Modellen → ActiveMQ-REST → Queue `team1_<Nachricht>` (E-008) |
+| 1 | BPMN-Sendeaufgabe → JMS | Team-1-interne Sendeaufgaben → ActiveMQ-REST → Queue `team1_<Nachricht>` (E-008); Aufrufe an Team 2/3 per REST (E-010, E-011) |
 | 2 | Camel: Queue lesen, inhaltsbasiert an ≥ 2 Ziele, JSON ↔ XML | `AusgangRouten` (Empfänger aus `T1_Nachrichtenrouting`), `ZustellungRouten` (Ereignis → XML) |
 | 3 | Backend simulieren (Datei oder REST) → JMS | Route `team1-posteingang-datei` (XML-Datei → JSON → `team1.eingang`) in `EingangRouten` |
 | 4 | Korrelation an Nachrichten-Zwischenereignis per Business Key | `EingangStart` (Business Key = dokumentId), `EingangKorrelation` |
@@ -57,9 +59,13 @@ Eine MySQL-Datenbank `pflege_backoffice` (Entscheidung E-004):
   `app/.../engine/PflegeEngineKonfiguration` (eigener EL-Resolver, E-008). Service-Tasks rufen REST
   per `http-connector` auf; `delegateExpression="${bean}"` funktioniert weiterhin.
 - **Dokumenteingang Team 1:** Oberflächen → REST (`202`) → Queue `team1.eingang` → Camel → Prozess;
-  andere Teams schicken direkt in die Queue. Ablauf: [team1-dokumenteingang-ablauf.md](team1-dokumenteingang-ablauf.md).
-- **Ausgehende Nachrichten Team 1:** Sendeaufgabe → ActiveMQ-REST → Queue `team1_<Nachricht>` → Camel
-  (Routing-Tabelle `T1_Nachrichtenrouting`) → `team1_<Nachricht>_<Empfänger>` (E-008).
+  andere Systeme schicken direkt in die Queue, Team 2/3 rufen synchron `POST /api/v1/team1/dokumentuebergaben` auf
+  (über Camel `direct:` an die Korrelation), späte Antworten auf Aufträge an `POST /api/v1/team1/antworten`
+  (E-011). Ablauf: [team1-dokumenteingang-ablauf.md](team1-dokumenteingang-ablauf.md).
+- **Ausgehende Nachrichten Team 1:** intern Sendeaufgabe → ActiveMQ-REST → Queue `team1_<Nachricht>` → Camel
+  (Routing-Tabelle `T1_Nachrichtenrouting`) → `team1_<Nachricht>_<Empfänger>` (E-008). An Team 2/3
+  synchron per `http-connector` an `${partnerApi.team2}`/`${partnerApi.team3}`; je Team eine
+  eigene Serviceaufgabe (E-010), eine Sendeaufgabe nur, wenn danach auf die Antwort gewartet wird (E-011).
 - **MySQL-Isolationsstufe:** die Engine verlangt `READ_COMMITTED` (in `application.properties` gesetzt).
 - **Prozessmodelle deployen:** je Team eine Klasse wie `Team1ProzessDeployment`
   (beobachtet `CamundaEngineStartupEvent`).

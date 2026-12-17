@@ -37,8 +37,11 @@
 
 ## 3. Gemeinsames Nachrichtenformat
 
-Jede Nachricht **zwischen Teams** (REST-Body und JMS-Nachricht) verwendet den Ereignisrahmen
-`Ereignis<T>` aus `shared` (IP 6.5); Felder und Regeln stehen in `geschaeftsmodell.md`, Abschnitt 7.
+JMS-Nachrichten innerhalb eines Teams verwenden den Ereignisrahmen `Ereignis<T>` aus `shared` (IP 6.5);
+Felder und Regeln stehen in `geschaeftsmodell.md`, Abschnitt 7. REST-Aufrufe zwischen den Teams
+(Abschnitt 5a, nach den JMS-Konventionen) sind in beiden Richtungen flache JSON-Objekte ohne Rahmen:
+Aufträge und Meldungen aus den BPMN-Modellen mit den Fachfeldern aus dem Modell, Übergaben an Team 1 als
+`DokumentUebergabe`.
 JSON und XML (z. B. für Dateischnittstellen) erzeugen `NachrichtenFormate.ereignisJson()` und
 `NachrichtenFormate.ereignisXml()`.
 
@@ -72,14 +75,14 @@ Antwort (`Content-Type: application/problem+json`):
 - `verletzungen`: bei Validierungsfehlern (`400`) die Liste `[{ "feld": …, "meldung": … }]`.
 - Unerwartete Fehler (`500`) geben keine technischen Details preis, nur die `fehlerId`.
 
-## 5. JMS-Konventionen
+## 5. JMS-Konventionen (innerhalb eines Teams)
 
 - Queue-Namen: `<bereich>.<nachricht>`, z. B. `material.bestellung`, `team1.eingang`.
 - Ausgehende Nachrichten aus Prozessen: eine Queue je Empfänger, `<Sender>_<Nachricht>_<Empfänger>`
-  (Vorlesung 07), z. B. `team1_DokumentenzuordnungGemeldet_team2`. Welche Empfänger eine Nachricht
+  (Vorlesung 07), z. B. `team1_DokumentenzuordnungGemeldet_akte`. Welche Empfänger eine Nachricht
   bekommt, steht in einer Routing-Tabelle (DMN), nicht im Code (Beispiel: `T1_Nachrichtenrouting`).
 - Fehler-Queue je Eingangs-Queue: `<queue>.fehler`.
-- Systeme und Module schicken Ereignisse direkt in die Queue. Oberflächen (z. B. Kundenportal), die kein
+- Systeme schicken Ereignisse direkt in die Queue (andere Teams nicht, siehe 5a). Oberflächen (z. B. Kundenportal), die kein
   JMS sprechen, rufen einen REST-Endpunkt auf: Er prüft das Ereignis, legt es in dieselbe Queue und
   antwortet `202 Accepted`. Korreliert wird nur in Camel (Beispiel: `team1.eingang`,
   `POST /api/v1/team1/dokumente`).
@@ -87,6 +90,27 @@ Antwort (`Content-Type: application/problem+json`):
 - Korrelation mit Prozessen über den Business Key (`vorgangskennung` bzw. `dokumentId` beim
   Dokumenteingang) oder eine eindeutige Prozessvariable, immer mit `correlateWithResult()` (E-008):
   Passt kein oder mehr als ein Prozess, geht die Nachricht in die Fehler-Queue.
+
+## 5a. Aufrufe zwischen Teams (E-010)
+
+- Aufträge und Meldungen gehen **synchron per REST** an das andere Team. Ein BPMN-Modell ruft die
+  Schnittstelle per `http-connector` auf; die HTTP-Antwort bestätigt den Auftrag und steht sofort im Modell
+  (`${S(response).prop('…')}`). Fristen, Erinnerungen und Nachfassen erledigt das aufgerufene Team selbst.
+- **Späte Antworten** (Antwort der Gegenstelle, Kundenentscheidung) schickt das aufgerufene Team später als
+  Ereignis mit Rahmen per REST an den Auftraggeber (bei Team 1: `POST /api/v1/team1/antworten`), mit der
+  `korrelationsId` aus dem Auftrag (E-011). Der Auftraggeber korreliert synchron über die `korrelationsId`
+  und antwortet `200`, `400` oder `409` (kein wartender Prozess).
+- Ein Aufruf ohne fachliche Antwort ist im Modell eine Serviceaufgabe; eine Sendeaufgabe nur, wenn danach
+  auf die späte Antwort gewartet wird (Folie 07, Fall 1 und 3).
+- Basisadresse je Team in der Konfiguration (`pflege.team2.api-basis-url`, `pflege.team3.api-basis-url`),
+  in den Modellen über die Bean `partnerApi`.
+- Ein Team, das Team 1 eine Rechnung oder einen Nachweis übergibt, ruft `POST /api/v1/team1/dokumentuebergaben`
+  mit einer `DokumentUebergabe` auf: `200` = angenommen, `400` = ungültig, `409` = Eingang für das Dokument
+  läuft schon oder ist abgeschlossen.
+- Solange ein Team seine Schnittstelle nicht liefert, steht in seinem Modul ein Mock unter denselben
+  Pfaden (`team2/mock/Team2Mock`, `team3/mock/Team3Mock`). Was bei einem Mock ankam, zeigt
+  `GET /api/v1/team2/mock/aufrufe` bzw. `…/team3/mock/aufrufe` (Testanleitung:
+  [testanleitung-team-rest.md](testanleitung-team-rest.md)).
 
 ## 6. Dokumentation
 

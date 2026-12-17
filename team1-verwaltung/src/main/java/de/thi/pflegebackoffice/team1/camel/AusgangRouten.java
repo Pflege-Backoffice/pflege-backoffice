@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Vorgang eroeffnet/geschlossen an alle Teams
+ * Geaendert: @Johannes-01 (KI-generiert, Claude Code) – Team 2/3 per REST statt JMS, nur noch Team-1-Empfaenger
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.camel;
@@ -11,7 +12,6 @@ package de.thi.pflegebackoffice.team1.camel;
 import de.thi.pflegebackoffice.shared.nachricht.NachrichtenFormate;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
 import de.thi.pflegebackoffice.team1.eingang.service.EingangService;
-import de.thi.pflegebackoffice.team1.vorgang.service.VorgangService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import java.util.List;
@@ -26,8 +26,8 @@ import org.cibseven.bpm.engine.variable.Variables;
 /**
  * Verteilt die Nachrichten der Sendeaufgaben (Vorlesung 07, Fall 2 "keine Rueckantwort"): Die Sendeaufgabe
  * legt ihre Nachricht als JSON in die Queue {@code team1_<Nachricht>}, die Empfaenger-Queues (eine je Sender,
- * Nachricht, Empfaenger) liefert die Routing-Tabelle T1_Nachrichtenrouting. Team-1-Empfaenger bedient
- * {@code eingang/camel/ZustellungRouten}, die Queues fuer Team 2 und 3 lesen diese Teams selbst.
+ * Nachricht, Empfaenger) liefert die Routing-Tabelle T1_Nachrichtenrouting. Die Empfaenger sind Team-1-intern
+ * ({@code eingang/camel/ZustellungRouten}); Team 2 und 3 rufen die Modelle synchron per REST auf.
  */
 @ApplicationScoped
 public class AusgangRouten extends RouteBuilder {
@@ -40,9 +40,6 @@ public class AusgangRouten extends RouteBuilder {
     @Inject
     EingangService eingangDienst;
 
-    @Inject
-    VorgangService vorgangDienst;
-
     @Override
     public void configure() {
         onException(Exception.class)
@@ -54,9 +51,7 @@ public class AusgangRouten extends RouteBuilder {
 
         // Routing nach Tabelle, fuer jede Nachricht aus einer Sendeaufgabe
         for (String nachricht : List.of(Team1Konstanten.AUSGANG_DOKUMENTENZUORDNUNG,
-                Team1Konstanten.AUSGANG_KUNDE_INFORMIEREN, Team1Konstanten.AUSGANG_NEUE_RECHNUNG,
-                Team1Konstanten.AUSGANG_VORGANG_GESCHLOSSEN,
-                Team1Konstanten.AUSGANG_KUNDENENTSCHEIDUNG, Team1Konstanten.AUSGANG_KOMMUNIKATIONSAUFTRAG)) {
+                Team1Konstanten.AUSGANG_NEUE_RECHNUNG)) {
             var route = from(QUEUE + "team1_" + nachricht).routeId("team1-ausgang-" + nachricht)
                     .setHeader("nachricht", constant(nachricht))
                     .unmarshal(new JacksonDataFormat(NachrichtenFormate.JSON_MAPPER, Map.class))
@@ -65,9 +60,6 @@ public class AusgangRouten extends RouteBuilder {
             if (nachricht.equals(Team1Konstanten.AUSGANG_DOKUMENTENZUORDNUNG)) {
                 // Datentransformation: Fachnachricht aus dem Modell -> gemeinsames Ereignisformat
                 route.bean(eingangDienst, "zuordnungAlsEreignis");
-            }
-            if (nachricht.equals(Team1Konstanten.AUSGANG_VORGANG_GESCHLOSSEN)) {
-                route.bean(vorgangDienst, "geschlossenAlsEreignis");
             }
             route.marshal(new JacksonDataFormat(NachrichtenFormate.JSON_MAPPER, Object.class))
                     .convertBodyTo(String.class)

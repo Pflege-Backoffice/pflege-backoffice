@@ -32,7 +32,8 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 /**
  * REST-Eingang fuer Oberflaechen (Kundenportal, Posteingang im Backoffice): prueft das Ereignis und legt
- * es in die Queue team1.eingang. Andere Systeme und Teams schicken dieselben Ereignisse direkt in die Queue.
+ * es in die Queue team1.eingang. Andere Systeme schicken dieselben Ereignisse direkt in die Queue; Team 2 und 3
+ * rufen {@code POST /api/v1/team1/dokumentuebergaben} auf (DokumentUebergabeController).
  */
 @Path("/api/v1/team1")
 @Tag(name = "Team 1 - Verwaltung und Erstattung")

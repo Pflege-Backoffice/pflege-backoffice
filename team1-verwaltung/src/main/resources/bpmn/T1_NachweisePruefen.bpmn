@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_NachweisePruefen" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
+<bpmn:definitions xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_T1_NachweisePruefen" targetNamespace="http://pflege-backoffice.example/team1" exporter="Camunda Modeler" exporterVersion="5.53.0">
   <bpmn:collaboration id="Collab_T1_NachweisePruefen">
     <bpmn:participant id="P_Person" name="Kunde" />
+    <bpmn:participant id="P_Team2" name="Team 2: Kundenkommunikation" />
     <bpmn:participant id="P_NachweisePruefen" name="Nachweise vervollstaendigen" processRef="T1_NachweisePruefen" />
-    <bpmn:messageFlow id="MF_NachweisAnforderung" name="Anforderung, Erinnerung (ueber Team 2)" sourceRef="Nachweise" targetRef="P_Person" />
+    <bpmn:messageFlow id="MF_NachweisAnforderung" name="Mitteilung an Kunden: Anforderung, Erinnerung" sourceRef="Nachweise" targetRef="P_Team2" />
+    <bpmn:messageFlow id="MF_Team2_Kunde" name="Mitteilung" sourceRef="P_Team2" targetRef="P_Person" />
     <bpmn:messageFlow id="MF_NachweisEingang" name="Nachweis (ueber Dokumenteingang und Zuordnung) oder: nicht vorhanden" sourceRef="P_Person" targetRef="Nachweise" />
   </bpmn:collaboration>
   <bpmn:process id="T1_NachweisePruefen" name="Team 1 - Teilprozess: Nachweise vervollstaendigen" isExecutable="true" camunda:historyTimeToLive="180">
@@ -202,197 +204,207 @@
         <dc:Bounds x="160" y="40" width="960" height="60" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="P_NachweisePruefen_di" bpmnElement="P_NachweisePruefen" isHorizontal="true">
-        <dc:Bounds x="160" y="170" width="960" height="650" />
+        <dc:Bounds x="160" y="270" width="960" height="650" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="L_Sachbearbeitung_di" bpmnElement="L_Sachbearbeitung" isHorizontal="true">
-        <dc:Bounds x="190" y="680" width="930" height="140" />
+        <dc:Bounds x="190" y="780" width="930" height="140" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="L_System_di" bpmnElement="L_System" isHorizontal="true">
-        <dc:Bounds x="190" y="170" width="930" height="510" />
+        <dc:Bounds x="190" y="270" width="930" height="510" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_NachweisePruefen_di" bpmnElement="Start_NachweisePruefen">
-        <dc:Bounds x="232" y="732" width="36" height="36" />
+        <dc:Bounds x="232" y="832" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Ziel_di" bpmnElement="Ziel">
-        <dc:Bounds x="320" y="710" width="100" height="80" />
+        <dc:Bounds x="320" y="810" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Nachweisbedarf_di" bpmnElement="Nachweisbedarf">
-        <dc:Bounds x="320" y="480" width="100" height="80" />
+        <dc:Bounds x="320" y="580" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GwBedarf_di" bpmnElement="GwBedarf" isMarkerVisible="true">
-        <dc:Bounds x="465" y="495" width="50" height="50" />
+        <dc:Bounds x="465" y="595" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="446" y="552" width="88" height="27" />
+          <dc:Bounds x="446" y="652" width="88" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GwNachweisPruefen_di" bpmnElement="GwNachweisPruefen" isMarkerVisible="true">
-        <dc:Bounds x="565" y="495" width="50" height="50" />
+        <dc:Bounds x="565" y="595" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="NachweisSuchen_di" bpmnElement="NachweisSuchen">
-        <dc:Bounds x="660" y="480" width="100" height="80" />
+        <dc:Bounds x="660" y="580" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GwNachweis_di" bpmnElement="GwNachweis" isMarkerVisible="true">
-        <dc:Bounds x="805" y="495" width="50" height="50" />
+        <dc:Bounds x="805" y="595" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="786" y="552" width="88" height="27" />
+          <dc:Bounds x="786" y="652" width="88" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndWeiter_di" bpmnElement="EndWeiter">
-        <dc:Bounds x="982" y="502" width="36" height="36" />
+        <dc:Bounds x="982" y="602" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="962" y="475" width="76" height="27" />
+          <dc:Bounds x="962" y="575" width="76" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GwNwLimit_di" bpmnElement="GwNwLimit" isMarkerVisible="true">
-        <dc:Bounds x="805" y="375" width="50" height="50" />
+        <dc:Bounds x="805" y="475" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="786" y="338" width="88" height="27" />
+          <dc:Bounds x="786" y="438" width="88" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndNachweisLimit_di" bpmnElement="EndNachweisLimit">
-        <dc:Bounds x="912" y="382" width="36" height="36" />
+        <dc:Bounds x="912" y="482" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="888" y="425" width="84" height="40" />
+          <dc:Bounds x="888" y="525" width="84" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndNachweisLimit_PhaseEnde_di" bpmnElement="EndNachweisLimit_PhaseEnde">
-        <dc:Bounds x="1022" y="382" width="36" height="36" />
+        <dc:Bounds x="1022" y="482" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="998" y="425" width="84" height="40" />
+          <dc:Bounds x="998" y="525" width="84" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Nachweise_di" bpmnElement="Nachweise">
-        <dc:Bounds x="630" y="360" width="100" height="80" />
+        <dc:Bounds x="630" y="460" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="GwBeschafft_di" bpmnElement="GwBeschafft" isMarkerVisible="true">
-        <dc:Bounds x="465" y="375" width="50" height="50" />
+        <dc:Bounds x="465" y="475" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="380" y="345" width="80" height="27" />
+          <dc:Bounds x="380" y="445" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndNachweis_di" bpmnElement="EndNachweis">
-        <dc:Bounds x="472" y="252" width="36" height="36" />
+        <dc:Bounds x="472" y="352" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="446" y="215" width="88" height="27" />
+          <dc:Bounds x="446" y="315" width="88" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="EndNachweis_PhaseEnde_di" bpmnElement="EndNachweis_PhaseEnde">
-        <dc:Bounds x="572" y="252" width="36" height="36" />
+        <dc:Bounds x="572" y="352" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="548" y="295" width="84" height="40" />
+          <dc:Bounds x="548" y="395" width="84" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="DS_Akte_di" bpmnElement="DS_Akte">
-        <dc:Bounds x="685" y="595" width="50" height="50" />
+        <dc:Bounds x="685" y="695" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_Start_NachweisePruefen_di" bpmnElement="Flow_Start_NachweisePruefen">
-        <di:waypoint x="268" y="750" />
-        <di:waypoint x="320" y="750" />
+        <di:waypoint x="268" y="850" />
+        <di:waypoint x="320" y="850" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Ziel_Nachweisbedarf_di" bpmnElement="Flow_Ziel_Nachweisbedarf">
-        <di:waypoint x="370" y="710" />
-        <di:waypoint x="370" y="560" />
+        <di:waypoint x="370" y="810" />
+        <di:waypoint x="370" y="660" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Nachweisbedarf_GwBedarf_di" bpmnElement="Flow_Nachweisbedarf_GwBedarf">
-        <di:waypoint x="420" y="520" />
-        <di:waypoint x="465" y="520" />
+        <di:waypoint x="420" y="620" />
+        <di:waypoint x="465" y="620" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_bedarf_ja_di" bpmnElement="F_bedarf_ja">
-        <di:waypoint x="515" y="520" />
-        <di:waypoint x="565" y="520" />
+        <di:waypoint x="515" y="620" />
+        <di:waypoint x="565" y="620" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="533" y="502" width="13" height="14" />
+          <dc:Bounds x="533" y="602" width="13" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_bedarf_nein_di" bpmnElement="F_bedarf_nein">
-        <di:waypoint x="490" y="545" />
-        <di:waypoint x="490" y="665" />
-        <di:waypoint x="1000" y="665" />
-        <di:waypoint x="1000" y="538" />
+        <di:waypoint x="490" y="645" />
+        <di:waypoint x="490" y="765" />
+        <di:waypoint x="1000" y="765" />
+        <di:waypoint x="1000" y="638" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="497" y="600" width="23" height="14" />
+          <dc:Bounds x="497" y="700" width="23" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_GwNachweisPruefen_NachweisSuchen_di" bpmnElement="F_GwNachweisPruefen_NachweisSuchen">
-        <di:waypoint x="615" y="520" />
-        <di:waypoint x="660" y="520" />
+        <di:waypoint x="615" y="620" />
+        <di:waypoint x="660" y="620" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_suchen_gwnachweis_di" bpmnElement="F_suchen_gwnachweis">
-        <di:waypoint x="760" y="520" />
-        <di:waypoint x="805" y="520" />
+        <di:waypoint x="760" y="620" />
+        <di:waypoint x="805" y="620" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_17_GwNachweis_Weiter_di" bpmnElement="Flow_17_GwNachweis_Weiter">
-        <di:waypoint x="855" y="520" />
-        <di:waypoint x="982" y="520" />
+        <di:waypoint x="855" y="620" />
+        <di:waypoint x="982" y="620" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="912" y="502" width="13" height="14" />
+          <dc:Bounds x="912" y="602" width="13" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_nachweis_fehlt_di" bpmnElement="F_nachweis_fehlt">
-        <di:waypoint x="830" y="495" />
-        <di:waypoint x="830" y="425" />
+        <di:waypoint x="830" y="595" />
+        <di:waypoint x="830" y="525" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="837" y="453" width="23" height="14" />
+          <dc:Bounds x="837" y="553" width="23" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_nwlimit_ja_di" bpmnElement="F_nwlimit_ja">
-        <di:waypoint x="805" y="400" />
-        <di:waypoint x="730" y="400" />
+        <di:waypoint x="805" y="500" />
+        <di:waypoint x="730" y="500" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="742" y="382" width="60" height="14" />
+          <dc:Bounds x="742" y="482" width="60" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_nachweis_limit_di" bpmnElement="F_nachweis_limit">
-        <di:waypoint x="855" y="400" />
-        <di:waypoint x="912" y="400" />
+        <di:waypoint x="855" y="500" />
+        <di:waypoint x="912" y="500" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="850" y="405" width="60" height="27" />
+          <dc:Bounds x="850" y="505" width="60" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="EndNachweisLimit_ZumEnde_di" bpmnElement="EndNachweisLimit_ZumEnde">
-        <di:waypoint x="948" y="400" />
-        <di:waypoint x="1022" y="400" />
+        <di:waypoint x="948" y="500" />
+        <di:waypoint x="1022" y="500" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_19_Nachweise_GwBeschafft_di" bpmnElement="Flow_19_Nachweise_GwBeschafft">
-        <di:waypoint x="630" y="400" />
-        <di:waypoint x="515" y="400" />
+        <di:waypoint x="630" y="500" />
+        <di:waypoint x="515" y="500" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_20_GwBeschafft_Pruefen_di" bpmnElement="Flow_20_GwBeschafft_Pruefen">
-        <di:waypoint x="490" y="425" />
-        <di:waypoint x="490" y="460" />
-        <di:waypoint x="590" y="460" />
-        <di:waypoint x="590" y="495" />
+        <di:waypoint x="490" y="525" />
+        <di:waypoint x="490" y="560" />
+        <di:waypoint x="590" y="560" />
+        <di:waypoint x="590" y="595" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="500" y="435" width="90" height="27" />
+          <dc:Bounds x="500" y="535" width="90" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F_beschafft_nein_di" bpmnElement="F_beschafft_nein">
-        <di:waypoint x="490" y="375" />
-        <di:waypoint x="490" y="288" />
+        <di:waypoint x="490" y="475" />
+        <di:waypoint x="490" y="388" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="497" y="318" width="80" height="27" />
+          <dc:Bounds x="497" y="418" width="80" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="EndNachweis_ZumEnde_di" bpmnElement="EndNachweis_ZumEnde">
-        <di:waypoint x="508" y="270" />
-        <di:waypoint x="572" y="270" />
+        <di:waypoint x="508" y="370" />
+        <di:waypoint x="572" y="370" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DIA_Akte_Suchen_di" bpmnElement="DIA_Akte_Suchen">
-        <di:waypoint x="710" y="595" />
-        <di:waypoint x="710" y="560" />
+        <di:waypoint x="710" y="695" />
+        <di:waypoint x="710" y="660" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MF_NachweisAnforderung_di" bpmnElement="MF_NachweisAnforderung">
-        <di:waypoint x="660" y="360" />
-        <di:waypoint x="660" y="100" />
+        <di:waypoint x="650" y="460" />
+        <di:waypoint x="650" y="200" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="560" y="208" width="90" height="27" />
+          <dc:Bounds x="555" y="210" width="90" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="MF_NachweisEingang_di" bpmnElement="MF_NachweisEingang">
-        <di:waypoint x="700" y="100" />
-        <di:waypoint x="700" y="360" />
+        <di:waypoint x="710" y="100" />
+        <di:waypoint x="710" y="460" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="708" y="208" width="110" height="40" />
+          <dc:Bounds x="718" y="205" width="160" height="53" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="S_P_Team2" bpmnElement="P_Team2" isHorizontal="true" bioc:stroke="#6b3c00" bioc:fill="#ffe0b2" color:background-color="#ffe0b2" color:border-color="#6b3c00">
+        <dc:Bounds x="160" y="140" width="530" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_MF_Team2_Kunde" bpmnElement="MF_Team2_Kunde">
+        <di:waypoint x="600" y="140" />
+        <di:waypoint x="600" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="543" y="113" width="55" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>

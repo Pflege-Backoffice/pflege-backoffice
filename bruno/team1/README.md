@@ -17,15 +17,19 @@ Nur die Endpunkte, die von außen aufgerufen werden:
 |---|---|---|
 | `POST /api/v1/team1/dokumente` | Kundenportal (Upload), Posteingang (Erfassung) | `DOKUMENT_EINGEGANGEN` |
 | `POST /api/v1/team1/unterlagen-nicht-vorhanden` | Kundenportal | `UNTERLAGEN_NICHT_VORHANDEN` |
-| `POST /api/v1/team1/simulation/ereignisse` | Simulation von Team 2/3 (Integrationspaket 7.5) | `ANTWORT_EINGEGANGEN`, `FREIGABE_ERTEILT_ODER_VERWEIGERT` |
+| `POST /api/v1/team1/dokumentuebergaben` | Team 2 / Team 3 (synchron, E-010) | `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` |
+| `GET /api/v1/team2/mock/aufrufe`, `GET /api/v1/team3/mock/aufrufe` | nur zum Nachsehen: was Team 1 an die Mocks geschickt hat | – |
 
 Die Endpunkte, die die BPMN-Modelle per `http-connector` aufrufen (`/akte/...`, `/vorgaenge/...`,
 `/eingang/...`, `/aufgaben/...`), fehlen bewusst: Externe Systeme rufen sie nicht direkt auf. Sie stehen in
 der Swagger UI (<http://localhost:8080/q/swagger-ui>).
 
-Alle drei Endpunkte prüfen das Ereignis, legen es in die Queue `team1.eingang` und antworten
-`202 Accepted`. Ob Camel es verarbeiten konnte, sieht die Antwort nicht: Nicht verarbeitbare Ereignisse
-(z. B. kein wartender Prozess) liegen in `team1.eingang.fehler`.
+`/dokumente` und `/unterlagen-nicht-vorhanden` prüfen das Ereignis, legen es in die Queue `team1.eingang`
+und antworten `202 Accepted`. `/dokumentuebergaben` korreliert synchron und antwortet `200` oder `409`.
+Antworten von Team 2/3 (Kundenentscheidung, Kasse) braucht niemand zu simulieren: Die Mocks rufen nach
+5 s selbst `POST /api/v1/team1/antworten` auf (E-011; `200`, `400` oder `409`, wenn kein Prozess wartet).
+Ob Camel ein Ereignis aus der Queue verarbeiten konnte, sieht die `202`-Antwort nicht: Nicht verarbeitbare
+Ereignisse (z. B. kein wartender Prozess) liegen in `team1.eingang.fehler`.
 
 `ereignisId` (`ER-<UUID>`) und `zeitpunkt` erzeugt das Skript der Collection bei jeder Anfrage neu. Die
 Anfragen, die ein neues Dokument hochladen, erzeugen eine neue `dokumentId` (`DK-xxxxxx`) als
@@ -73,9 +77,9 @@ eingereicht, die Kasse bestätigt, der Vorgang endet `ERFOLGREICH_ABGESCHLOSSEN`
 |---|---|---|---|
 | 1 | Bruno | **1 Happy Path → Rechnung hochladen** | 202; `T1_Dokumenteingang` startet (Business Key = `dokumentId`) |
 | 2 | Tasklist | *Dokumentdaten erfassen* (Werte unten) | Zuordnung `EINDEUTIG`, `T1_RechnungErstattung` startet, Vorgang `VG-T1-…` eröffnet |
-| 3 | Tasklist | *Bearbeitungsziel und Gegenstelle festlegen* (Werte unten) | kein Nachweis nötig, Freigabe direkt `FREIGEGEBEN`, Kommunikationsauftrag an Team 3, Vorgang `WARTET_AUF_GEGENSTELLE` |
+| 3 | Tasklist | *Bearbeitungsziel und Gegenstelle festlegen* (Werte unten) | kein Nachweis nötig; Kundenentscheidung bei Team 2 (Mock gibt nach 5 s frei), dann Kommunikationsauftrag an Team 3, Vorgang `WARTET_AUF_GEGENSTELLE` |
 | 4 | phpMyAdmin | `vorgangId` nachschlagen (SQL unten), in Umgebung **lokal** eintragen | |
-| 5 | Bruno | **1 Happy Path → Antwort der Kasse simulieren** | 202; *Antwort von Team 3 abwarten* geht weiter |
+| 5 | Bruno | **1 Happy Path → Antwort der Kasse abwarten** | Team 3 hat den Auftrag (ca. 5 s nach Schritt 3, nach der Freigabe); 5 s später geht *Antwort der Kasse abwarten* von selbst weiter |
 | 6 | Tasklist | *Ergebnis festhalten* (Werte unten) | DMN `T1_ErgebnisAbgleich` = `ENTSPRICHT`, Vorgang wird geschlossen |
 | 7 | phpMyAdmin / ActiveMQ | Ergebnis prüfen | Vorgang `ERFOLGREICH_ABGESCHLOSSEN` |
 
@@ -116,7 +120,7 @@ WHERE d.dokument_id = '<dokumentId aus Bruno>';
 ```
 
 Alternativ: Cockpit (<http://localhost:8090/camunda/app/cockpit/>), Instanz von `T1_RechnungErstattung`,
-Variable `vorgangId`. Die Simulation erst senden, wenn `zustand = WARTET_AUF_GEGENSTELLE`.
+Variable `vorgangId`.
 
 **Schritt 6: Ergebnis festhalten**
 
@@ -128,8 +132,8 @@ Variable `vorgangId`. Die Simulation erst senden, wenn `zustand = WARTET_AUF_GEG
 **Schritt 7: Ergebnis prüfen**
 
 - Akte: SQL aus Schritt 4 liefert `ERFOLGREICH_ABGESCHLOSSEN`
-- ActiveMQ: Nachrichten in `team1_VorgangGeschlossen_team2`, `team1_VorgangGeschlossen_team3` und
-  `team1_KundeInformieren_team2`
+- Mocks: `GET /api/v1/team2/mock/aufrufe` zeigt `/benachrichtigungen` und `/meldungen` (`VORGANG_GESCHLOSSEN`),
+  `GET /api/v1/team3/mock/aufrufe` die Meldung `VORGANG_GESCHLOSSEN`
 - Cockpit: keine laufende Instanz mehr zu dieser `dokumentId` und `vorgangId`; keine Vorfälle (Incidents)
 
 ## Weitere Fälle (Ordner 2)
@@ -141,8 +145,8 @@ Variable `vorgangId`. Die Simulation erst senden, wenn `zustand = WARTET_AUF_GEG
 | Unlesbares Dokument hochladen → Unterlagen nicht vorhanden (Dokument) | Kunde hat keine Kopie: Eingang geht an die Klärungsstelle (XML in `app/target/team1/klaerungsstelle`) |
 | Rechnung mit Nachweisbedarf hochladen → Nachweis im Posteingang erfassen | Entlastungsleistung ohne Nachweis: Vorgang fordert den Nachweis an (`WARTET_AUF_KUNDE`); der nachgereichte Nachweis wird dem Vorgang zugeordnet (`BESTEHEND`) und setzt ihn fort |
 | Rechnung mit Nachweisbedarf hochladen → Unterlagen nicht vorhanden (Vorgang) | Nachweis nicht beschaffbar (Korrelation über `bezugVorgangId`) |
-| Ablehnung der Kasse simulieren | statt Schritt 5; *Ergebnis festhalten* → *Abweichung erklären*, Vorgang `ERFOLGLOS_ABGESCHLOSSEN` |
-| Freigabe des Kunden simulieren | Für `T1_Kundenentscheidung`; derzeit nicht aufgerufen (OP-013), das Ereignis landet in `team1.eingang.fehler` |
+| Dokument von Team 2 uebergeben | Übergabe per REST; startet den Eingang wie ein Upload, Herkunft `TEAM2` |
+| Ablehnung der Kasse | Backend mit `-Dpflege.team3.mock.antwort-typ=ABLEHNUNG` starten, dann Happy Path; *Ergebnis festhalten* → *Abweichung erklären*, Vorgang `ERFOLGLOS_ABGESCHLOSSEN` |
 
 Die Formularwerte stehen in den Docs der jeweiligen Anfrage.
 

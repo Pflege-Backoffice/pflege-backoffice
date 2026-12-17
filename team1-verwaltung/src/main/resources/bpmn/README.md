@@ -18,15 +18,15 @@ Deployt von `team1/prozess/Team1ProzessDeployment.java`.
 | `T1_InformationAnfordern` | Unterlagen beim Kunden anfordern, warten (Nachricht/Frist), erinnern |
 | `T1_RechnungErstattung` | Vorgang zur Rechnung: eröffnen, Phasen bearbeiten, schließen |
 | `T1_NachweisePruefen` | Ziel und Gegenstelle festlegen, Nachweisbedarf (DMN), Nachweis in der Akte prüfen, fehlenden anfordern |
-| `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung, Änderungswunsch umsetzen |
-| `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern, auf Antwort oder Frist warten, Freigabe festhalten. **Derzeit nicht aufgerufen (Happy Path):** `T1_EinreichungFreigeben` hält direkt `FREIGEGEBEN` fest |
-| `T1_Einreichen` | Einreichung an Team 3 übermitteln und protokollieren, auf Team 3s Antwort warten (Empfangsaufgabe), Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
+| `T1_EinreichungFreigeben` | Einreichung vorbereiten, Kundenentscheidung (ruft `T1_Kundenentscheidung` auf), Änderungswunsch umsetzen |
+| `T1_Kundenentscheidung` | Entscheidung bei Team 2 anfordern (REST), auf `FREIGABE_ERTEILT_ODER_VERWEIGERT` (REST-Rückruf) oder die Freigabefrist warten, Freigabe festhalten. Pool „Team 2“: heute simuliert durch `Team2Mock` |
+| `T1_Einreichen` | Einreichung über Team 3 übermitteln (REST), protokollieren, auf `ANTWORT_EINGEGANGEN` (REST-Rückruf) oder die Antwortwartezeit warten, Antwort auswerten: Ergebnis, Rückfrage (Unterlagen beschaffen) oder Klärung durch die Prüfstelle |
 | `T1_ErgebnisAbgleichen` | Ergebnis festhalten, abgleichen (DMN), Abweichung erklären |
 | `T1_Nachweisbedarf.dmn` | Leistungsart → Nachweis nötig, Bezeichnung, Zweck (Projektannahmen) |
 | `T1_ErgebnisAbgleich.dmn` | Erwartetes und tatsächliches Ergebnis → Abgleichstatus |
 | `T1_VorgangSchliessen` | Vorgang in der Akte schließen, ggf. Klärungsfall, Kunde und alle Teams informieren |
 | `T1_AbschlussgrundKundentext.dmn` | Abschlussgrund → verständlicher Text für den Kunden |
-| `T1_Nachrichtenrouting.dmn` | Routing-Tabelle: Nachricht → Empfänger-Queues (Vorlesung 07) |
+| `T1_Nachrichtenrouting.dmn` | Routing-Tabelle: Nachricht → Team-1-interne Empfänger-Queues (Vorlesung 07) |
 
 Zustand, nächste Aktion und Frist für die Vorgangsübersicht setzt die Akte in den REST-Services
 (kein Listener schreibt sie als Prozessvariable).
@@ -68,17 +68,13 @@ die Engine wiederholt ihn (`failedJobRetryTimeCycle`) und legt danach einen Vorf
 | Abgleich festhalten (Ergebnis abgleichen) | `PUT …/vorgaenge/{vorgangId}/ergebnisabgleich` |
 | Anforderung erzeugen (liefert auch die endgültige Frist) / erfüllt / nicht beschaffbar | `POST …/akte/anforderungen`, `PUT …/akte/anforderungen/{id}/erfuellt`, `…/nicht-beschaffbar` |
 
-**Sendeaufgaben und das Nachrichten-Endereignis (Fall 2, keine Rückantwort)** legen ihre Nachricht
-direkt in eine JMS-Queue: `POST ${team1Broker.url}/team1_<Nachricht>?type=queue`, die REST-Schnittstelle
-von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
+**Sendeaufgaben und das Nachrichten-Endereignis innerhalb von Team 1 (Fall 2, keine Rückantwort)** legen
+ihre Nachricht direkt in eine JMS-Queue: `POST ${team1Broker.url}/team1_<Nachricht>?type=queue`, die
+REST-Schnittstelle von ActiveMQ (`pflege.team1.broker.*`). Dahinter liegt kein Team-1-Code.
 
 | Element (Modell) | Queue |
 |---|---|
-| Dokumentenzuordnung melden (Eingang, 2×) | `team1_DokumentenzuordnungGemeldet` |
-| Kunden informieren / erinnern (Eingang 2×, Anfordern 2×, Schließen) | `team1_KundeInformieren` |
-| Abschlussinformation an alle Teams (Schließen) | `team1_VorgangGeschlossen` |
-| Kundenentscheidung anfordern (Kundenentscheidung) → Team 2 | `team1_KundenentscheidungAnfordern` |
-| Kommunikationsauftrag: Einreichung (Einreichen), Rücknahme (Erstattung) → Team 3, Frist und Nachfassen übernimmt Team 3; sobald die Nachricht raus ist, ist sie für Team 1 erledigt | `team1_Kommunikationsauftrag` |
+| Dokumentenzuordnung in der Akte melden (Eingang, 2×) | `team1_DokumentenzuordnungGemeldet` |
 | Endereignis „Rechnung zur Erstattung übergeben“ | `team1_NeueRechnungZugeordnet` |
 | Indexierung des Dokuments beauftragen (Erkennen) | `team1.erkennungsauftrag` (Fall 3, Antwort über `team1.erkennungsergebnis`, siehe unten) |
 
@@ -91,7 +87,49 @@ Camel (`team1/camel/AusgangRouten`) liest diese Queues, fragt die Routing-Tabell
   geht es zusätzlich als XML-Datei nach `pflege.team1.klaerungsstelle.verzeichnis`.
 - `team1_NeueRechnungZugeordnet_team1`: vermerkt die Rechnung in der Akte und startet `T1_RechnungErstattung`.
 
-Die Queues `…_team2` und `…_team3` lesen Team 2 und 3.
+## Aufrufe an Team 2 und Team 3 (synchron per REST, E-010; späte Antworten über die Queue, E-011)
+
+Mit Team 2 und 3 spricht Team 1 nicht über Queues: Die Modelle rufen deren REST-Schnittstellen per
+`http-connector` auf, Basisadressen `${partnerApi.team2}` und `${partnerApi.team3}`
+(`pflege.team2.api-basis-url`, `pflege.team3.api-basis-url`). Ein Fehlerstatus lässt den Job scheitern
+(`throw-http-error`), die Engine wiederholt ihn und legt danach einen Vorfall an. Rümpfe sind die flachen
+Fachnachrichten aus den Modellen (kein Ereignisrahmen). Ohne fachliche Antwort ist der Aufruf eine
+Serviceaufgabe (Folie 07, Fall 1); eine Sendeaufgabe nur, wenn das Modell danach an einem ereignisbasierten
+Gateway auf die späte Antwort wartet (Fall 3, E-011).
+
+| Element (Modell) | Aufruf | Antwort im Modell |
+|---|---|---|
+| Kunden informieren / erinnern (Eingang 2×, Anfordern 2×, Schließen; Serviceaufgaben) | `POST ${partnerApi.team2}/benachrichtigungen` | – |
+| Kundenentscheidung anfordern (Kundenentscheidung, Sendeaufgabe) | `POST ${partnerApi.team2}/kundenentscheidungen` | nur Bestätigung; später `FREIGABE_ERTEILT_ODER_VERWEIGERT` per `POST /api/v1/team1/antworten` (`freigabe`, `kommentar`), sonst nach `freigabeFrist` `KEINE_ENTSCHEIDUNG` |
+| Einreichung an Team 3 übermitteln (Einreichen, Sendeaufgabe); Frist und Nachfassen übernimmt Team 3 | `POST ${partnerApi.team3}/kommunikationsauftraege` (`auftrag` = `einreichung`) | nur Bestätigung; später `ANTWORT_EINGEGANGEN` per `POST /api/v1/team1/antworten` (`antwortTyp` (fehlt → `UNBEKANNT`), `text` → `rueckfrageText`, `nachfassAnzahl`), sonst nach `antwortWartezeit` `KEINE_ANTWORT` |
+| Rücknahme an Team 3 (Erstattung, Serviceaufgabe) | `POST ${partnerApi.team3}/kommunikationsauftraege` (`auftrag` = `ruecknahme`) | – |
+| Dokumentenzuordnung an Team 2 / Team 3 melden (Eingang, 2× je zwei Serviceaufgaben) | `POST ${partnerApi.team2}/meldungen` bzw. `${partnerApi.team3}/meldungen`, `ereignistyp` = `DOKUMENTENZUORDNUNG_GEMELDET` | – |
+| Abschlussinformation an Team 2 / Team 3 senden (Schließen, zwei Serviceaufgaben) | `POST ${partnerApi.team2}/meldungen` bzw. `${partnerApi.team3}/meldungen`, `ereignistyp` = `VORGANG_GESCHLOSSEN` | – |
+
+Jede Meldung an Team 2 und 3 ist eine eigene Serviceaufgabe je Team (erst Team 2, dann Team 3), wie
+„Eröffnung an Team 2 / Team 3 senden“: Im Diagramm steht, wer was bekommt.
+
+**Kundenkommunikation im Diagramm:** Team 1 schickt dem Kunden nichts direkt, alles geht über Team 2. Die
+Modelle zeichnen das in allen Diagrammen gleich, mit zwei Mustern:
+
+- *Kunden informieren* (Serviceaufgabe, keine Antwort): Aufgabe → Pool „Team 2“ („Mitteilung an Kunden: …“),
+  dann Pool „Team 2“ → Pool „Kunde“ („Mitteilung“).
+- *Kundenentscheidung einholen* (Sendeaufgabe, wartet auf den Rückruf): Aufgabe → „Team 2“
+  („Kundenentscheidung angefordert“), „Team 2“ ↔ „Kunde“ („Freigabe-Anfrage“, „Entscheidung“), „Team 2“ →
+  Zwischenereignis („Freigabe erteilt oder verweigert“), siehe `T1_Kundenentscheidung`.
+
+Aufrufaktivitäten zeichnen dieselben Pfeile wie der aufgerufene Teilprozess. Was vom Kunden kommt (Upload,
+Unterlagen, „nicht vorhanden“, Abbruch), geht dagegen direkt an Team 1 (Dokumenteingang bzw.
+`/api/v1/team1/…`) und wird vom Pool „Kunde“ aus gezeichnet.
+
+**Mocks:** Solange Team 2 und 3 ihre Schnittstellen nicht liefern, antworten
+`team2-material/…/team2/mock/Team2Mock` und `team3-abwesenheit/…/team3/mock/Team3Mock` unter denselben Pfaden
+(`/api/v1/team2/…`, `/api/v1/team3/…`, Swagger UI). Sie merken sich jeden Aufruf (für Tests). Antworten:
+Kundenentscheidung `pflege.team2.mock.freigabe` (Standard `FREIGEGEBEN`), Antwort der Gegenstelle
+`pflege.team3.mock.antwort-typ` (Standard `BESTAETIGUNG`; z. B. `RUECKFRAGE`, um die Rückfrage zu zeigen).
+Beide bestätigen den Auftrag sofort und legen die Antwort nach `pflege.team2.mock.freigabe-verzoegerung-s` bzw.
+`pflege.team3.mock.antwort-verzoegerung-s` Sekunden (Standard 5) per REST-Rückruf an `${pflege.team1.api-basis-url}/antworten`; negativ = nie (Timer-Weg).
+Was ankam: `GET /api/v1/team2/mock/aufrufe`, `GET /api/v1/team3/mock/aufrufe`.
 
 ## Fristen und Grenzen
 
@@ -103,8 +141,8 @@ setzt sein Ergebnis am benannten Ereignis (`abschlussgrund`, `zuordnungsStatus`)
 
 ## Nachrichten von außen (Camel, `team1/eingang/camel/EingangRouten`)
 
-Queue `team1.eingang` (Ereignis als JSON), Fehler nach `team1.eingang.fehler`. Andere Systeme und
-Teams schicken direkt in die Queue. Oberflächen (Kundenportal, Posteingang) rufen REST auf; die
+Queue `team1.eingang` (Ereignis als JSON), Fehler nach `team1.eingang.fehler`. Andere Systeme schicken
+direkt in die Queue. Oberflächen (Kundenportal, Posteingang) rufen REST auf; die
 Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Accepted`:
 `POST /api/v1/team1/dokumente` (`DOKUMENT_EINGEGANGEN`) und `POST /api/v1/team1/unterlagen-nicht-vorhanden`
 (`UNTERLAGEN_NICHT_VORHANDEN`).
@@ -112,40 +150,33 @@ Endpunkte prüfen das Ereignis, legen es in dieselbe Queue und antworten `202 Ac
 - `DOKUMENT_EINGEGANGEN` → startet `T1_Dokumenteingang`. Wartet der Eingang derselben Dokumentnummer
   auf eine neue Kopie, ist das Dokument diese Kopie → `UnterlagenEingegangen` an die wartende
   Anforderung (Nachrichten-Zwischenereignis, E-T1-018)
-- `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` (Team 2/3) → ebenso
 - `UNTERLAGEN_NICHT_VORHANDEN` → `UnterlagenNichtVorhanden` an die wartende Anforderung
   (über `dokumentId` oder `bezugVorgangId`)
-- Antworten von Team 2 und 3 an den Erstattungsvorgang (Korrelation über `vorgangId`):
+- `ANTWORT_EINGEGANGEN` (Team 3) → `AntwortEingegangen` an `T1_Einreichen`,
+  `FREIGABE_ERTEILT_ODER_VERWEIGERT` (Team 2) → `FreigabeEingegangen` an `T1_Kundenentscheidung`; beide über die
+  `korrelationsId` des Auftrags (E-011). Diese beiden kommen nicht über die Queue, sondern als REST-Rückruf
+  (siehe unten).
 
-  | Ereignis | Nutzdaten | Nachricht im Modell |
-  |---|---|---|
-  | `FREIGABE_ERTEILT_ODER_VERWEIGERT` (Team 2) | `freigabe` (FREIGEGEBEN, AENDERUNG, ABGELEHNT, NICHT_BERECHTIGT), `kommentar` | `FreigabeEingegangen` |
-  | `ANTWORT_EINGEGANGEN` (Team 3) | `antwortTyp` (BESTAETIGUNG, TEILRESULTAT, ABLEHNUNG, RUECKFRAGE, NACHFORDERUNG), `text`, `nachfassAnzahl` | `AntwortEingegangen` |
+**Team 2 und 3 rufen Team 1 synchron auf:** `POST /api/v1/team1/dokumentuebergaben` mit einer
+`DokumentUebergabe` (ohne Ereignisrahmen; `herkunft` `TEAM2`/`TEAM3` nennt den Absender). Team 1 legt daraus
+selbst ein Ereignis `RECHNUNG_ODER_NACHWEIS_UEBERGEBEN` an (Ereignisprotokoll) und gibt es über Camel
+(`direct:team1.ereignis`, `eingang/camel/TeamEingangRouten`) an dieselbe Korrelation; das startet
+`T1_Dokumenteingang` wie `DOKUMENT_EINGEGANGEN`. Antwort `200`, `400` (ungültig) oder `409` (Eingang für das
+Dokument läuft schon oder ist abgeschlossen); keine Fehler-Queue.
 
-  **Simulation (Integrationspaket 7.5):** Solange Team 2 und 3 nicht liefern, spielt
-  `POST /api/v1/team1/simulation/ereignisse` diese Ereignisse von Hand in `team1.eingang` ein. Die Modelle
-  bleiben beim Austausch unverändert. Erst simulieren, wenn der Prozess auf die Nachricht wartet.
+**Späte Antworten von Team 2 und 3 (E-011):** `POST /api/v1/team1/antworten` mit dem Ereignis (Rahmen aus
+IP 6.5) und der `korrelationsId` aus dem Auftrag: Team 2 `FREIGABE_ERTEILT_ODER_VERWEIGERT`
+(`quelle` = `team2-material`), Team 3 `ANTWORT_EINGEGANGEN` (`team3-abwesenheit`). Synchron über
+`direct:team1.ereignis` an die Korrelation. Antwort `200` (auch für eine schon zugestellte `ereignisId`),
+`400` (falscher Typ oder Absender, fehlende `korrelationsId`) oder `409` (kein Prozess wartet).
 
-  **Happy Path (vorläufig, OP-013):**
-  - *Kundenentscheidung:* wird nicht bei Team 2 angefordert. `T1_EinreichungFreigeben` hält direkt
-    `FREIGEGEBEN` fest (`T1_Kundenentscheidung` bleibt deployt, wird aber nicht aufgerufen).
-  - *Einreichung:* `T1_Einreichen` legt den Kommunikationsauftrag in die Queue an Team 3 und
-    protokolliert danach `VERSANDT`. Auf einen Versandstatus von Team 3 wird nicht gewartet.
-  - *Antwort der Kasse:* wird nicht automatisch erzeugt. Der Vorgang wartet in „Antwort von Team 3
-    abwarten“ (Empfangsaufgabe), bis die Antwort eingespielt wird:
-
-    ```json
-    POST /api/v1/team1/simulation/ereignisse
-    {
-      "ereignisId": "EV-123", "ereignistyp": "ANTWORT_EINGEGANGEN",
-      "zeitpunkt": "2026-12-12T12:00:00Z", "quelle": "simulation",
-      "pflegehaushaltId": "PH-0001", "vorgangId": "<vorgangId>", "schemaVersion": "1.0",
-      "nutzdaten": { "antwortTyp": "BESTAETIGUNG", "text": "Erstattung bewilligt" }
-    }
-    ```
-  - *Keine Antwort:* Frist und Nachfassen bei der Kasse übernimmt Team 3 (`antwortFrist` und
-    `maxNachfassen` gehen im Kommunikationsauftrag mit). Team 1 hat an der Empfangsaufgabe bewusst
-    keinen eigenen Timer; Auffangnetz ist die Vorgangsfrist im Hauptprozess.
+**Einreichung mit Team 2 und 3 (OP-013):**
+- *Kundenentscheidung:* `T1_EinreichungFreigeben` ruft `T1_Kundenentscheidung` auf; es fordert die
+  Entscheidung bei Team 2 an und wartet auf den Rückruf (Mock: `FREIGEGEBEN` nach 5 s) oder die Freigabefrist.
+- *Einreichung:* `T1_Einreichen` beauftragt Team 3, protokolliert `VERSANDT` und wartet auf die Antwort der
+  Gegenstelle als REST-Rückruf (Mock: `BESTAETIGUNG` nach 5 s), dann wertet es sie aus.
+- *Keine Antwort:* Frist und Nachfassen bei der Gegenstelle übernimmt Team 3 (`antwortFrist` und
+  `maxNachfassen` gehen im Kommunikationsauftrag mit) und antwortet dann `KEINE_ANTWORT`.
 
 Posteingang: Das Backoffice legt einen Scan als XML-Datei (Ereignis `DOKUMENT_EINGEGANGEN`) in
 `pflege.team1.posteingang.verzeichnis`; Camel wandelt sie in JSON und legt sie in `team1.eingang`.
