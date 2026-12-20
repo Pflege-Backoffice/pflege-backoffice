@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude, Anthropic)
  * Eigener Code (@Johannes-01): Klassenstruktur und Felder, markiert mit EIGENER CODE
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @irinalozovskaya (KI-generiert, Claude) – Feld bezugVorgangId (Upload im Kundenportal)
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.model;
@@ -86,6 +87,14 @@ public class Dokument extends AkteEntitaet {
     // EIGENER CODE START (@Johannes-01)
     public String dateiname;
     // EIGENER CODE ENDE (@Johannes-01)
+
+    // Verantwortlich: @irinalozovskaya
+    /**
+     * Vorgang, zu dem der Kunde das Dokument im Portal hochgeladen hat (z. B. ein nachgereichter Nachweis);
+     * sonst null. Damit das Portal waehrend der Erkennung "Nachweis eingereicht" zeigen kann.
+     */
+    @Column(length = 64)
+    public String bezugVorgangId;
 
     @Column(nullable = false)
     // EIGENER CODE START (@Johannes-01)

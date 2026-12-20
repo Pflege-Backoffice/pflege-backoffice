@@ -84,6 +84,29 @@ services:
     ports:
       - "127.0.0.1:${PHPMYADMIN_PORT:-8091}:80"
 
+  # Optional (Profil "portal"): Kundenportal (React) hinter nginx.
+  # Verantwortlich: @irinalozovskaya
+  # Leitet /api an das Backend weiter, das auf dem Rechner auf Port 8095 laeuft.
+  # Oberflaeche: http://localhost:8092
+  kundenportal:
+    build: ./kundenportal
+    container_name: pflege-kundenportal
+    profiles: ["portal"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${KUNDENPORTAL_PORT:-8092}:80"
+
+  # Backoffice-UI (Sachbearbeiter), nur mit Profil "backoffice"
+  # Verantwortlich: @irinalozovskaya
+  backoffice-ui:
+    profiles: ["backoffice"]
+    build: ./backoffice-ui
+    ports:
+      - "127.0.0.1:${BACKOFFICE_UI_PORT:-8093}:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   mysql-daten:
 # KI-GENERIERT ENDE (Claude Code, Anthropic)

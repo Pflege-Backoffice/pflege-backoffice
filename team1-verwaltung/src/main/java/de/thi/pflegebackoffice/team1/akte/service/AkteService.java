@@ -6,6 +6,7 @@
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Akte-Suche neu: Haushalt vor Dublette, Prozessbezug, Enum
+ * Geaendert: @irinalozovskaya (KI-generiert, Claude) – erfassen merkt sich bezugVorgangId am Dokument
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.akte.service;
@@ -23,6 +24,7 @@ import de.thi.pflegebackoffice.shared.fachmodell.Zuordnungsstatus;
 import de.thi.pflegebackoffice.shared.fehler.FachlicherFehler;
 import de.thi.pflegebackoffice.shared.nachricht.Ereignis;
 import de.thi.pflegebackoffice.team1.Team1Konstanten;
+import de.thi.pflegebackoffice.team1.akte.controller.AkteController;
 import de.thi.pflegebackoffice.team1.akte.dto.ErfassenAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.GeschlossenerVorgangAnfrage;
 import de.thi.pflegebackoffice.team1.akte.dto.GeschlossenerVorgangAntwort;
@@ -63,6 +65,7 @@ public class AkteService {
             neu.dokumentId = dokumentId;
             neu.herkunft = Herkunft.vonWert(a.herkunft());   // beim Eingang schon geprueft
             neu.dateiname = a.dateiname();
+            neu.bezugVorgangId = leer(a.bezugVorgangId()) ? null : a.bezugVorgangId();   // Vorgang aus dem Portal-Upload merken (Portal zeigt "Nachweis eingereicht"). @irinalozovskaya
             neu.persist();
             return neu;
         });

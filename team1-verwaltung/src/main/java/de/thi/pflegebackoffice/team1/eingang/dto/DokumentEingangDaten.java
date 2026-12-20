@@ -28,7 +28,11 @@ public record DokumentEingangDaten(
         @Pattern(regexp = "UPLOAD|ERFASSUNG") String herkunft,
         // KI-GENERIERT START (Claude Code, Anthropic) – @Johannes-01
         @Schema(description = "Name der hochgeladenen Datei", example = "rechnung-november.pdf")
-        @Size(max = 255) String dateiname
+        @Size(max = 255) String dateiname,
+        // Verantwortlich: @irinalozovskaya
+        @Schema(description = "Vorgang, zu dem das Dokument gehoert (z. B. nachgereichter Nachweis); darf fehlen",
+                example = "VG-T1-0001")
+        @Pattern(regexp = "VG-T1-\\d{4,}") String bezugVorgangId
         // KI-GENERIERT ENDE (Claude Code, Anthropic)
 ) {
 }

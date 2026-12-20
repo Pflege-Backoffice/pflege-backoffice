@@ -4,6 +4,7 @@
  * Hauptautor: KI-generiert (Claude Code, Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Fachlichkeit aus den DPE-Modellen ergaenzt
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Vorgang eroeffnen/schliessen
+ * Geaendert: @irinalozovskaya (KI-generiert, Claude) – Konstanten fuer den Datei-Upload im Kundenportal
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1;
@@ -16,6 +17,13 @@ public final class Team1Konstanten {
     /** Absender (quelle) im Ereignisprotokoll, wenn Team 2 bzw. Team 3 ein Dokument uebergibt. */
     public static final String QUELLE_TEAM2 = "team2-material";
     public static final String QUELLE_TEAM3 = "team3-abwesenheit";
+    // Verantwortlich: @irinalozovskaya
+    /** Absender (quelle), wenn ein Dokument im Kundenportal hochgeladen wird. */
+    public static final String QUELLE_PORTAL = "kundenportal";
+    /** Erlaubte Form der Pflegehaushalt-Kennung (z. B. PH-0001), fuer die Pruefung im Upload. */
+    public static final String HAUSHALT_MUSTER = "[A-Za-z0-9-]{1,50}";
+    /** Erlaubte Form einer Team-1-Vorgangsnummer (z. B. VG-T1-0001). */
+    public static final String VORGANG_MUSTER = "VG-T1-\\d{4,}";
 
     public static final String PROZESS_DOKUMENTEINGANG = "T1_Dokumenteingang";
     public static final String PROZESS_INFORMATION_ANFORDERN = "T1_InformationAnfordern";

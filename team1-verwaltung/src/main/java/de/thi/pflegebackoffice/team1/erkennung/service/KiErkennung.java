@@ -3,6 +3,7 @@
  * Verantwortlich: @Jackson085
  * Hauptautor: @Jackson085 mit Co-Autor Claude Code (Anthropic)
  * Geaendert: @Jackson085 (KI-generiert, Claude Code) – Paket nach Schichten aufgeteilt
+ * Geaendert: @irinalozovskaya (KI-generiert, Claude) – eigener Ordner fuer hochgeladene Dokumente
  */
 // KI-GENERIERT START (Claude Code, Anthropic)
 package de.thi.pflegebackoffice.team1.erkennung.service;
@@ -100,6 +101,10 @@ public class KiErkennung {
     @ConfigProperty(name = "pflege.team1.erkennung.ollama-url", defaultValue = "http://localhost:11434")
     String ollamaUrl;
 
+    // Verantwortlich: @irinalozovskaya – hochgeladene Dokumente werden zuerst gesucht
+    @ConfigProperty(name = "pflege.team1.upload.dokumente", defaultValue = "../data/dokumente")
+    Path hochgeladen;
+
     @ConfigProperty(name = "pflege.team1.erkennung.dokumente", defaultValue = "../beispieldaten/dokumente")
     Path dokumente;
 
@@ -115,9 +120,10 @@ public class KiErkennung {
         if (!aktiv) {
             return Erkennungsergebnis.ohneDaten(dokumentId, "NICHT_VERFUEGBAR", "Automatische Erkennung ist abgeschaltet.");
         }
-        Path datei = DOKUMENT_ID.matcher(dokumentId).matches() ? dokumente.resolve(dokumentId + ".pdf") : null;
+        Path datei = DOKUMENT_ID.matcher(dokumentId).matches() ? pdfSuchen(dokumentId) : null;
         if (datei == null || !Files.isRegularFile(datei)) {
-            LOG.warnf("Erkennung: keine Datei fuer %s in %s", dokumentId, dokumente.toAbsolutePath());
+            LOG.warnf("Erkennung: keine Datei fuer %s in %s", dokumentId,
+                    hochgeladen.toAbsolutePath() + " / " + dokumente.toAbsolutePath());
             return Erkennungsergebnis.ohneDaten(dokumentId, "NICHT_VERFUEGBAR", "Dokumentdatei nicht gefunden.");
         }
 
@@ -153,6 +159,13 @@ public class KiErkennung {
                     "Automatische Erkennung falsch eingerichtet.");
         }
         return auswerten(dokumentId, antwort.body());
+    }
+
+    // Verantwortlich: @irinalozovskaya
+    /** Zuerst im Ordner der hochgeladenen Dokumente, dann bei den Beispieldokumenten. */
+    private Path pdfSuchen(String dokumentId) {
+        Path hochgeladeneDatei = hochgeladen.resolve(dokumentId + ".pdf");
+        return Files.isRegularFile(hochgeladeneDatei) ? hochgeladeneDatei : dokumente.resolve(dokumentId + ".pdf");
     }
 
     private static List<String> alsBilder(Path datei) throws IOException {

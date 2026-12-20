@@ -53,4 +53,7 @@ desktop.ini
 # Lokale Arbeitsnotizen (Plaene/Specs), gehoeren nicht ins Repo
 docs/superpowers/
 
+# Hochgeladene Dokumente (Kundenportal), lokal pro Entwickler
+data/
+
 # KI-GENERIERT ENDE (Claude Code, Anthropic)

@@ -81,7 +81,8 @@ public class EingangKorrelation {
         weitere.put("dateiname", text(e, "dateiname"));
         String herkunft = text(e, "herkunft");
         eingangStart.annehmen(Team1Konstanten.NACHRICHT_DOKUMENT_EINGEGANGEN, pflicht(e, "dokumentId"),
-                herkunft == null ? Herkunft.UPLOAD.name() : Herkunft.vonWert(herkunft).name(), e.pflegehaushaltId(), null, weitere);
+                herkunft == null ? Herkunft.UPLOAD.name() : Herkunft.vonWert(herkunft).name(), e.pflegehaushaltId(),
+                text(e, "bezugVorgangId"), weitere);
     }
 
     private void dokumentUebergeben(Ereignis<?> e) {
