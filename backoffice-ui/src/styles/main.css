@@ -1,0 +1,89 @@
+/* Verantwortlich: @irinalozovskaya */
+/* Hauptautor: KI-generiert (Claude, Anthropic) */
+:root {
+  --text: #1f2933;
+  --text-leise: #5f6b76;
+  --rand: #d5dae0;
+  --flaeche: #ffffff;
+  --seite: #f4f6f8;
+  --akzent: #1d4ed8;
+  --erfolg-bg: #e6f4ea;
+  --erfolg-text: #1e6b34;
+  --warnung-bg: #fff4d6;
+  --warnung-text: #7a5600;
+  --fehler-bg: #fdecea;
+  --fehler-text: #a02722;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text); background: var(--seite); }
+a { color: var(--akzent); }
+
+.kopf { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 12px 24px; background: var(--flaeche); border-bottom: 1px solid var(--rand); }
+.kopf__name { font-weight: 600; }
+.kopf__menue { display: flex; gap: 16px; margin-right: auto; }
+.kopf__menue a { color: var(--text-leise); text-decoration: none; font-size: 14px; }
+.kopf__menue a.active { color: var(--akzent); font-weight: 600; }
+.kopf__bearbeiter { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-leise); }
+.kopf__bearbeiter input { width: 160px; }
+
+.inhalt { max-width: 1400px; margin: 32px auto; padding: 24px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 12px; }
+h1 { margin: 8px 0 4px; font-size: 22px; font-weight: 600; }
+h2 { margin: 28px 0 8px; font-size: 16px; font-weight: 600; }
+.untertitel { margin: 0 0 20px; font-size: 14px; color: var(--text-leise); }
+.leise, .leer { color: var(--text-leise); }
+
+input[type=text], input[type=number], input[type=search], select {
+  padding: 8px 10px; font: inherit; color: var(--text); background: var(--flaeche); border: 1px solid var(--rand); border-radius: 8px;
+}
+input:disabled, select:disabled { background: var(--seite); color: var(--text-leise); }
+
+.knopf { display: inline-block; padding: 8px 16px; font: inherit; color: var(--text); background: var(--flaeche); border: 1px solid var(--rand); border-radius: 8px; cursor: pointer; text-decoration: none; }
+.knopf:hover:not(:disabled) { border-color: var(--text-leise); }
+.knopf:disabled { opacity: 0.5; cursor: not-allowed; }
+.knopf--haupt { color: #fff; background: var(--akzent); border-color: var(--akzent); }
+.knopf--link { padding: 4px 12px; font-size: 14px; }
+
+.werkzeuge { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.filter { display: flex; gap: 8px; align-items: center; }
+
+.tabelle { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabelle th { text-align: left; padding: 8px; font-weight: 600; color: var(--text-leise); border-bottom: 1px solid var(--rand); }
+.tabelle td { padding: 8px; border-bottom: 1px solid var(--seite); vertical-align: top; }
+
+.etikett { display: inline-block; padding: 2px 10px; font-size: 12px; font-weight: 600; border-radius: 999px; vertical-align: middle; }
+.etikett--neutral { background: var(--seite); color: var(--text-leise); }
+.etikett--warnung { background: var(--warnung-bg); color: var(--warnung-text); }
+.etikett--erfolg { background: var(--erfolg-bg); color: var(--erfolg-text); }
+.etikett--fehler { background: var(--fehler-bg); color: var(--fehler-text); }
+
+.meldung { display: flex; flex-direction: column; gap: 2px; margin: 12px 0; padding: 12px 16px; border-radius: 8px; font-size: 14px; }
+.meldung--erfolg { background: var(--erfolg-bg); color: var(--erfolg-text); }
+.meldung--fehler { background: var(--fehler-bg); color: var(--fehler-text); }
+
+.angaben { display: grid; grid-template-columns: 200px 1fr; gap: 6px 16px; margin: 16px 0; font-size: 14px; }
+.angaben dt { color: var(--text-leise); }
+.angaben dd { margin: 0; }
+.liste { margin: 0; padding-left: 20px; font-size: 14px; }
+
+.aufgabe-hinweis { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 12px 16px; background: var(--warnung-bg); color: var(--warnung-text); border-radius: 8px; font-size: 14px; }
+.aufgabe-hinweis p { margin: 0; }
+
+.formular { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin-top: 16px; }
+.feld { display: flex; flex-direction: column; gap: 4px; }
+.feld__label { font-size: 14px; font-weight: 600; }
+.feld__pflicht { color: var(--fehler-text); }
+.feld__hinweis { font-size: 12px; color: var(--text-leise); }
+.feld--lesen { padding: 8px 12px; background: var(--seite); border-radius: 8px; }
+.feld--lesen .feld__label { font-weight: 400; color: var(--text-leise); font-size: 13px; }
+.feld--lesen .feld__wert { white-space: pre-wrap; }
+.feld--haken { flex-direction: row; align-items: center; gap: 8px; }
+.formular__knoepfe { display: flex; gap: 12px; margin-top: 8px; }
+
+/* Aufgabe mit Dokument: PDF links, Daten und Formular rechts */
+.zweispaltig { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.pdf { position: sticky; top: 16px; height: calc(100vh - 120px); min-height: 480px; border: 1px solid var(--rand); border-radius: 8px; overflow: hidden; background: var(--seite); }
+.pdf object { width: 100%; height: 100%; border: 0; }
+.pdf p { padding: 16px; }
+.zweispaltig__daten .angaben { grid-template-columns: 140px 1fr; }
+@media (max-width: 900px) { .zweispaltig { grid-template-columns: 1fr; } .pdf { position: static; height: 480px; } }
