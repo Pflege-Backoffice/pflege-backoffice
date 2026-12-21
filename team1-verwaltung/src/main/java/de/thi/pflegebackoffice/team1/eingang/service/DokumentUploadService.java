@@ -2,6 +2,7 @@
  * Pflege-Backoffice MVP – SPDX-License-Identifier: MIT
  * Verantwortlich: @irinalozovskaya
  * Hauptautor: KI-generiert (Claude, Anthropic)
+ * Geaendert: @irinalozovskaya (KI-generiert, Claude) – pruefeDatei fuer die Dokumentuebergabe sichtbar
  */
 // KI-GENERIERT START (Claude, Anthropic)
 package de.thi.pflegebackoffice.team1.eingang.service;
@@ -139,7 +140,8 @@ public class DokumentUploadService {
         }
     }
 
-    private void pruefeDatei(Path datei) {
+    // Verantwortlich: @irinalozovskaya (package-private, damit UebergabeDateiService die Pruefung nutzt)
+    void pruefeDatei(Path datei) {
         try {
             long groesse = Files.size(datei);
             if (groesse == 0) {
